@@ -5,7 +5,7 @@
 
 [![Issues](https://img.shields.io/github/issues/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/issues)
 [![Licence CC BY-NC 4.0](https://img.shields.io/badge/Licence-CC%20BY--NC%204.0-blue)](https://creativecommons.org/licenses/by-nc/4.0/deed.fr)
-[![Téléchargements](https://img.shields.io/github/downloads/cyclope205/Mark-LVIII-FR/total)](https://github.com/cyclope205/Mark-LVIII-FR/releases)
+[![Téléchargements](https://img.shields.io/github/downloads/cyclope205/Mark-LVIII-FR/total?cacheSeconds=3600)](https://github.com/cyclope205/Mark-LVIII-FR/releases)
 [![Téléchargements dernière version](https://img.shields.io/github/downloads/cyclope205/Mark-LVIII-FR/latest/total)](https://github.com/cyclope205/Mark-LVIII-FR/releases/latest)
 [![Stars](https://img.shields.io/github/stars/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/stargazers)
 [![Forks](https://img.shields.io/github/forks/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/network/members)
