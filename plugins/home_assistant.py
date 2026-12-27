@@ -22,19 +22,28 @@ from pathlib import Path
 PLUGIN = {
     "name": "home_assistant",
     "description": (
-        "Pilote la maison connectée Home Assistant : allumer ou éteindre une "
-        "lumière, un interrupteur, lancer une scène ou un script, lire les "
-        "températures. Phrases déclencheuses : « Allume la lumière du salon », "
-        "« Éteins la cuisine », « Lance la scène soirée », « Quelle température "
-        "dans la chambre ? ». Utilise cet outil dès que l'utilisateur parle "
-        "d'une pièce, d'une lumière ou d'un appareil de la maison."
+        "Pilote la maison connectée Home Assistant : lumières (allumer, "
+        "éteindre, luminosité), interrupteurs, ventilateurs, volets et stores "
+        "(ouvrir, fermer), climatisation et chauffage (température cible), "
+        "serrures (verrouiller, déverrouiller), aspirateur robot, lecteur "
+        "multimédia (lecture, pause, volume), scènes et scripts, et lecture "
+        "des capteurs (température, humidité, batterie). Phrases déclencheuses : "
+        "« Allume la lumière du salon », « Mets la lumière à 50 pour cent », "
+        "« Ferme les volets », « Mets la clim à 22 », « Verrouille la porte », "
+        "« Lance l'aspirateur », « Mets pause », « Quelle température dans la "
+        "chambre ? », « Liste mes appareils ». Utilise cet outil dès que "
+        "l'utilisateur parle d'une pièce ou d'un appareil de la maison."
     ),
     "parameters": {
         "type": "OBJECT",
         "properties": {
             "action": {
                 "type": "STRING",
-                "description": "on, off, toggle, temperature ou liste",
+                "description": "on, off, toggle, ouvrir, fermer, verrouiller, deverrouiller, lecture, pause, temperature, humidite, batterie ou liste",
+            },
+            "value": {
+                "type": "NUMBER",
+                "description": "Valeur numérique si précisée : luminosité en pour cent, température cible, volume en pour cent.",
             },
             "name": {
                 "type": "STRING",
@@ -105,38 +114,61 @@ def run(parameters, player=None, session_memory=None):
         if action == "liste":
             names = []
             for state in states:
-                if state["entity_id"].split(".")[0] in ("light", "switch", "scene", "script", "fan"):
+                if state["entity_id"].split(".")[0] in ("light", "switch", "scene", "script", "fan", "cover", "climate", "lock", "vacuum", "media_player"):
                     names.append(state.get("attributes", {}).get("friendly_name", state["entity_id"]))
             return "Appareils pilotables : " + ", ".join(sorted(set(names))[:40]) + "."
 
-        if action == "temperature":
+        if action in ("temperature", "humidite", "batterie"):
+            classe = {"temperature": "temperature", "humidite": "humidity",
+                      "batterie": "battery"}[action]
+            unite = {"temperature": "degrés", "humidite": "pour cent d'humidité",
+                     "batterie": "pour cent de batterie"}[action]
             temps = []
             for state in states:
                 attrs = state.get("attributes", {})
-                if attrs.get("device_class") != "temperature":
+                if attrs.get("device_class") != classe:
                     continue
                 friendly = attrs.get("friendly_name", state["entity_id"])
                 if name and _norm(name) not in _norm(friendly):
                     continue
-                temps.append(f"{friendly} : {state['state']} degrés")
+                temps.append(f"{friendly} : {state['state']} {unite}")
             if not temps:
-                return "Je ne trouve pas de capteur de température correspondant."
+                return f"Je ne trouve pas de capteur {action} correspondant."
             return ". ".join(temps[:8]) + "."
 
-        domains = ["light", "switch", "scene", "script", "fan"]
+        domains = ["light", "switch", "scene", "script", "fan", "cover", "climate", "lock", "vacuum", "media_player"]
         target = _find(states, name, domains)
         if target is None:
             return f"Je ne trouve pas d'appareil nommé {name} dans Home Assistant."
         entity = target["entity_id"]
         domain = entity.split(".")[0]
         friendly = target.get("attributes", {}).get("friendly_name", entity)
-        service = {"on": "turn_on", "off": "turn_off", "toggle": "toggle"}.get(action)
+        services = {
+            "on": "turn_on", "off": "turn_off", "toggle": "toggle",
+            "ouvrir": "open_cover", "fermer": "close_cover",
+            "verrouiller": "lock", "deverrouiller": "unlock",
+            "lecture": "media_play", "pause": "media_pause",
+        }
+        service = services.get(action)
         if service is None:
-            return "Action inconnue, dites allumer, éteindre ou basculer."
+            return "Action inconnue."
         if domain in ("scene", "script"):
             service = "turn_on"
-        _api(f"/api/services/{domain}/{service}", {"entity_id": entity})
-        verb = {"turn_on": "allumé", "turn_off": "éteint", "toggle": "basculé"}[service]
-        return f"C'est fait, {friendly} est {verb}."
+        if domain == "vacuum" and action == "on":
+            service = "start"
+        if domain == "vacuum" and action == "off":
+            service = "return_to_base"
+        payload = {"entity_id": entity}
+        value = parameters.get("value")
+        if value is not None and domain == "light" and service == "turn_on":
+            payload["brightness_pct"] = int(value)
+        if value is not None and domain == "climate":
+            service = "set_temperature"
+            payload["temperature"] = float(value)
+        if value is not None and domain == "media_player":
+            service = "volume_set"
+            payload["volume_level"] = max(0.0, min(1.0, float(value) / 100))
+        _api(f"/api/services/{domain}/{service}", payload)
+        return f"C'est fait pour {friendly}."
     except Exception as exc:
         return f"Home Assistant n'a pas répondu : {exc}"
