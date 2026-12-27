@@ -59,7 +59,7 @@ scènes, scripts et températures, à la voix.
 1. Dans Home Assistant, cliquez votre **avatar** en bas à gauche, puis
    **Sécurité** → **Jetons d'accès longue durée** → **Créer un jeton**.
    Nommez-le « Jarvis » et copiez le jeton affiché.
-2. Dans le dossier de Jarvis, créez le fichier `config/home_assistant.json` :
+2. Ouvrez le dossier où vous avez décompressé Jarvis (celui qui contient `INSTALLE-JARVIS.bat`), puis son sous-dossier `config`, et créez-y un fichier nommé `home_assistant.json` :
 
    ```json
    {
