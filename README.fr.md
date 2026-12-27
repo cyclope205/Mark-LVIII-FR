@@ -1,4 +1,4 @@
-> 🇫🇷 **Version française** — Ce dépôt est un fork de [FatihMakes/Mark-LVIII](https://github.com/FatihMakes/Mark-LVIII), traduit en français par cyclope205. Licence : [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (usage commercial non autorisé). Version originale : [readme.md](readme.md).
+> 🇫🇷 **Version française** — Ce dépôt est un fork de [FatihMakes/Mark-LVIII](https://github.com/FatihMakes/Mark-LVIII), traduit en français par cyclope205. Licence : [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (usage commercial non autorisé).
 
 # ⚙️ MARK LVIII (58)
 ### L'assistant personnel IA multiplateforme ultime — Par FatihMakes
@@ -7,6 +7,17 @@
 [![Téléchargements dernière version](https://img.shields.io/github/downloads/cyclope205/Mark-LVIII-FR/latest/total)](https://github.com/cyclope205/Mark-LVIII-FR/releases/latest)
 [![Stars](https://img.shields.io/github/stars/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/stargazers)
 [![Forks](https://img.shields.io/github/forks/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/network/members)
+
+## ⬇️ Télécharger la version française
+
+**[📦 Télécharger Mark-LVIII-FR-v58-fr.1.zip](https://github.com/cyclope205/Mark-LVIII-FR/releases/download/v58-fr.1/Mark-LVIII-FR-v58-fr.1.zip)**
+
+Décompressez le ZIP, puis lancez `setup.py` avec Python 3.11 à 3.13. Clé Gemini gratuite requise.
+
+> ⚠️ Téléchargez bien ce ZIP de la release : c'est celui qui est comptabilisé dans le compteur de téléchargements. Le « Download ZIP » du bouton Code n'est pas compté par GitHub.
+
+---
+
 
 > 📺 **[Regardez la vidéo d'installation complète sur YouTube](https://www.youtube.com/@FatihMakes)**
 
