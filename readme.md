@@ -14,9 +14,9 @@
 
 Si un de mes projets t'est utile, un petit coup de pouce fait toujours plaisir :
 
-<a href="https://github.com/sponsors/cyclope205"><img src="https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?style=for-the-badge&logo=githubsponsors&logoColor=white"></a>
-<a href="https://paypal.me/cyclope205"><img src="https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white"></a>
-<a href="https://buymeacoffee.com/cyclope205"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
+<a href="https://github.com/sponsors/cyclope205"><img src="https://badgen.net/badge/Sponsor/%E2%9D%A4/db61a2?scale=1.4"></a>
+<a href="https://paypal.me/cyclope205"><img src="https://badgen.net/badge/PayPal/don/00457C?scale=1.4"></a>
+<a href="https://buymeacoffee.com/cyclope205"><img src="https://badgen.net/badge/Buy%20Me%20a%20Coffee/%E2%98%95/FFDD00?scale=1.4"></a>
 
 ## ⬇️ Télécharger la version française
 
