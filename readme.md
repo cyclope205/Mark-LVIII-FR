@@ -48,7 +48,23 @@ Pour désinstaller : double-cliquez **`DESINSTALLE-JARVIS.bat`** dans le dossier
 > Votre clé Gemini est enregistrée en clair dans `config/api_keys.json`
 > sur votre ordinateur. Ne partagez jamais ce fichier.
 
-### Installation manuelle (macOS, Linux, ou sans l'installateur)
+#
+> ⚠️ **Mise en garde — données et cloud**
+>
+> Jarvis utilise Gemini Live de Google : votre voix est envoyée en continu
+> aux serveurs Google pour être comprise, et la réponse revient en audio.
+> Quand vous lui montrez votre écran ou votre webcam, ces images partent
+> aussi chez Google. Rien n'est calculé en local.
+>
+> En revanche, le pilotage Home Assistant reste chez vous : Jarvis parle
+> directement à votre Home Assistant sur votre réseau local, votre jeton
+> ne quitte pas votre PC. Seule la phrase que vous prononcez passe par
+> Google, comme avec Alexa ou Google Home.
+>
+> Si vous êtes à l'aise avec un assistant vocal cloud, foncez. Si vous
+> voulez du 100 % local, ce n'est pas le bon outil.
+
+## Installation manuelle (macOS, Linux, ou sans l'installateur)
 
 Installez Python 3.11 à 3.13 depuis https://www.python.org/downloads/,
 puis dans le dossier décompressé :
