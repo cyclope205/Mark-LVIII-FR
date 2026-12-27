@@ -10,11 +10,41 @@
 
 ## ⬇️ Télécharger la version française
 
-**[📦 Télécharger Mark-LVIII-FR-v58-fr.1.zip](https://github.com/cyclope205/Mark-LVIII-FR/releases/download/v58-fr.1/Mark-LVIII-FR-v58-fr.1.zip)**
-
-Décompressez le ZIP, puis lancez `setup.py` avec Python 3.11 à 3.13. Clé Gemini gratuite requise.
+**[📦 Télécharger Mark-LVIII-FR-v58-fr.2.zip](https://github.com/cyclope205/Mark-LVIII-FR/releases/download/v58-fr.2/Mark-LVIII-FR-v58-fr.2.zip)**
 
 > ⚠️ Téléchargez bien ce ZIP de la release : c'est celui qui est comptabilisé dans le compteur de téléchargements. Le « Download ZIP » du bouton Code n'est pas compté par GitHub.
+
+## 🚀 Installation en un clic (Windows)
+
+1. **Créez votre clé Gemini gratuite** : https://aistudio.google.com/apikey
+   Connectez-vous avec un compte Google, cliquez « Create API key », copiez la clé. Ne la partagez avec personne.
+2. **Décompressez le ZIP** téléchargé ci-dessus, par exemple sur le bureau.
+3. **Double-cliquez `INSTALLE-JARVIS.bat`** dans le dossier décompressé.
+   Il installe Python 3.12 tout seul s'il manque, installe les dépendances
+   (plusieurs minutes), crée le raccourci « Jarvis » sur le bureau et lance Jarvis.
+4. **Collez votre clé Gemini** dans l'écran de configuration au premier
+   lancement, indiquez votre prénom, validez.
+5. Parlez à Jarvis : « Bonjour Jarvis, quelle heure est-il ? »
+
+C'est tout. Ensuite, lancez Jarvis depuis le raccourci du bureau.
+
+> ⚠️ Windows peut afficher un avertissement sur le fichier `.bat` téléchargé :
+> cliquez « Informations complémentaires » puis « Exécuter quand même ».
+> Le fichier est lisible en texte clair, vous pouvez vérifier son contenu
+> avant de le lancer.
+>
+> Votre clé Gemini est enregistrée en clair dans `config/api_keys.json`
+> sur votre ordinateur. Ne partagez jamais ce fichier.
+
+### Installation manuelle (macOS, Linux, ou sans l'installateur)
+
+Installez Python 3.11 à 3.13 depuis https://www.python.org/downloads/,
+puis dans le dossier décompressé :
+
+```bash
+python setup.py
+python main.py
+```
 
 ---
 
