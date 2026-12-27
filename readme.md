@@ -1,6 +1,11 @@
 # ⚙️ MARK LVIII (58)
 ### The Ultimate Cross-Platform Personal AI Assistant — By FatihMakes
 
+[![Downloads](https://img.shields.io/github/downloads/cyclope205/Mark-LVIII-FR/total)](https://github.com/cyclope205/Mark-LVIII-FR/releases)
+[![Downloads latest](https://img.shields.io/github/downloads/cyclope205/Mark-LVIII-FR/latest/total)](https://github.com/cyclope205/Mark-LVIII-FR/releases/latest)
+[![Stars](https://img.shields.io/github/stars/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/stargazers)
+[![Forks](https://img.shields.io/github/forks/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/network/members)
+
 🇫🇷 [Lire en français](README.fr.md)
 
 > 📺 **[Watch the full setup video on YouTube](https://www.youtube.com/@FatihMakes)**

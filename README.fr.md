@@ -3,6 +3,11 @@
 # ⚙️ MARK LVIII (58)
 ### L'assistant personnel IA multiplateforme ultime — Par FatihMakes
 
+[![Téléchargements](https://img.shields.io/github/downloads/cyclope205/Mark-LVIII-FR/total)](https://github.com/cyclope205/Mark-LVIII-FR/releases)
+[![Téléchargements dernière version](https://img.shields.io/github/downloads/cyclope205/Mark-LVIII-FR/latest/total)](https://github.com/cyclope205/Mark-LVIII-FR/releases/latest)
+[![Stars](https://img.shields.io/github/stars/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/stargazers)
+[![Forks](https://img.shields.io/github/forks/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/network/members)
+
 > 📺 **[Regardez la vidéo d'installation complète sur YouTube](https://www.youtube.com/@FatihMakes)**
 
 Une IA vocale en temps réel qui peut entendre, voir, parler et contrôler votre ordinateur — sur n'importe quel OS. Prend en charge Windows, macOS et Linux. Construite sur l'API Gemini Live pour le streaming audio natif, sans aucun abonnement et avec une autonomie numérique totale.
