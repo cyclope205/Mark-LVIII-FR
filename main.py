@@ -32,6 +32,13 @@ for _stream in ("stdout", "stderr"):
     except Exception:
         pass          # pythonw / redirected pipes / anything exotic — never fatal
 
+# pythonw has no console: sys.stdout/stderr are None and any print() raises,
+# which silently killed background tasks like the phone dashboard server.
+import os as _os
+for _stream in ("stdout", "stderr"):
+    if getattr(_sys, _stream, None) is None:
+        setattr(_sys, _stream, open(_os.devnull, "w", encoding="utf-8"))
+
 # ─────────────────────────────────────────────────────────────────────────────
 
 import asyncio
