@@ -3,10 +3,19 @@
 # ⚙️ MARK LVIII (58)
 ### L'assistant personnel IA multiplateforme ultime — Par FatihMakes
 
+[![Licence CC BY-NC 4.0](https://badgen.net/badge/Licence/CC%20BY-NC%204.0/blue)](https://creativecommons.org/licenses/by-nc/4.0/deed.fr)
 [![Téléchargements](https://badgen.net/github/assets-dl/cyclope205/Mark-LVIII-FR?label=T%C3%A9l%C3%A9chargements)](https://github.com/cyclope205/Mark-LVIII-FR/releases)
-[![Dernière version](https://badgen.net/github/release/cyclope205/Mark-LVIII-FR?label=Version)](https://github.com/cyclope205/Mark-LVIII-FR/releases/latest)
+[![Téléchargements dernière version](https://badgen.net/github/assets-dl/cyclope205/Mark-LVIII-FR/latest?label=T%C3%A9l%C3%A9chargements%20derni%C3%A8re%20version)](https://github.com/cyclope205/Mark-LVIII-FR/releases/latest)
 [![Stars](https://badgen.net/github/stars/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/stargazers)
 [![Forks](https://badgen.net/github/forks/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/network/members)
+
+### ☕ Soutenir
+
+Si un de mes projets t'est utile, un petit coup de pouce fait toujours plaisir :
+
+<a href="https://github.com/sponsors/cyclope205"><img src="https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?style=for-the-badge&logo=githubsponsors&logoColor=white"></a>
+<a href="https://paypal.me/cyclope205"><img src="https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white"></a>
+<a href="https://buymeacoffee.com/cyclope205"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
 
 ## ⬇️ Télécharger la version française
 
