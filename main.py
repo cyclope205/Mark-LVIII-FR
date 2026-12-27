@@ -1410,7 +1410,11 @@ class JarvisLive:
         sys_prompt = _load_system_prompt()
 
         now      = datetime.now()
-        time_str = now.strftime("%A, %B %d, %Y — %I:%M %p")
+        _jours = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+        _mois = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet",
+                 "août", "septembre", "octobre", "novembre", "décembre")
+        time_str = (f"{_jours[now.weekday()]} {now.day} {_mois[now.month - 1]} {now.year}"
+                    f" — {now:%H:%M}")
         time_ctx = (
             f"[DATE ET HEURE ACTUELLES]\n"
             f"Nous sommes le : {time_str}\n"

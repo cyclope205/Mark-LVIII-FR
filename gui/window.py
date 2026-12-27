@@ -1283,7 +1283,12 @@ class MainWindow(QMainWindow):
 
     def _tick_clock(self):
         self._clock_lbl.setText(time.strftime("%H:%M:%S"))
-        self._date_lbl.setText(time.strftime("%a %d %b %Y"))
+        _jours = ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim.")
+        _mois = ("janv.", "févr.", "mars", "avr.", "mai", "juin",
+                 "juil.", "août", "sept.", "oct.", "nov.", "déc.")
+        _now = time.localtime()
+        self._date_lbl.setText(
+            f"{_jours[_now.tm_wday]} {_now.tm_mday:02d} {_mois[_now.tm_mon - 1]} {_now.tm_year}")
 
     @staticmethod
     def _subtitle(display: str) -> str:
@@ -1508,7 +1513,7 @@ class MainWindow(QMainWindow):
             except Exception:
                 text = ""
             if r["trigger"]["type"] == "time" and r.get("next_ts") and r.get("enabled"):
-                text = f"prochaine : {_time.strftime('%a %H:%M', _time.localtime(r['next_ts']))} · {text}"
+                _lt = _time.localtime(r['next_ts']); _j = ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim.")[_lt.tm_wday]; text = f"prochaine : {_j} {_time.strftime('%H:%M', _lt)} · {text}"
             return text
 
         def order(r: dict):
