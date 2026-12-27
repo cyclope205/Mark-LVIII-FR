@@ -10,7 +10,7 @@
 
 ## ⬇️ Télécharger la version française
 
-**[📦 Télécharger Mark-LVIII-FR-v58-fr.2.zip](https://github.com/cyclope205/Mark-LVIII-FR/releases/download/v58-fr.2/Mark-LVIII-FR-v58-fr.2.zip)**
+**[📦 Télécharger Mark-LVIII-FR-v58-fr.3.zip](https://github.com/cyclope205/Mark-LVIII-FR/releases/download/v58-fr.3/Mark-LVIII-FR-v58-fr.3.zip)**
 
 > ⚠️ Téléchargez bien ce ZIP de la release : c'est celui qui est comptabilisé dans le compteur de téléchargements. Le « Download ZIP » du bouton Code n'est pas compté par GitHub.
 
@@ -27,6 +27,8 @@
 5. Parlez à Jarvis : « Bonjour Jarvis, quelle heure est-il ? »
 
 C'est tout. Ensuite, lancez Jarvis depuis le raccourci du bureau.
+
+Pour désinstaller : double-cliquez **`DESINSTALLE-JARVIS.bat`** dans le dossier, tapez OUI. Il ferme Jarvis, retire le raccourci et supprime le dossier avec vos clés. Python reste installé.
 
 > ⚠️ Windows peut afficher un avertissement sur le fichier `.bat` téléchargé :
 > cliquez « Informations complémentaires » puis « Exécuter quand même ».
