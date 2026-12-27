@@ -157,13 +157,13 @@ class ActionRegistry:
     def run(self, name: str, parameters: dict, ctx: dict | None = None) -> str:
         rec = self._actions.get(name)
         if rec is None or not rec.valid:
-            return f"Action '{name}' is not available."
+            return f"L’action « {name} » n’est pas disponible."
         try:
-            return _call_handler(rec.handler, parameters, ctx or {}) or "Done."
+            return _call_handler(rec.handler, parameters, ctx or {}) or "Fait."
         except Exception as e:
             self._logger(f"Action '{name}' crashed during run(): {e}")
             traceback.print_exc()
-            return f"Tool '{name}' failed: {e}"
+            return f"L’outil « {name} » a échoué : {e}"
 
 
 def _call_handler(fn: Callable, parameters: dict, ctx: dict) -> str:
@@ -184,27 +184,27 @@ def _validate(module, filename: str) -> ActionRecord:
     tool = getattr(module, "TOOL", None)
     if not isinstance(tool, dict):
         return ActionRecord(name=Path(filename).stem, file=filename,
-                            error="No module-level TOOL dict (not a discoverable action).")
+                            error="Aucun dictionnaire TOOL au niveau du module (pas une action détectable).")
 
     name = tool.get("name")
     if not isinstance(name, str) or not _NAME_RE.match(name):
         return ActionRecord(name=str(name or Path(filename).stem), file=filename,
-                            error="TOOL['name'] missing or not a valid identifier.")
+                            error="TOOL['name'] absent ou identifiant invalide.")
 
     description = tool.get("description")
     if not isinstance(description, str) or not description.strip():
         return ActionRecord(name=name, file=filename,
-                            error="TOOL['description'] missing or empty.")
+                            error="TOOL['description'] absente ou vide.")
 
     parameters = tool.get("parameters", _DEFAULT_PARAMS)
     if not isinstance(parameters, dict) or parameters.get("type") != "OBJECT":
         return ActionRecord(name=name, file=filename,
-                            error="TOOL['parameters'] must be a dict with \"type\": \"OBJECT\".")
+                            error="TOOL['parameters'] doit être un dict avec \"type\": \"OBJECT\".")
 
     handler = tool.get("handler")
     if not callable(handler):
         return ActionRecord(name=name, file=filename,
-                            error="TOOL['handler'] missing or not callable.")
+                            error="TOOL['handler'] absent ou non appelable.")
 
     return ActionRecord(name=name, description=description.strip(), parameters=parameters,
                         handler=handler, file=filename, valid=True, error="",
@@ -240,7 +240,7 @@ def discover_actions(actions_dir: Path, reserved_names: set[str] | None = None,
             if module is None:
                 spec = importlib.util.spec_from_file_location(module_name, path)
                 if spec is None or spec.loader is None:
-                    raise ImportError("could not build import spec")
+                    raise ImportError("impossible de construire la spécification d’import")
                 module = importlib.util.module_from_spec(spec)
                 sys.modules[module_name] = module
                 try:
@@ -256,15 +256,15 @@ def discover_actions(actions_dir: Path, reserved_names: set[str] | None = None,
 
             if rec.valid and rec.name in reserved:
                 rec = ActionRecord(name=rec.name, file=path.name,
-                                   error=f"Name '{rec.name}' collides with a reserved core tool — rejected.")
+                                   error=f"Le nom « {rec.name} » entre en conflit avec un outil réservé du core — rejeté.")
             elif rec.valid and rec.name in valid:
                 other = valid[rec.name].file
                 rec = ActionRecord(name=rec.name, file=path.name,
-                                   error=f"Name '{rec.name}' already used by action '{other}' — rejected.")
+                                   error=f"Le nom « {rec.name} » est déjà utilisé par l’action « {other} » — rejeté.")
 
         except Exception as e:
             rec = ActionRecord(name=path.stem, file=path.name,
-                               error=f"Failed to load: {e}")
+                               error=f"Échec du chargement : {e}")
             traceback.print_exc()
 
         all_records.append(rec)

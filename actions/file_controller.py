@@ -24,10 +24,10 @@ def _undo_move(src: Path, dst: Path):
     """Reverse of a move: put it back where it came from."""
     def _fn():
         if not dst.exists():
-            return f"'{dst.name}' is no longer there — nothing moved back."
+            return f"'{dst.name}' n'est plus là — rien n'a été remis en place."
         src.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(dst), str(src))
-        return f"'{src.name}' is back in {src.parent.name}/."
+        return f"'{src.name}' est de retour dans {src.parent.name}/."
     return _fn
 
 
@@ -38,15 +38,15 @@ def _undo_create(target: Path):
     undo for 'create a folder' is not 'delete whatever ended up in it'."""
     def _fn():
         if not target.exists():
-            return f"'{target.name}' is already gone."
+            return f"'{target.name}' a déjà disparu."
         if target.is_dir():
             if any(target.iterdir()):
-                return (f"'{target.name}' is not empty any more — "
-                        f"leaving it alone rather than deleting your files.")
+                return (f"'{target.name}' n'est plus vide — "
+                        f"je le laisse tranquille plutôt que de supprimer tes fichiers.")
             target.rmdir()
         else:
             target.unlink()
-        return f"Removed '{target.name}'."
+        return f"'{target.name}' supprimé."
     return _fn
 
 
@@ -57,11 +57,11 @@ def _undo_write(target: Path, previous: str | None):
         if previous is None:
             if target.exists():
                 target.unlink()
-                return f"Removed '{target.name}' — it did not exist before."
-            return f"'{target.name}' is already gone."
+                return f"'{target.name}' supprimé — il n'existait pas avant."
+            return f"'{target.name}' a déjà disparu."
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(previous, encoding="utf-8")
-        return f"Restored the previous contents of '{target.name}'."
+        return f"Contenu précédent de '{target.name}' restauré."
     return _fn
 
 
@@ -83,11 +83,11 @@ def _restore_from_trash(original: Path) -> str:
                         str(original.parent).strip().lower():
                     if str(item.Name).strip().lower() == original.name.strip().lower():
                         item.InvokeVerb("UNDELETE")
-                        return f"'{original.name}' restored from the Recycle Bin."
+                        return f"'{original.name}' restauré depuis la Corbeille."
         except Exception as e:
             print(f"[file] Recycle Bin restore failed: {e}")
-    return (f"'{original.name}' is in the Recycle Bin — I could not pull it back "
-            f"automatically, but it is there and can be restored by hand.")
+    return (f"'{original.name}' est dans la Corbeille — je n'ai pas pu l'en sortir "
+            f"automatiquement, mais il y est et peut être restauré à la main.")
 
 
 _SAFE_ROOTS: list[Path] = [
@@ -157,6 +157,12 @@ def _resolve_path(raw: str) -> Path:
         "music":     _get_music(),
         "videos":    _get_videos(),
         "home":      Path.home(),
+        "bureau":    _get_desktop(),
+        "téléchargements": _get_downloads(),
+        "telechargements": _get_downloads(),
+        "images":    _get_pictures(),
+        "musique":   _get_music(),
+        "vidéos":    _get_videos(),
     }
     raw   = raw.strip().strip('"').strip("'")
     lower = raw.lower()
@@ -177,33 +183,33 @@ def _resolve_path(raw: str) -> Path:
     return Path(raw).expanduser()
 
 def _format_size(b: int) -> str:
-    for unit in ["B", "KB", "MB", "GB", "TB"]:
+    for unit in ["o", "Ko", "Mo", "Go", "To"]:
         if b < 1024:
             return f"{b:.1f} {unit}"
         b /= 1024
-    return f"{b:.1f} TB"
+    return f"{b:.1f} To"
 
 def _safe_trash(target: Path) -> str:
 
     if not _SEND2TRASH:
         return (
-            "send2trash is not installed. "
-            "Run: pip install send2trash — "
-            "Permanent deletion is disabled for safety."
+            "send2trash n'est pas installé. "
+            "Lance : pip install send2trash — "
+            "La suppression définitive est désactivée par sécurité."
         )
     send2trash.send2trash(str(target))
-    return f"Moved to Trash: {target.name}"
+    return f"Mis à la corbeille : {target.name}"
 
 
 def list_files(path: str = "desktop", show_hidden: bool = False) -> str:
     try:
         target = _resolve_path(path)
         if not _is_safe_path(target):
-            return f"Access denied: {target}"
+            return f"Accès refusé : {target}"
         if not target.exists():
-            return f"Path not found: {target}"
+            return f"Chemin introuvable : {target}"
         if not target.is_dir():
-            return f"Not a directory: {target}"
+            return f"Pas un dossier : {target}"
 
         items = []
         for item in sorted(target.iterdir()):
@@ -216,14 +222,14 @@ def list_files(path: str = "desktop", show_hidden: bool = False) -> str:
                 items.append(f"📄 {item.name} ({size})")
 
         if not items:
-            return f"Directory is empty: {target.name}/"
+            return f"Le dossier est vide : {target.name}/"
 
-        return f"Contents of {target.name}/ ({len(items)} items):\n" + "\n".join(items)
+        return f"Contenu de {target.name}/ ({len(items)} éléments) :\n" + "\n".join(items)
 
     except PermissionError:
-        return f"Permission denied: {path}"
+        return f"Permission refusée : {path}"
     except Exception as e:
-        return f"Error listing files: {e}"
+        return f"Erreur lors de la liste des fichiers : {e}"
 
 
 def create_file(path: str, name: str = "", content: str = "") -> str:
@@ -231,7 +237,7 @@ def create_file(path: str, name: str = "", content: str = "") -> str:
         base   = _resolve_path(path)
         target = (base / name) if name else base
         if not _is_safe_path(target):
-            return f"Access denied: {target}"
+            return f"Accès refusé : {target}"
         target.parent.mkdir(parents=True, exist_ok=True)
         existed = target.exists()
         previous = None
@@ -241,11 +247,11 @@ def create_file(path: str, name: str = "", content: str = "") -> str:
             except Exception:
                 previous = None
         target.write_text(content, encoding="utf-8")
-        push_undo(f"created {target.name}",
+        push_undo(f"créé {target.name}",
                   _undo_write(target, previous) if existed else _undo_create(target))
-        return f"File created: {target.name}"
+        return f"Fichier créé : {target.name}"
     except Exception as e:
-        return f"Could not create file: {e}"
+        return f"Impossible de créer le fichier : {e}"
 
 
 def create_folder(path: str, name: str = "") -> str:
@@ -253,17 +259,17 @@ def create_folder(path: str, name: str = "") -> str:
         base   = _resolve_path(path)
         target = (base / name) if name else base
         if not _is_safe_path(target):
-            return f"Access denied: {target}"
+            return f"Accès refusé : {target}"
         already = target.exists()
         target.mkdir(parents=True, exist_ok=True)
         # Only offer to undo a folder we actually made. "mkdir -p" on something
         # that was already there is not a change, and undoing it would delete a
         # directory the user has had for years.
         if not already:
-            push_undo(f"created folder {target.name}", _undo_create(target))
-        return f"Folder created: {target.name}"
+            push_undo(f"dossier créé {target.name}", _undo_create(target))
+        return f"Dossier créé : {target.name}"
     except Exception as e:
-        return f"Could not create folder: {e}"
+        return f"Impossible de créer le dossier : {e}"
 
 
 def delete_file(path: str, name: str = "") -> str:
@@ -271,9 +277,9 @@ def delete_file(path: str, name: str = "") -> str:
         base   = _resolve_path(path)
         target = (base / name) if name else base
         if not _is_safe_path(target):
-            return f"Access denied: {target}"
+            return f"Accès refusé : {target}"
         if not target.exists():
-            return f"Not found: {target.name}"
+            return f"Introuvable : {target.name}"
 
         # Safe-directory check — protect critical user folders
         protected = {
@@ -281,19 +287,19 @@ def delete_file(path: str, name: str = "") -> str:
             _get_pictures(), _get_music(), _get_videos(), Path.home()
         }
         if target.resolve() in {p.resolve() for p in protected}:
-            return f"Protected directory, cannot delete: {target.name}"
+            return f"Dossier protégé, impossible de supprimer : {target.name}"
 
         original = target.resolve()
         result   = _safe_trash(target)
-        if result.startswith("Moved to Trash"):
-            push_undo(f"deleted {original.name}",
+        if result.startswith("Mis à la corbeille"):
+            push_undo(f"supprimé {original.name}",
                       lambda p=original: _restore_from_trash(p))
         return result
 
     except PermissionError:
-        return f"Permission denied: {path}"
+        return f"Permission refusée : {path}"
     except Exception as e:
-        return f"Could not delete: {e}"
+        return f"Impossible de supprimer : {e}"
 
 
 def move_file(path: str, name: str = "", destination: str = "") -> str:
@@ -303,13 +309,13 @@ def move_file(path: str, name: str = "", destination: str = "") -> str:
         dst    = _resolve_path(destination) if destination else None
 
         if not src.exists():
-            return f"Source not found: {src.name}"
+            return f"Source introuvable : {src.name}"
         if dst is None:
-            return "No destination specified."
+            return "Aucune destination précisée."
         if not _is_safe_path(src):
-            return f"Access denied (source): {src}"
+            return f"Accès refusé (source) : {src}"
         if not _is_safe_path(dst):
-            return f"Access denied (destination): {dst}"
+            return f"Accès refusé (destination) : {dst}"
 
         if dst.is_dir():
             dst = dst / src.name
@@ -317,12 +323,12 @@ def move_file(path: str, name: str = "", destination: str = "") -> str:
         dst.parent.mkdir(parents=True, exist_ok=True)
         origin = src.resolve()
         shutil.move(str(src), str(dst))
-        push_undo(f"moved {origin.name} to {dst.parent.name}/",
+        push_undo(f"déplacé {origin.name} vers {dst.parent.name}/",
                   _undo_move(origin, dst.resolve()))
-        return f"Moved: {src.name} → {dst.parent.name}/"
+        return f"Déplacé : {src.name} → {dst.parent.name}/"
 
     except Exception as e:
-        return f"Could not move: {e}"
+        return f"Impossible de déplacer : {e}"
 
 
 def copy_file(path: str, name: str = "", destination: str = "") -> str:
@@ -332,13 +338,13 @@ def copy_file(path: str, name: str = "", destination: str = "") -> str:
         dst  = _resolve_path(destination) if destination else None
 
         if not src.exists():
-            return f"Source not found: {src.name}"
+            return f"Source introuvable : {src.name}"
         if dst is None:
-            return "No destination specified."
+            return "Aucune destination précisée."
         if not _is_safe_path(src):
-            return f"Access denied (source): {src}"
+            return f"Accès refusé (source) : {src}"
         if not _is_safe_path(dst):
-            return f"Access denied (destination): {dst}"
+            return f"Accès refusé (destination) : {dst}"
 
         if dst.is_dir():
             dst = dst / src.name
@@ -354,18 +360,18 @@ def copy_file(path: str, name: str = "", destination: str = "") -> str:
         _copy = dst.resolve()
         def _undo_copy():
             if not _copy.exists():
-                return f"The copy '{_copy.name}' is already gone."
+                return f"La copie '{_copy.name}' a déjà disparu."
             if _copy.is_dir():
                 shutil.rmtree(_copy)
             else:
                 _copy.unlink()
-            return f"Removed the copy in {_copy.parent.name}/."
-        push_undo(f"copied {src.name} to {dst.parent.name}/", _undo_copy)
+            return f"Copie supprimée dans {_copy.parent.name}/."
+        push_undo(f"copié {src.name} vers {dst.parent.name}/", _undo_copy)
 
-        return f"Copied: {src.name} → {dst.parent.name}/"
+        return f"Copié : {src.name} → {dst.parent.name}/"
 
     except Exception as e:
-        return f"Could not copy: {e}"
+        return f"Impossible de copier : {e}"
 
 
 def rename_file(path: str, name: str = "", new_name: str = "") -> str:
@@ -373,24 +379,24 @@ def rename_file(path: str, name: str = "", new_name: str = "") -> str:
         base     = _resolve_path(path)
         target   = (base / name) if name else base
         if not _is_safe_path(target):
-            return f"Access denied: {target}"
+            return f"Accès refusé : {target}"
         if not target.exists():
-            return f"Not found: {target.name}"
+            return f"Introuvable : {target.name}"
         if not new_name:
-            return "No new name provided."
+            return "Aucun nouveau nom fourni."
 
         new_path = target.parent / new_name
         if new_path.exists():
-            return f"A file named '{new_name}' already exists here."
+            return f"Un fichier nommé '{new_name}' existe déjà ici."
 
         old_path = target.resolve()
         target.rename(new_path)
-        push_undo(f"renamed {old_path.name} to {new_name}",
+        push_undo(f"renommé {old_path.name} en {new_name}",
                   _undo_move(old_path, new_path.resolve()))
-        return f"Renamed: {target.name} → {new_name}"
+        return f"Renommé : {target.name} → {new_name}"
 
     except Exception as e:
-        return f"Could not rename: {e}"
+        return f"Impossible de renommer : {e}"
 
 
 def read_file(path: str, name: str = "", max_chars: int = 4000) -> str:
@@ -398,19 +404,19 @@ def read_file(path: str, name: str = "", max_chars: int = 4000) -> str:
         base   = _resolve_path(path)
         target = (base / name) if name else base
         if not _is_safe_path(target):
-            return f"Access denied: {target}"
+            return f"Accès refusé : {target}"
         if not target.exists():
-            return f"File not found: {target.name}"
+            return f"Fichier introuvable : {target.name}"
         if not target.is_file():
-            return f"Not a file: {target.name}"
+            return f"Pas un fichier : {target.name}"
 
         content = target.read_text(encoding="utf-8", errors="ignore")
         if len(content) > max_chars:
-            content = content[:max_chars] + f"\n\n[Truncated — {len(content)} total chars]"
+            content = content[:max_chars] + f"\n\n[Tronqué — {len(content)} caractères au total]"
         return content
 
     except Exception as e:
-        return f"Could not read file: {e}"
+        return f"Impossible de lire le fichier : {e}"
 
 
 def write_file(path: str, name: str = "", content: str = "",
@@ -419,7 +425,7 @@ def write_file(path: str, name: str = "", content: str = "",
         base   = _resolve_path(path)
         target = (base / name) if name else base
         if not _is_safe_path(target):
-            return f"Access denied: {target}"
+            return f"Accès refusé : {target}"
         target.parent.mkdir(parents=True, exist_ok=True)
 
         # Snapshot before writing. None means "did not exist", which is a
@@ -439,15 +445,15 @@ def write_file(path: str, name: str = "", content: str = "",
         with open(target, mode, encoding="utf-8") as f:
             f.write(content)
 
-        action = "Appended to" if append else "Written to"
+        action = "Ajouté à" if append else "Écrit dans"
         if undoable:
-            push_undo(f"wrote to {target.name}", _undo_write(target, previous))
+            push_undo(f"écrit dans {target.name}", _undo_write(target, previous))
             return f"{action}: {target.name}"
         return (f"{action}: {target.name}. "
-                f"(Too large to keep a copy of the old contents, so this one "
-                f"cannot be undone.)")
+                f"(Trop gros pour garder une copie de l'ancien contenu, celui-ci "
+                f"ne peut donc pas être annulé.)")
     except Exception as e:
-        return f"Could not write file: {e}"
+        return f"Impossible d'écrire le fichier : {e}"
 
 
 def find_files(name: str = "", extension: str = "",
@@ -455,9 +461,9 @@ def find_files(name: str = "", extension: str = "",
     try:
         search_path = _resolve_path(path)
         if not _is_safe_path(search_path):
-            return f"Access denied: {search_path}"
+            return f"Accès refusé : {search_path}"
         if not search_path.exists():
-            return f"Search path not found: {path}"
+            return f"Chemin de recherche introuvable : {path}"
 
         results    = []
         dir_count  = 0
@@ -482,12 +488,12 @@ def find_files(name: str = "", extension: str = "",
 
         if not results:
             query = name or extension or "files"
-            return f"No {query} found in {search_path.name}/"
+            return f"Aucun {query} trouvé dans {search_path.name}/"
 
-        return f"Found {len(results)} file(s):\n" + "\n".join(results)
+        return f"{len(results)} fichier(s) trouvé(s) :\n" + "\n".join(results)
 
     except Exception as e:
-        return f"Search error: {e}"
+        return f"Erreur de recherche : {e}"
 
 
 def get_largest_files(path: str = "downloads", count: int = 10) -> str:
@@ -495,9 +501,9 @@ def get_largest_files(path: str = "downloads", count: int = 10) -> str:
     try:
         search_path = _resolve_path(path)
         if not _is_safe_path(search_path):
-            return f"Access denied: {search_path}"
+            return f"Accès refusé : {search_path}"
         if not search_path.exists():
-            return f"Path not found: {path}"
+            return f"Chemin introuvable : {path}"
 
         files = []
         for item in search_path.rglob("*"):
@@ -511,16 +517,16 @@ def get_largest_files(path: str = "downloads", count: int = 10) -> str:
         top = files[:count]
 
         if not top:
-            return "No files found."
+            return "Aucun fichier trouvé."
 
-        lines = [f"Top {len(top)} largest files in {search_path.name}/:"]
+        lines = [f"Les {len(top)} plus gros fichiers dans {search_path.name}/ :"]
         for size, f in top:
             lines.append(f"  {_format_size(size):>10}  {f.name}  ({f.parent})")
 
         return "\n".join(lines)
 
     except Exception as e:
-        return f"Error: {e}"
+        return f"Erreur : {e}"
 
 
 def get_disk_usage(path: str = "home") -> str:
@@ -529,13 +535,13 @@ def get_disk_usage(path: str = "home") -> str:
         usage  = shutil.disk_usage(target)
         pct    = usage.used / usage.total * 100
         return (
-            f"Disk usage ({target}):\n"
+            f"Utilisation du disque ({target}) :\n"
             f"  Total : {_format_size(usage.total)}\n"
-            f"  Used  : {_format_size(usage.used)} ({pct:.1f}%)\n"
-            f"  Free  : {_format_size(usage.free)}"
+            f"  Utilisé : {_format_size(usage.used)} ({pct:.1f}%)\n"
+            f"  Libre   : {_format_size(usage.free)}"
         )
     except Exception as e:
-        return f"Could not get disk usage: {e}"
+        return f"Impossible d'obtenir l'utilisation du disque : {e}"
 
 
 def organize_desktop() -> str:
@@ -543,8 +549,8 @@ def organize_desktop() -> str:
         "Images":    {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg", ".ico", ".heic"},
         "Documents": {".pdf", ".doc", ".docx", ".txt", ".xls", ".xlsx",
                       ".ppt", ".pptx", ".csv", ".odt", ".ods", ".odp"},
-        "Videos":    {".mp4", ".avi", ".mkv", ".mov", ".wmv", ".flv", ".webm", ".m4v"},
-        "Music":     {".mp3", ".wav", ".flac", ".aac", ".ogg", ".wma", ".m4a"},
+        "Vidéos":    {".mp4", ".avi", ".mkv", ".mov", ".wmv", ".flv", ".webm", ".m4v"},
+        "Musique":   {".mp3", ".wav", ".flac", ".aac", ".ogg", ".wma", ".m4a"},
         "Archives":  {".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz"},
         "Code":      {".py", ".js", ".ts", ".html", ".css", ".json", ".xml",
                       ".cpp", ".java", ".cs", ".go", ".rs", ".sh"},
@@ -563,7 +569,7 @@ def organize_desktop() -> str:
                 continue
 
             ext        = item.suffix.lower()
-            target_dir = desktop / "Others"
+            target_dir = desktop / "Autres"
             for folder, exts in type_map.items():
                 if ext in exts:
                     target_dir = desktop / folder
@@ -604,21 +610,21 @@ def organize_desktop() -> str:
                             folder.rmdir()
                     except Exception:
                         pass
-                return f"{restored} file(s) put back on the desktop."
-            push_undo(f"organized the desktop ({len(journal)} files)", _undo_organize)
+                return f"{restored} fichier(s) remis sur le bureau."
+            push_undo(f"bureau rangé ({len(journal)} fichiers)", _undo_organize)
 
-        result = f"Desktop organized: {len(moved)} files moved."
+        result = f"Bureau rangé : {len(moved)} fichiers déplacés."
         if moved:
             preview = moved[:8]
             result += "\n" + "\n".join(preview)
             if len(moved) > 8:
-                result += f"\n... and {len(moved) - 8} more."
+                result += f"\n... et {len(moved) - 8} de plus."
         if skipped:
-            result += f"\n{len(skipped)} file(s) skipped (name conflict)."
+            result += f"\n{len(skipped)} fichier(s) ignoré(s) (conflit de nom)."
         return result
 
     except Exception as e:
-        return f"Could not organize desktop: {e}"
+        return f"Impossible de ranger le bureau : {e}"
 
 
 def get_file_info(path: str, name: str = "") -> str:
@@ -626,24 +632,24 @@ def get_file_info(path: str, name: str = "") -> str:
         base   = _resolve_path(path)
         target = (base / name) if name else base
         if not _is_safe_path(target):
-            return f"Access denied: {target}"
+            return f"Accès refusé : {target}"
         if not target.exists():
-            return f"Not found: {target.name}"
+            return f"Introuvable : {target.name}"
 
         stat = target.stat()
         info = {
-            "Name":      target.name,
-            "Type":      "Folder" if target.is_dir() else "File",
-            "Size":      _format_size(stat.st_size),
-            "Location":  str(target.parent),
-            "Created":   datetime.fromtimestamp(stat.st_ctime).strftime("%Y-%m-%d %H:%M"),
-            "Modified":  datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M"),
+            "Nom":       target.name,
+            "Type":      "Dossier" if target.is_dir() else "Fichier",
+            "Taille":    _format_size(stat.st_size),
+            "Emplacement": str(target.parent),
+            "Créé":      datetime.fromtimestamp(stat.st_ctime).strftime("%Y-%m-%d %H:%M"),
+            "Modifié":   datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M"),
             "Extension": target.suffix or "—",
         }
         return "\n".join(f"  {k}: {v}" for k, v in info.items())
 
     except Exception as e:
-        return f"Could not get file info: {e}"
+        return f"Impossible d'obtenir les infos du fichier : {e}"
 
 def file_controller(
     parameters: dict = None,
@@ -715,16 +721,16 @@ def file_controller(
             return get_file_info(path, name=name)
 
         else:
-            return f"Unknown action: '{action}'"
+            return f"Action inconnue : '{action}'"
 
     except Exception as e:
-        return f"File controller error ({action}): {e}"
+        return f"Erreur du contrôleur de fichiers ({action}) : {e}"
 
 
 # ── Tool declaration (auto-discovered by core/action_loader.py) ──────────────
 TOOL = {
     "name": "file_controller",
-    "description": "Manages files and folders: list, create, delete, move, copy, rename, read, write, find, disk usage.",
+    "description": "Gère les fichiers et dossiers : list, create, delete, move, copy, rename, read, write, find, disk usage.",
     "parameters": {
         "type": "OBJECT",
         "properties": {
@@ -734,31 +740,31 @@ TOOL = {
             },
             "path": {
                 "type": "STRING",
-                "description": "File/folder path or shortcut: desktop, downloads, documents, home"
+                "description": "Chemin de fichier/dossier ou raccourci : desktop, downloads, documents, home (bureau, téléchargements, images, musique, vidéos aussi acceptés)"
             },
             "destination": {
                 "type": "STRING",
-                "description": "Destination path for move/copy"
+                "description": "Chemin de destination pour move/copy"
             },
             "new_name": {
                 "type": "STRING",
-                "description": "New name for rename"
+                "description": "Nouveau nom pour rename"
             },
             "content": {
                 "type": "STRING",
-                "description": "Content for create_file/write"
+                "description": "Contenu pour create_file/write"
             },
             "name": {
                 "type": "STRING",
-                "description": "File name to search for"
+                "description": "Nom de fichier à chercher"
             },
             "extension": {
                 "type": "STRING",
-                "description": "File extension to search (e.g. .pdf)"
+                "description": "Extension de fichier à chercher (ex. .pdf)"
             },
             "count": {
                 "type": "INTEGER",
-                "description": "Number of results for largest"
+                "description": "Nombre de résultats pour largest"
             }
         },
         "required": [

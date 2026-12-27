@@ -149,7 +149,7 @@ _IMPORT_CHECK_CODE = (
     "from core.tasks import agents\n"
     "found = agents.load([pathlib.Path('agents')], log=lambda *_: None)\n"
     "missing = sorted({'general', 'researcher'} - set(found))\n"
-    "sys.exit('agent profiles missing: ' + ', '.join(missing) if missing else 0)\n"
+    "sys.exit('profils d’agents manquants : ' + ', '.join(missing) if missing else 0)\n"
 )
 
 
@@ -178,15 +178,15 @@ def parse_pair_code(code: str) -> dict:
     raw = "".join(str(code or "").split())
     prefix = f"{SCHEME}://"
     if not raw.startswith(prefix):
-        raise ValueError(f"A pairing code starts with {prefix} — copy the whole line "
-                         f"the server printed.")
+        raise ValueError(f"Un code d’appairage commence par {prefix} — copie toute la ligne "
+                         f"que le serveur a affichée.")
     rest, _, fp = raw[len(prefix):].partition("#")
     hostport, _, secret = rest.partition("/")
     host, _, port = hostport.rpartition(":")
     fp = fp.strip().lower().replace(":", "")
     if not host or not port.isdigit() or len(secret) < 20 or len(fp) != 64:
-        raise ValueError("That pairing code is incomplete. Print it again on the server "
-                         "with:  python -m core.cloud --pair-code")
+        raise ValueError("Ce code d’appairage est incomplet. Affiche-le à nouveau sur le serveur "
+                         "avec :  python -m core.cloud --pair-code")
     return {"host": host.strip("[]"), "port": int(port), "secret": secret, "fingerprint": fp}
 
 
@@ -272,12 +272,12 @@ class LinkError(RuntimeError):
 def _network_sentence(host: str, port: int, exc: Exception) -> str:
     text = str(exc).lower()
     if "refused" in text:
-        return (f"{host}:{port} refused the connection — is jarvis-cloud running, and is "
-                f"port {port} open in the server's firewall?")
+        return (f"{host}:{port} a refusé la connexion — jarvis-cloud tourne-t-il, et le "
+                f"port {port} est-il ouvert dans le pare-feu du serveur ?")
     if "timed out" in text or isinstance(exc, socket.timeout):
-        return (f"Nothing answered at {host}:{port}. Check the address, and open TCP port "
-                f"{port} in the VPS provider's firewall panel as well.")
-    return f"Could not reach {host}:{port}: {exc}"
+        return (f"Rien n’a répondu à {host}:{port}. Vérifie l’adresse, et ouvre aussi le port TCP "
+                f"{port} dans le panneau pare-feu du fournisseur VPS.")
+    return f"Impossible de joindre {host}:{port} : {exc}"
 
 
 def fetch_pinned_pem(host: str, port: int, fingerprint: str, timeout: float = 10.0) -> str:
@@ -294,9 +294,9 @@ def fetch_pinned_pem(host: str, port: int, fingerprint: str, timeout: float = 10
     except (OSError, ssl.SSLError) as e:
         raise LinkError(_network_sentence(host, port, e)) from None
     if not der or fingerprint_der(der) != fingerprint:
-        raise LinkError("The server's certificate does not match the pairing code. Either "
-                        "the code is from another install, or something is sitting between "
-                        "this computer and the server — nothing was sent.")
+        raise LinkError("Le certificat du serveur ne correspond pas au code d’appairage. Soit "
+                        "le code vient d’une autre installation, soit quelque chose se trouve entre "
+                        "cet ordinateur et le serveur — rien n’a été envoyé.")
     return ssl.DER_cert_to_PEM_cert(der)
 
 
@@ -352,8 +352,8 @@ class Client:
             raw = resp.read(MAX_BODY + 1)
         except ssl.SSLCertVerificationError:
             self._ctx = None
-            raise LinkError("The server presented a different certificate than the pinned "
-                            "one. Nothing was sent.") from None
+            raise LinkError("Le serveur a présenté un certificat différent de celui épinglé. "
+                            "Rien n’a été envoyé.") from None
         except (OSError, ssl.SSLError, http.client.HTTPException) as e:
             raise LinkError(_network_sentence(self.host, self.port, e)) from None
         finally:
@@ -363,12 +363,12 @@ class Client:
         except ValueError:
             data = {}
         if resp.status == 401:
-            raise LinkError("The server rejected the secret in this pairing code.", 401)
+            raise LinkError("Le serveur a rejeté le secret de ce code d’appairage.", 401)
         if resp.status == 429:
-            raise LinkError("The server is refusing this address for a while after too many "
-                            "failed attempts.", 429)
+            raise LinkError("Le serveur refuse cette adresse pour un moment après trop de "
+                            "tentatives échouées.", 429)
         if resp.status >= 400:
-            raise LinkError(str(data.get("error") or f"server answered {resp.status}"),
+            raise LinkError(str(data.get("error") or f"le serveur a répondu {resp.status}"),
                             resp.status)
         return data
 
@@ -384,7 +384,7 @@ class Client:
 def normalise_mac(mac: str) -> str:
     flat = re.sub(r"[^0-9a-fA-F]", "", str(mac or "")).lower()
     if not re.fullmatch(r"[0-9a-f]{12}", flat):
-        raise ValueError(f"'{mac}' is not a MAC address (12 hex digits).")
+        raise ValueError(f"« {mac} » n’est pas une adresse MAC (12 chiffres hexadécimaux).")
     return ":".join(flat[i:i + 2] for i in range(0, 12, 2)).upper()
 
 
@@ -411,14 +411,14 @@ def send_wake(cfg: dict) -> str:
                 code = resp.status
         except Exception as e:
             # The URL may carry a token; never echo it.
-            raise RuntimeError(f"the wake URL did not accept the request ({type(e).__name__})") from None
+            raise RuntimeError(f"l’URL de réveil n’a pas accepté la requête ({type(e).__name__})") from None
         if code >= 400:
-            raise RuntimeError(f"the wake URL answered {code}")
-        return f"wake URL answered {code}"
+            raise RuntimeError(f"l’URL de réveil a répondu {code}")
+        return f"l’URL de réveil a répondu {code}"
 
     mac, host = str(cfg.get("wake_mac") or "").strip(), str(cfg.get("wake_host") or "").strip()
     if not mac or not host:
-        raise RuntimeError("waking the computer is not set up — at the computer: settings → "
+        raise RuntimeError("le réveil de l’ordinateur n’est pas configuré — sur l’ordinateur : settings → "
                            "CLOUD AGENT, the wake address or a wake URL")
     try:
         port = int(cfg.get("wake_port") or 9)
@@ -427,7 +427,7 @@ def send_wake(cfg: dict) -> str:
     try:
         addr = socket.gethostbyname(host)        # every time: DDNS addresses move
     except OSError as e:
-        raise RuntimeError(f"could not resolve '{host}': {e}") from None
+        raise RuntimeError(f"impossible de résoudre « {host} » : {e}") from None
     ports = sorted({port, 9}) if port in (7, 9) else [port]
     packet = magic_packet(mac)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -435,7 +435,7 @@ def send_wake(cfg: dict) -> str:
         for _ in range(3):
             for p in ports:
                 s.sendto(packet, (addr, p))
-    return f"magic packet sent to {host} on UDP {', '.join(map(str, ports))}"
+    return f"paquet magique envoyé à {host} en UDP {', '.join(map(str, ports))}"
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -562,13 +562,13 @@ def normalise_briefing(raw: dict | None) -> dict:
 
 # WMO weather codes, as data for the model — it writes the sentence in the
 # user's language; these words are never shown to anyone as they stand.
-_WMO = {0: "clear sky", 1: "mainly clear", 2: "partly cloudy", 3: "overcast", 45: "fog",
-        48: "freezing fog", 51: "light drizzle", 53: "drizzle", 55: "dense drizzle",
-        56: "freezing drizzle", 57: "freezing drizzle", 61: "light rain", 63: "rain",
-        65: "heavy rain", 66: "freezing rain", 67: "freezing rain", 71: "light snow", 73: "snow",
-        75: "heavy snow", 77: "snow grains", 80: "rain showers", 81: "rain showers",
-        82: "violent rain showers", 85: "snow showers", 86: "heavy snow showers",
-        95: "thunderstorm", 96: "thunderstorm with hail", 99: "thunderstorm with heavy hail"}
+_WMO = {0: "ciel dégagé", 1: "principalement dégagé", 2: "partiellement nuageux", 3: "couvert", 45: "brouillard",
+        48: "brouillard givrant", 51: "bruine légère", 53: "bruine", 55: "bruine dense",
+        56: "bruine verglaçante", 57: "bruine verglaçante", 61: "pluie légère", 63: "pluie",
+        65: "forte pluie", 66: "pluie verglaçante", 67: "pluie verglaçante", 71: "neige légère", 73: "neige",
+        75: "forte neige", 77: "grains de neige", 80: "averses de pluie", 81: "averses de pluie",
+        82: "violentes averses de pluie", 85: "averses de neige", 86: "fortes averses de neige",
+        95: "orage", 96: "orage avec grêle", 99: "orage avec forte grêle"}
 
 
 def weather_today(city: str) -> dict:
@@ -586,7 +586,7 @@ def weather_today(city: str) -> dict:
               + urllib.parse.quote(city))
     hits = geo.get("results") or []
     if not hits:
-        raise RuntimeError(f"no place called '{city}' was found")
+        raise RuntimeError(f"aucun lieu nommé « {city} » n’a été trouvé")
     place = hits[0]
     query = urllib.parse.urlencode({
         "latitude": place["latitude"], "longitude": place["longitude"], "timezone": "auto",
@@ -823,8 +823,8 @@ class CloudState:
             for j in jobs.values():
                 if j.get("status") in ("queued", "running"):
                     j.update(status="interrupted", finished=_now_iso(),
-                             result=j.get("result") or "interrupted by a server update before it "
-                                                       "finished; it was not resumed")
+                             result=j.get("result") or "interrompu par une mise à jour du serveur avant d’avoir "
+                                                       "terminé ; il n’a pas été repris")
                     closed.append(dict(j))
             return closed
         return self._jobs.update(fn)
@@ -891,18 +891,18 @@ class CloudState:
 
 CHAT_ROUNDS = 8
 
-_CLOUD_SELF = """[SELF]
-You are {assistant_name}. This is your cloud body: the same assistant the user
-talks to on their computer — same name, same memory, same judgement — running
-on their own server ({platform}), awake around the clock.
+_CLOUD_SELF = """[SOI]
+Tu es {assistant_name}. Voici ton corps cloud : le même assistant à qui l’utilisateur
+parle sur son ordinateur — même nom, même mémoire, même jugement — tournant
+sur son propre serveur ({platform}), éveillé jour et nuit.
 
-You have no face, no microphone and no screen here. The user reaches you in
-writing, usually over Telegram from their phone, so your replies are read, not
-heard: plain text, no Markdown symbols, short paragraphs.
+Tu n’as ni visage, ni microphone, ni écran ici. L’utilisateur te joint par
+écrit, habituellement via Telegram depuis son téléphone, donc tes réponses sont lues, pas
+entendues : texte brut, aucun symbole Markdown, paragraphes courts.
 
-You are NOT on the user's computer. You cannot see it, touch its files or run
-its applications. The home_computer tool is the one bridge to it, and only a
-message the user sends you directly can use it.
+Tu n’es PAS sur l’ordinateur de l’utilisateur. Tu ne peux pas le voir, toucher ses fichiers ni lancer
+ses applications. L’outil home_computer est le seul pont vers lui, et seul un
+message que l’utilisateur t’envoie directement peut l’utiliser.
 
 """
 
@@ -917,7 +917,7 @@ def build_system_prompt(decls: list) -> str:
         template = (BASE_DIR / "core" / "prompt.txt").read_text(encoding="utf-8")
     except Exception:
         template = "{capabilities}\n\n{limits}"
-    swapped, n = re.subn(r"\[SELF\].*?(?=^\[[A-Z][A-Z &/-]+\]\s*$)", _CLOUD_SELF, template,
+    swapped, n = re.subn(r"\[SOI\].*?(?=^\[[A-ZÀ-Þ][A-ZÀ-Þ &/-]+\]\s*$)", _CLOUD_SELF, template,
                          count=1, flags=re.S | re.M)
     template = swapped if n else _CLOUD_SELF + template
     template = "\n".join(l for l in template.splitlines() if not l.startswith("#"))
@@ -925,27 +925,27 @@ def build_system_prompt(decls: list) -> str:
     caps = "\n".join(f"- {d['name']}: {' '.join(str(d.get('description') or '').split())[:150]}"
                      for d in decls)
     limits = "\n".join([
-        "- Anything not listed above is outside your reach. Say so in one clause and offer the "
-        "nearest thing you can do — never mime an action, never report a result you did not get.",
-        "- You run on a server. The user's computer is reachable only through home_computer, "
-        "only while it is on, and only from a message the user sent you directly.",
-        "- Your files are the workspace on this server and what the user sent you. You cannot "
-        "read their personal files and you cannot run programs.",
-        "- You remember the memory block and this conversation; anything else is gone unless "
-        "it was saved with save_memory.",
+        "- Tout ce qui n’est pas listé ci-dessus est hors de ta portée. Dis-le en une proposition et propose la "
+        "chose la plus proche que tu puisses faire — ne mime jamais une action, ne rapporte jamais un résultat que tu n’as pas obtenu.",
+        "- Tu tournes sur un serveur. L’ordinateur de l’utilisateur n’est joignable que via home_computer, "
+        "seulement quand il est allumé, et seulement depuis un message que l’utilisateur t’a envoyé directement.",
+        "- Tes fichiers sont l’espace de travail sur ce serveur et ce que l’utilisateur t’a envoyé. Tu ne peux pas "
+        "lire ses fichiers personnels et tu ne peux pas lancer de programmes.",
+        "- Tu te souviens du bloc mémoire et de cette conversation ; tout le reste disparaît sauf si "
+        "cela a été enregistré avec save_memory.",
     ])
     body = template
     for k, v in {"assistant_name": name, "capabilities": caps, "limits": limits,
                  "platform": f"{platform.system()} {platform.release()}"}.items():
         body = body.replace("{" + k + "}", v)
 
-    addr = (f"ADDRESS: Always call the user '{user}'." if user else
-            "ADDRESS: Address the user with the ordinary respectful form for a superior in the "
-            "language you are writing in.")
-    parts = [f"[CURRENT DATE & TIME]\nRight now it is: "
-             f"{user_now().strftime('%A, %B %d, %Y — %H:%M')} (the user's local time — use it "
-             f"for every reminder and schedule)\n",
-             f"[IDENTITY]\nYour name is {name}. Always refer to yourself as {name}.\n{addr}\n"]
+    addr = (f"ADRESSE : appelle toujours l’utilisateur « {user} »." if user else
+            "ADRESSE : adresse-toi à l’utilisateur avec la forme de politesse ordinaire pour un supérieur dans la "
+            "langue dans laquelle tu écris.")
+    parts = [f"[DATE ET HEURE ACTUELLES]\nNous sommes le : "
+             f"{user_now().strftime('%A %d %B %Y — %H:%M')} (heure locale de l’utilisateur — utilise-la "
+             f"pour chaque rappel et chaque planification)\n",
+             f"[IDENTITÉ]\nTon nom est {name}. Désigne-toi toujours comme {name}.\n{addr}\n"]
     mem = format_memory_for_prompt(load_memory())
     if mem:
         parts.append(mem)
@@ -986,8 +986,8 @@ class Brain:
         for round_no in range(limit + 1):
             final = round_no == limit
             if final:
-                turns.append({"role": "user", "text": "Do not call any more tools. Answer now "
-                              "with what the tools returned, and say what is unfinished."})
+                turns.append({"role": "user", "text": "N’appelle plus aucun outil. Réponds maintenant "
+                              "avec ce que les outils ont renvoyé, et dis ce qui n’est pas terminé."})
             reply = self._ask(system, turns, None if (final or not offered) else offered)
             turns.append({"role": "model", "text": reply["text"], "calls": reply["calls"]})
             if reply["text"]:
@@ -1035,55 +1035,55 @@ _JOB_TOOLS = {"recall_memory", "web_search", "file_processor", "workspace", "ser
 
 _DECLS = [
     {"name": "save_memory",
-     "description": "Save an important personal fact about the user to long-term memory, silently, "
-                    "whenever they reveal one. Shared with the desktop body. Values in English.",
+     "description": "Enregistre un fait personnel important sur l’utilisateur dans la mémoire à long terme, en silence, "
+                    "chaque fois qu’il en révèle un. Partagé avec le corps bureau. Valeurs en anglais.",
      "parameters": {"type": "OBJECT", "properties": {
          "category": {"type": "STRING", "enum": list(_CATEGORIES)},
-         "key": {"type": "STRING", "description": "short snake_case key"},
+         "key": {"type": "STRING", "description": "clé courte en snake_case"},
          "value": {"type": "STRING"}}, "required": ["category", "key", "value"]}},
     {"name": "recall_memory",
-     "description": "Look up a stored fact about the user that is not in the memory block — call "
-                    "it before saying you do not know something personal. Empty query lists all.",
+     "description": "Cherche un fait enregistré sur l’utilisateur qui n’est pas dans le bloc mémoire — appelle-"
+                    "le avant de dire que tu ne sais pas quelque chose de personnel. Une requête vide liste tout.",
      "parameters": {"type": "OBJECT", "properties": {"query": {"type": "STRING"}}}},
     {"name": "home_computer",
-     "description": "The one bridge to the user's own computer. status = is it on, can it be "
-                    "woken; wake = turn it on remotely; command = hand a request to the assistant "
-                    "on that computer, which does it there and answers (apps, Steam, its files, "
-                    "anything on that machine) — woken first if it is off; screenshot = a picture "
-                    "of its screen; system = its CPU/RAM/GPU readout.",
+     "description": "Le seul pont vers l’ordinateur même de l’utilisateur. status = est-il allumé, peut-il être "
+                    "réveillé ; wake = l’allumer à distance ; command = transmettre une demande à l’assistant "
+                    "sur cet ordinateur, qui la fait là-bas et répond (applications, Steam, ses fichiers, "
+                    "tout sur cette machine) — réveillé d’abord s’il est éteint ; screenshot = une image "
+                    "de son écran ; system = son relevé CPU/RAM/GPU.",
      "parameters": {"type": "OBJECT", "properties": {
          "action": {"type": "STRING", "enum": ["status", "wake", "command", "screenshot", "system"]},
-         "instruction": {"type": "STRING", "description": "for command: the request, in the "
-                                                          "user's own words"}},
+         "instruction": {"type": "STRING", "description": "pour command : la demande, dans les "
+                                                          "propres mots de l’utilisateur"}},
          "required": ["action"]}},
     {"name": "cloud_jobs",
-     "description": "Long work that runs in the background on this server, reports progress to "
-                    "the user's phone and the result when done — research, comparisons, reports, "
-                    "reading and summarising many sources. start = begin one and tell the user "
-                    "right away it is under way; agent 'researcher' for real research (it plans, "
-                    "reads sources in full, checks every quote against the page and writes a cited "
-                    "report), 'general' for other work; minutes = the time budget when the user "
-                    "gives one. list; result = one job's outcome; finish = stop now and write up "
-                    "what was found; cancel = stop without a result; steer = add an instruction to "
-                    "a running job (note). job_id may be left empty to mean the latest job.",
+     "description": "Long travail qui tourne en arrière-plan sur ce serveur, rapporte l’avancement au "
+                    "téléphone de l’utilisateur et le résultat une fois terminé — recherches, comparaisons, rapports, "
+                    "lecture et résumé de nombreuses sources. start = en commencer un et dire à l’utilisateur "
+                    "tout de suite qu’il est en cours ; agent 'researcher' pour une vraie recherche (il planifie, "
+                    "lit les sources en entier, vérifie chaque citation contre la page et écrit un rapport cité), "
+                    "'general' pour les autres travaux ; minutes = le budget de temps quand l’utilisateur "
+                    "en donne un. list ; result = le résultat d’un job ; finish = arrêter maintenant et rédiger "
+                    "ce qui a été trouvé ; cancel = arrêter sans résultat ; steer = ajouter une instruction à "
+                    "un job en cours (note). job_id peut être laissé vide pour désigner le dernier job.",
      "parameters": {"type": "OBJECT", "properties": {
          "action": {"type": "STRING", "enum": ["start", "list", "result", "finish", "cancel", "steer"]},
-         "task": {"type": "STRING", "description": "for start: the whole task, self-contained, "
-                                                   "in the user's language"},
+         "task": {"type": "STRING", "description": "pour start : toute la tâche, autonome, "
+                                                   "dans la langue de l’utilisateur"},
          "agent": {"type": "STRING", "enum": ["researcher", "general"]},
-         "minutes": {"type": "INTEGER", "description": "for start: time budget in minutes"},
-         "note": {"type": "STRING", "description": "for steer: the new instruction"},
+         "minutes": {"type": "INTEGER", "description": "pour start : budget de temps en minutes"},
+         "note": {"type": "STRING", "description": "pour steer : la nouvelle instruction"},
          "job_id": {"type": "STRING"}}, "required": ["action"]}},
     {"name": "schedule",
-     "description": "Reminders and repeating tasks, delivered to the user's phone on time even "
-                    "when their computer is off (said on the computer too if it is on); reminder "
-                    "messages carry Done and snooze buttons. add: 'reminder' = the exact words to "
-                    "send, in the user's language, OR 'task' = something to do and report "
-                    "(for example: summarise the news). WHEN, exactly one of: at 'YYYY-MM-DD HH:MM' "
-                    "(once) | time 'HH:MM' + optional days (repeats; days are numbers 1=Mon…7=Sun; "
-                    "none = every day; weekdays = [1,2,3,4,5]) | monthly_day 1-31 + time | "
-                    "every_minutes N + optional between 'HH:MM-HH:MM' + optional days. Times are the "
-                    "user's local time. list shows ids and next times; remove by id.",
+     "description": "Rappels et tâches répétées, livrés au téléphone de l’utilisateur à l’heure même "
+                    "quand son ordinateur est éteint (dits aussi sur l’ordinateur s’il est allumé) ; les messages de rappel "
+                    "portent les boutons « ✅ Done » et de report. add : 'reminder' = les mots exacts à "
+                    "envoyer, dans la langue de l’utilisateur, OU 'task' = quelque chose à faire et à rapporter "
+                    "(par exemple : résumer les actualités). QUAND, exactement un parmi : at 'YYYY-MM-DD HH:MM' "
+                    "(une fois) | time 'HH:MM' + days optionnel (se répète ; les jours sont des nombres 1=lun.…7=dim. ; "
+                    "aucun = tous les jours ; jours de semaine = [1,2,3,4,5]) | monthly_day 1-31 + time | "
+                    "every_minutes N + between 'HH:MM-HH:MM' optionnel + days optionnel. Les heures sont l’"
+                    "heure locale de l’utilisateur. list montre les ids et les prochaines heures ; remove par id.",
      "parameters": {"type": "OBJECT", "properties": {
          "action": {"type": "STRING", "enum": ["add", "list", "remove"]},
          "reminder": {"type": "STRING"}, "task": {"type": "STRING"},
@@ -1093,11 +1093,11 @@ _DECLS = [
          "between": {"type": "STRING"}, "id": {"type": "STRING"}},
          "required": ["action"]}},
     {"name": "briefing",
-     "description": "The user's scheduled briefing, sent to their phone. show = current settings; "
-                    "set = change only what they asked: enabled, times (HH:MM list), days (1=Mon…7=Sun), "
-                    "city (for weather), weather / reminders / tasks (sections on or off), topics "
-                    "(news topics), extra (anything else they want in it, in their words), length "
-                    "(short|detailed), language; now = send one right away.",
+     "description": "Le briefing programmé de l’utilisateur, envoyé à son téléphone. show = réglages actuels ; "
+                    "set = ne changer que ce qu’il a demandé : enabled, times (liste HH:MM), days (1=lun.…7=dim.), "
+                    "city (pour la météo), weather / reminders / tasks (sections activées ou non), topics "
+                    "(sujets d’actualité), extra (tout le reste qu’il veut dedans, dans ses mots), length "
+                    "(short|detailed), language ; now = en envoyer un tout de suite.",
      "parameters": {"type": "OBJECT", "properties": {
          "action": {"type": "STRING", "enum": ["show", "set", "now"]},
          "enabled": {"type": "BOOLEAN"},
@@ -1111,18 +1111,18 @@ _DECLS = [
          "language": {"type": "STRING"}},
          "required": ["action"]}},
     {"name": "workspace",
-     "description": "Your folder on this server: reports from jobs, files the user sent from the "
-                    "phone (inbox/). list / read / write / delete files; send = deliver a file to "
-                    "the user's phone.",
+     "description": "Ton dossier sur ce serveur : rapports des jobs, fichiers que l’utilisateur a envoyés depuis le "
+                    "téléphone (inbox/). list / read / write / delete des fichiers ; send = livrer un fichier au "
+                    "téléphone de l’utilisateur.",
      "parameters": {"type": "OBJECT", "properties": {
          "action": {"type": "STRING", "enum": ["list", "read", "write", "delete", "send"]},
          "path": {"type": "STRING"}, "content": {"type": "STRING"}},
          "required": ["action"]}},
-    {"name": "server_status", "description": "This server's own health: CPU, memory, disk, uptime.",
+    {"name": "server_status", "description": "La santé même de ce serveur : CPU, mémoire, disque, temps de fonctionnement.",
      "parameters": {"type": "OBJECT", "properties": {}}},
     {"name": "manage_monitor",
-     "description": "Topics this server checks daily, pushing a new headline to the user's phone. "
-                    "add / remove / list. No crypto or trading topics.",
+     "description": "Sujets que ce serveur vérifie chaque jour, en poussant un nouveau titre vers le téléphone de l’utilisateur. "
+                    "add / remove / list. Aucun sujet crypto ou trading.",
      "parameters": {"type": "OBJECT", "properties": {
          "action": {"type": "STRING", "enum": ["add", "remove", "list"]},
          "topic": {"type": "STRING"}}, "required": ["action"]}},
@@ -1145,7 +1145,7 @@ def _inside(root: Path, rel: str) -> Path:
     # a file the phone sent: "[FILE] /opt/jarvis-cloud/workspace/inbox/x.pdf".
     target = (given if given.is_absolute() else root / given).resolve()
     if target != root and root not in target.parents:
-        raise PermissionError("that path is outside the workspace")
+        raise PermissionError("ce chemin est hors de l’espace de travail")
     return target
 
 
@@ -1167,9 +1167,9 @@ class ToolBox:
         for tool in self._borrowed.values():
             desc = tool["description"]
             if tool["name"] == "file_processor":
-                desc = ("Read, summarise, convert or analyse a file in the workspace (documents, "
-                        "images, spreadsheets, audio, video, archives). file_path is relative to the "
-                        "workspace.")
+                desc = ("Lis, résume, convertis ou analyse un fichier dans l’espace de travail (documents, "
+                        "images, tableurs, audio, vidéo, archives). file_path est relatif à l’"
+                        "espace de travail.")
             out.append({"name": tool["name"], "description": desc, "parameters": tool["parameters"]})
         if (ctx or {}).get("origin") != "telegram":
             out = [d for d in out if d["name"] in _JOB_TOOLS]
@@ -1181,7 +1181,7 @@ class ToolBox:
         args = dict(args or {})
         self.rt.log(f"[Tool] {name} {json.dumps(args, ensure_ascii=False)[:200]}")
         if ctx.get("origin") != "telegram" and name not in _JOB_TOOLS:
-            return outcome.failed(name, "background work cannot use this tool")
+            return outcome.failed(name, "le travail d’arrière-plan ne peut pas utiliser cet outil")
         try:
             fn = getattr(self, f"_t_{name}", None)
             if fn is not None:
@@ -1189,13 +1189,13 @@ class ToolBox:
             if name in self._borrowed:
                 if name == "file_processor":
                     if str(args.get("action") or "").lower() in ("run", "test"):
-                        return outcome.failed(name, "running code is not available on the server")
+                        return outcome.failed(name, "l’exécution de code n’est pas disponible sur le serveur")
                     if not args.get("file_path"):
-                        return outcome.failed(name, "file_path is required on the server")
+                        return outcome.failed(name, "file_path est requis sur le serveur")
                     args["file_path"] = str(_inside(self.workspace, args["file_path"]))
                 from core.action_loader import _call_handler
-                return str(_call_handler(self._borrowed[name]["handler"], args, {}) or "Done.")
-            return outcome.failed(name, "no such tool on the cloud body")
+                return str(_call_handler(self._borrowed[name]["handler"], args, {}) or "Fait.")
+            return outcome.failed(name, "aucun outil de ce nom sur le corps cloud")
         except Exception as e:
             return outcome.failed(name, f"{type(e).__name__}: {e}")
         finally:
@@ -1211,15 +1211,15 @@ class ToolBox:
         # says in a message of their own is remembered.
         if ctx.get("tainted"):
             return outcome.failed("save_memory", (
-                "this turn has already read web or file content, so nothing from it is saved to "
-                "memory — if the user states the fact in their own message, save it then"))
+                "ce tour a déjà lu du contenu Web ou de fichier, donc rien de lui n’est enregistré en "
+                "mémoire — si l’utilisateur énonce le fait dans son propre message, enregistre-le alors"))
         cat = a.get("category") if a.get("category") in _CATEGORIES else "notes"
         key, value = str(a.get("key") or "").strip(), str(a.get("value") or "").strip()
         if not key or not value:
-            return "key and value are required"
+            return "key et value sont requis"
         update_memory({cat: {key: {"value": value}}})
         self.state.add_memory_delta("set", cat, key, value)
-        return "ok (saved silently — do not mention it)"
+        return "ok (enregistré en silence — n’en parle pas)"
 
     def _t_recall_memory(self, a, ctx):
         from memory.memory_manager import search_memory
@@ -1237,39 +1237,39 @@ class ToolBox:
                                 accepts_commands=bool(info.get("accept_commands")), can_wake=can_wake,
                                 queued_commands=len(self.state.pending_commands()))
         if ctx.get("origin") != "telegram":
-            return outcome.failed("home_computer", "background work can never reach the user's computer")
+            return outcome.failed("home_computer", "le travail d’arrière-plan ne peut jamais atteindre l’ordinateur de l’utilisateur")
         if ctx.get("tainted"):
             return outcome.failed("home_computer", (
-                "this turn has already read web or file content, so requests to the user's computer "
-                "are locked for the rest of it — ask the user to send that request again as its own "
+                "ce tour a déjà lu du contenu Web ou de fichier, donc les demandes vers l’ordinateur de l’utilisateur "
+                "sont verrouillées pour le reste du tour — demande à l’utilisateur de renvoyer cette demande comme son propre "
                 "message"))
         if action == "wake":
             if info["online"]:
-                return outcome.done("home_computer", note="it is already on and connected")
+                return outcome.done("home_computer", note="il est déjà allumé et connecté")
             sent = send_wake(wake_cfg)
             self.rt.watch_wake(chat)
-            return outcome.started("home_computer", what="wake signal sent", detail=sent,
-                                   note="you will be told when the computer checks in")
+            return outcome.started("home_computer", what="signal de réveil envoyé", detail=sent,
+                                   note="on te dira quand l’ordinateur se manifestera")
         if action not in ("command", "screenshot", "system"):
-            return outcome.failed("home_computer", f"unknown action '{action}'")
+            return outcome.failed("home_computer", f"action inconnue « {action} »")
         text = str(a.get("instruction") or "").strip()
         if action == "command" and not text:
-            return outcome.failed("home_computer", "command needs an instruction")
+            return outcome.failed("home_computer", "command a besoin d’une instruction")
         if info["online"] and action == "command" and not info.get("accept_commands"):
-            return outcome.failed("home_computer", "the computer is on but does not accept requests "
-                                  "from the cloud — that switch is at the computer: CLOUD AGENT")
+            return outcome.failed("home_computer", "l’ordinateur est allumé mais n’accepte pas les demandes "
+                                  "du cloud — cet interrupteur est sur l’ordinateur : CLOUD AGENT")
         woke = ""
         if not info["online"]:
             if not can_wake:
-                return outcome.failed("home_computer", "the computer is off and waking it is not set up")
+                return outcome.failed("home_computer", "l’ordinateur est éteint et son réveil n’est pas configuré")
             woke = send_wake(wake_cfg)
             self.rt.watch_wake(chat)
         cmd = self.state.queue_command(action, text=text, chat=chat)
         self.state.on_command_output(cmd["id"], lambda p, c=chat: self.rt.relay_output(c, p))
         return outcome.started("home_computer",
-                               what=f"{action} queued, computer waking" if woke else f"{action} sent",
+                               what=f"{action} en file, ordinateur en cours de réveil" if woke else f"{action} envoyé",
                                detail=woke or None,
-                               note="the desktop's answer goes to the user directly; do not repeat it")
+                               note="la réponse du bureau va directement à l’utilisateur ; ne la répète pas")
 
     def _t_cloud_jobs(self, a, ctx):
         from core import outcome
@@ -1279,7 +1279,7 @@ class ToolBox:
         if action == "start":
             task = str(a.get("task") or "").strip()
             if not task:
-                return outcome.failed("cloud_jobs", "start needs a task")
+                return outcome.failed("cloud_jobs", "start a besoin d’une tâche")
             try:
                 job = rt.start_job(task, origin="telegram", chat=ctx.get("chat"),
                                    agent=str(a.get("agent") or "general"), minutes=a.get("minutes"))
@@ -1287,29 +1287,29 @@ class ToolBox:
                 return outcome.failed("cloud_jobs", str(e))
             return outcome.started("cloud_jobs", job_id=job["id"], agent=job["agent"],
                                    minutes=job["minutes"],
-                                   note="progress and the result go to the user's phone")
+                                   note="l’avancement et le résultat vont au téléphone de l’utilisateur")
         if action == "list":
             return "\n".join(f"{j['id']} [{j['status']}] {j['task'][:80]}"
-                             for j in rt.job_views(10)) or "No jobs yet."
+                             for j in rt.job_views(10)) or "Aucun job pour l’instant."
         jid = str(a.get("job_id") or "").strip()
         if action == "result":
             job = rt.job_view(jid) if jid else next(iter(rt.job_views(1)), None)
             if not job:
-                return outcome.failed("cloud_jobs", "no job with that id")
+                return outcome.failed("cloud_jobs", "aucun job avec cet id")
             return outcome.untrusted("cloud-job", json.dumps(job, ensure_ascii=False)[:6000])
         if action not in ("finish", "cancel", "steer"):
-            return outcome.failed("cloud_jobs", f"unknown action '{action}'")
+            return outcome.failed("cloud_jobs", f"action inconnue « {action} »")
         task = (rt.tasks.get(jid) if jid
                 else next((t for t in rt.tasks.list(50) if t["status"] in ACTIVE), None))
         if task is None:
-            return outcome.failed("cloud_jobs", "no such job" if jid else "no job is running")
+            return outcome.failed("cloud_jobs", "aucun job de ce nom" if jid else "aucun job ne tourne")
         if action == "steer":
             return (outcome.done("cloud_jobs", job_id=task["id"], note_added=True)
                     if rt.tasks.steer(task["id"], a.get("note") or "")
-                    else outcome.failed("cloud_jobs", "steer needs a running job and a note"))
+                    else outcome.failed("cloud_jobs", "steer a besoin d’un job en cours et d’une note"))
         if not rt.tasks.cancel(task["id"], finish=action == "finish"):
-            return outcome.failed("cloud_jobs", "that job is not running")
-        return (outcome.started("cloud_jobs", job_id=task["id"], note="stopping and writing up what was found")
+            return outcome.failed("cloud_jobs", "ce job ne tourne pas")
+        return (outcome.started("cloud_jobs", job_id=task["id"], note="arrêt et rédaction de ce qui a été trouvé")
                 if action == "finish" else outcome.done("cloud_jobs", job_id=task["id"], cancelled=True))
 
     def _t_schedule(self, a, ctx):
@@ -1321,7 +1321,7 @@ class ToolBox:
             text = str(a.get("reminder") or a.get("text") or "").strip()
             task = str(a.get("task") or a.get("prompt") or "").strip()
             if not (text or task):
-                return outcome.failed("schedule", "add needs 'reminder' (words to send) or 'task'")
+                return outcome.failed("schedule", "add a besoin de 'reminder' (les mots à envoyer) ou de 'task'")
             try:
                 rule = rule_from_args(a, now.tzinfo)
             except (ValueError, TypeError) as e:
@@ -1329,8 +1329,8 @@ class ToolBox:
             first = (datetime.fromtimestamp(rule["at_ts"], now.tzinfo) if rule["type"] == "once"
                      else next_fire(rule, now))
             if first is None or first <= now:
-                return outcome.failed("schedule", f"that time has already passed (it is "
-                                                  f"{now:%Y-%m-%d %H:%M} for the user)")
+                return outcome.failed("schedule", f"cette heure est déjà passée (il est "
+                                                  f"{now:%Y-%m-%d %H:%M} pour l’utilisateur)")
             origin = ctx.get("origin")
             minutes = getattr(self.rt.tasks.agents().get("general"), "minutes", 15)
             saved = routines.add(name=text or task, kind="say" if text else "task", text=text or task,
@@ -1345,14 +1345,14 @@ class ToolBox:
             found = next((r for r in self.rt.scheduled()
                           if sid and sid in (r["id"], (r.get("options") or {}).get("legacy_id"))), None)
             return (outcome.done("schedule", removed=sid) if found and routines.remove(found["id"])
-                    else outcome.failed("schedule", "no entry with that id"))
+                    else outcome.failed("schedule", "aucune entrée avec cet id"))
         rows = []
         for r in self.rt.scheduled():
             nxt = datetime.fromtimestamp(r["next_ts"], now.tzinfo)
             rows.append(f"{r['id']} [{'reminder' if r['kind'] == 'say' else 'task'}] "
-                        f"{describe_rule(r['trigger']['rule'], now.tzinfo)} — next {nxt:%Y-%m-%d %H:%M} — "
+                        f"{describe_rule(r['trigger']['rule'], now.tzinfo)} — prochain {nxt:%Y-%m-%d %H:%M} — "
                         f"{r['text'][:80]}")
-        return "\n".join(rows) or "Nothing scheduled."
+        return "\n".join(rows) or "Rien de programmé."
 
     def _t_briefing(self, a, ctx):
         from core import outcome
@@ -1360,13 +1360,13 @@ class ToolBox:
         action = str(a.get("action") or "show").lower()
         if action == "now":
             self.rt.submit(self.rt.send_briefing, ctx.get("chat"))
-            return outcome.started("briefing", note="it is being put together and sent to the phone")
+            return outcome.started("briefing", note="il est en cours de préparation et d’envoi au téléphone")
         current = normalise_briefing(self.state.brief.read())
         if action == "set":
             changes = {k: a[k] for k in ("enabled", "times", "days", "city", "weather", "reminders",
                                          "tasks", "topics", "extra", "length", "language") if k in a}
             if not changes:
-                return outcome.failed("briefing", "set needs at least one setting to change")
+                return outcome.failed("briefing", "set a besoin d’au moins un réglage à changer")
             current = self.rt.merge_briefing(dict(current, **changes, updated=time.time()))
         shown = {k: v for k, v in current.items() if k != "updated"}
         return outcome.done("briefing", **{k: (",".join(map(str, v)) if isinstance(v, list) else v)
@@ -1380,16 +1380,16 @@ class ToolBox:
             base = _inside(root, rel)
             rows = [f"{p.relative_to(root.resolve()).as_posix()}  ({p.stat().st_size:,} B)"
                     for p in sorted(base.rglob("*"))[:200] if p.is_file()] if base.exists() else []
-            return "\n".join(rows) or "The workspace is empty."
+            return "\n".join(rows) or "L’espace de travail est vide."
         if action == "read":
             p = _inside(root, rel)
             if not p.is_file():
-                return outcome.failed("workspace", "no such file")
+                return outcome.failed("workspace", "aucun fichier de ce nom")
             return outcome.untrusted(f"file:{p.suffix.lstrip('.') or 'text'}",
                                      p.read_text(encoding="utf-8", errors="replace")[:30_000])
         if action == "write":
             if not rel:
-                return outcome.failed("workspace", "write needs a path")
+                return outcome.failed("workspace", "write a besoin d’un chemin")
             p = _inside(root, rel)
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(str(a.get("content") or ""), encoding="utf-8")
@@ -1397,18 +1397,18 @@ class ToolBox:
         if action == "delete":
             p = _inside(root, rel)
             if not p.is_file():
-                return outcome.failed("workspace", "delete takes one existing file")
+                return outcome.failed("workspace", "delete prend un fichier existant")
             p.unlink()
             return outcome.done("workspace", deleted=rel)
         if action == "send":
             p = _inside(root, rel)
             if not p.is_file():
-                return outcome.failed("workspace", "no such file to send")
+                return outcome.failed("workspace", "aucun fichier de ce nom à envoyer")
             if p.stat().st_size > 45_000_000:
-                return outcome.failed("workspace", "Telegram bots cannot send files over 45 MB")
+                return outcome.failed("workspace", "les bots Telegram ne peuvent pas envoyer de fichiers de plus de 45 Mo")
             self.rt.send_file(ctx.get("chat"), p)
             return outcome.started("workspace", sending=p.name)
-        return outcome.failed("workspace", f"unknown action '{action}'")
+        return outcome.failed("workspace", f"action inconnue « {action} »")
 
     def _t_server_status(self, a, ctx):
         from core import outcome
@@ -1434,15 +1434,15 @@ class ToolBox:
         action, topic = str(a.get("action") or "list").lower(), str(a.get("topic") or "").strip()
         if action == "add" and topic and ctx.get("tainted"):
             return outcome.failed("manage_monitor", (
-                "this turn has already read web or file content, so no watch topic is added from "
-                "it — ask the user to send that request as its own message"))
+                "ce tour a déjà lu du contenu Web ou de fichier, donc aucun sujet de veille n’est ajouté à partir de "
+                "lui — demande à l’utilisateur d’envoyer cette demande comme son propre message"))
         if action in ("add", "remove") and topic:
             before = _monitors()
             said = add_monitor(topic) if action == "add" else remove_monitor(topic)
             self.rt.record_monitor_changes(before, _monitors())
             return said
         topics = list_monitors()
-        return ("Monitoring: " + ", ".join(topics)) if topics else "No topics are being monitored."
+        return ("Surveillance : " + ", ".join(topics)) if topics else "Aucun sujet n’est surveillé."
 
 
 # A task started on the server runs on core/tasks, and core/tasks/tools.py
@@ -1457,8 +1457,8 @@ class ToolBox:
 _TASK_EXTRAS = ("workspace", "server_status")
 _TASK_WORKSPACE_DECL = {
     "name": "workspace",
-    "description": ("The server's shared folder: reports from earlier tasks (reports/) and files the "
-                    "user sent from their phone (inbox/). list, read or write a file there."),
+    "description": ("Le dossier partagé du serveur : rapports des tâches précédentes (reports/) et fichiers que l’"
+                    "utilisateur a envoyés depuis son téléphone (inbox/). list, read ou write un fichier là."),
     "parameters": {"type": "OBJECT", "properties": {
         "action": {"type": "STRING", "enum": ["list", "read", "write"]},
         "path": {"type": "STRING"}, "content": {"type": "STRING"}},
@@ -1490,8 +1490,8 @@ def cloud_task_tools(workdir: Path, wanted, toolbox: ToolBox, extras=_TASK_EXTRA
                 if name in self.extras:
                     if name == "workspace" and str(args.get("action") or "list").lower() not in (
                             "list", "read", "write"):
-                        return outcome.failed("workspace", "a background task can list, read and "
-                                                           "write here, nothing else")
+                        return outcome.failed("workspace", "une tâche d’arrière-plan peut list, read et "
+                                                           "write ici, rien d’autre")
                     try:
                         return str(getattr(self.toolbox, f"_t_{name}")(args, {"origin": "task"}))
                     except Exception as e:
@@ -1502,9 +1502,9 @@ def cloud_task_tools(workdir: Path, wanted, toolbox: ToolBox, extras=_TASK_EXTRA
 
             def _read_file(self, args: dict) -> str:
                 if str(args.get("action") or "").lower() in ("run", "test"):
-                    return outcome.failed("file_processor", "running code is not available to background tasks")
+                    return outcome.failed("file_processor", "l’exécution de code n’est pas disponible pour les tâches d’arrière-plan")
                 if not args.get("file_path"):
-                    return outcome.failed("file_processor", "file_path is required")
+                    return outcome.failed("file_processor", "file_path est requis")
                 target = None
                 for root in (self.workdir, self.toolbox.workspace):
                     try:
@@ -1515,11 +1515,11 @@ def cloud_task_tools(workdir: Path, wanted, toolbox: ToolBox, extras=_TASK_EXTRA
                         target = found
                         break
                 if target is None:
-                    return outcome.failed("file_processor", "that file is neither in this task's folder "
-                                                            "nor in the server's workspace")
+                    return outcome.failed("file_processor", "ce fichier n’est ni dans le dossier de cette tâche "
+                                                            "ni dans l’espace de travail du serveur")
                 try:
                     result = str(_call_handler(self._action("file_processor")["handler"],
-                                               dict(args, file_path=str(target)), {}) or "Done.")
+                                               dict(args, file_path=str(target)), {}) or "Fait.")
                 except Exception as e:
                     return outcome.failed("file_processor", f"{type(e).__name__}: {e}")
                 return result if "<<<UNTRUSTED" in result else outcome.untrusted("file", result)
@@ -1599,7 +1599,7 @@ class TelegramFront:
     def load(self) -> bool:
         path = BASE_DIR / "plugins" / "telegram_remote.py"
         if not path.exists():
-            self.rt.log("SYS: plugins/telegram_remote.py is not here — Telegram unavailable.")
+            self.rt.log("SYS: plugins/telegram_remote.py n’est pas là — Telegram indisponible.")
             return False
         mod = sys.modules.get("plugins.telegram_remote")
         if mod is None:
@@ -1631,11 +1631,11 @@ class TelegramFront:
     def start(self) -> str:
         with self._switch:
             if not self.tr or not self.configured():
-                return "no bot token synced yet"
+                return "aucun jeton de bot synchronisé pour l’instant"
             if self.held_by_desk():
-                return "the computer is answering Telegram"
+                return "l’ordinateur répond à Telegram"
             if self.running():
-                return "already listening"
+                return "déjà à l’écoute"
             return self.tr.run({"action": "start"}, player=self.player)
 
     def stop(self, wait: float = 0.0) -> bool:
@@ -1656,9 +1656,9 @@ class TelegramFront:
             try:
                 if (self.tr and self.configured() and not self.running() and not self.stopping()
                         and not self.held_by_desk()):
-                    self.rt.log(f"SYS: Telegram (supervisor) — {self.start()}")
+                    self.rt.log(f"SYS: Telegram (superviseur) — {self.start()}")
             except Exception as e:
-                self.rt.log(f"SYS: Telegram supervisor error — {e}")
+                self.rt.log(f"SYS: erreur du superviseur Telegram — {e}")
 
     def current_chat(self):
         try:
@@ -1801,18 +1801,18 @@ def serve(runtime, host: str, port: int, cert: Path, key: Path):
                 pass
 
         def do_GET(self):
-            self._send(405, {"error": "POST only"})
+            self._send(405, {"error": "POST uniquement"})
 
         def do_POST(self):
             ip = self.client_address[0]
             if blocked(ip):
-                return self._send(429, {"error": "too many failed attempts"})
+                return self._send(429, {"error": "trop de tentatives échouées"})
             auth = self.headers.get("Authorization", "")
             if not auth.startswith("Bearer ") or not secret_matches(auth[7:], current_secret()):
                 with fails_lock:
                     fails.setdefault(ip, []).append(time.time())
-                runtime.log(f"SYS: link — rejected an unauthenticated request from {ip}")
-                return self._send(401, {"error": "unauthorized"})
+                runtime.log(f"SYS: lien — requête non authentifiée rejetée depuis {ip}")
+                return self._send(401, {"error": "non autorisé"})
             with fails_lock:
                 fails.pop(ip, None)
             try:
@@ -1820,19 +1820,19 @@ def serve(runtime, host: str, port: int, cert: Path, key: Path):
             except ValueError:
                 length = -1
             if not 0 <= length <= MAX_BODY:
-                return self._send(413, {"error": "body too large"})
+                return self._send(413, {"error": "corps trop gros"})
             try:
                 body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
             except ValueError:
-                return self._send(400, {"error": "not JSON"})
+                return self._send(400, {"error": "pas du JSON"})
             route = self.path.split("?", 1)[0].strip("/").removeprefix(f"{API_VERSION}/")
             fn = routes.get(route)
             if fn is None:
-                return self._send(404, {"error": "no such route"})
+                return self._send(404, {"error": "aucune route de ce nom"})
             try:
                 self._send(200, fn(body if isinstance(body, dict) else {}))
             except Exception as e:
-                runtime.log(f"SYS: link route {route} failed — {e}")
+                runtime.log(f"SYS: la route du lien {route} a échoué — {e}")
                 self._send(500, {"error": str(e)[:300]})
 
     def poll(body):
@@ -1875,7 +1875,7 @@ def serve(runtime, host: str, port: int, cert: Path, key: Path):
     def delegate(body):
         task = str(body.get("task") or "").strip()
         if not task:
-            return {"error": "empty task"}
+            return {"error": "tâche vide"}
         return {"job": runtime.start_job(task, "desk", None, str(body.get("notify") or "desk"))}
 
     def jobs(body):
@@ -1899,7 +1899,7 @@ def serve(runtime, host: str, port: int, cert: Path, key: Path):
     def button(body):
         minutes = reminder_button(body.get("text"))
         if minutes is None:
-            return {"error": "not a reminder button"}
+            return {"error": "pas un bouton de rappel"}
         return runtime.press_reminder_button(body.get("chat"), minutes)
 
     def briefing(body):
@@ -2027,10 +2027,10 @@ class Runtime:
                 if is_message and final:
                     self.state.add_activity("reply", final[:500])
             except NoModel as e:
-                self.telegram.reply(chat, f"I could not reach a model just now: {e}", name)
+                self.telegram.reply(chat, f"Je n’ai pas pu joindre un modèle à l’instant : {e}", name)
             except Exception as e:
-                self.log(f"SYS: turn failed — {type(e).__name__}: {e}")
-                self.telegram.reply(chat, f"That failed on the server: {type(e).__name__}.", name)
+                self.log(f"SYS: tour échoué — {type(e).__name__}: {e}")
+                self.telegram.reply(chat, f"Cela a échoué sur le serveur : {type(e).__name__}.", name)
 
     def relay_output(self, chat, payload: dict) -> None:
         if payload.get("photo"):
@@ -2054,14 +2054,14 @@ class Runtime:
                 deadline = time.monotonic() + 7 * 60
                 while time.monotonic() < deadline and not self.stop.is_set():
                     if self.state.desktop_online():
-                        return self.queue_event(chat, "[EVENT] The user's computer just came online "
-                                                "after you woke it, and its assistant connected. "
-                                                "Tell the user in one short sentence, in their language.")
+                        return self.queue_event(chat, "[EVENT] L’ordinateur de l’utilisateur vient de se connecter "
+                                                "après que tu l’as réveillé, et son assistant s’est connecté. "
+                                                "Dis-le à l’utilisateur en une phrase courte, dans sa langue.")
                     time.sleep(3)
-                self.queue_event(chat, "[EVENT] You sent a wake signal seven minutes ago and the "
-                                 "computer has not checked in. Tell the user briefly, in their "
-                                 "language: the usual causes are the wake signal not reaching it, "
-                                 "or JARVIS not set to auto-start and connect to the cloud on launch.")
+                self.queue_event(chat, "[EVENT] Tu as envoyé un signal de réveil il y a sept minutes et l’"
+                                 "ordinateur ne s’est pas manifesté. Dis-le brièvement à l’utilisateur, dans sa "
+                                 "langue : les causes habituelles sont que le signal de réveil ne l’atteint pas, "
+                                 "ou que JARVIS n’est pas réglé pour démarrer automatiquement et se connecter au cloud au lancement.")
             finally:
                 self._waking.discard(chat or 0)
         threading.Thread(target=wait, daemon=True, name="cloud-wake-watch").start()
@@ -2073,7 +2073,7 @@ class Runtime:
             notify = "desk" if origin == "desk" else "phone"
         t = self.tasks.start(task, agent=agent or "general", minutes=minutes, origin=origin,
                              title=title, extra={"cloud": {"chat": chat, "notify": notify}})
-        self.log(f"SYS: job {t['id']} started ({t['agent']}) — {(title or task)[:80]}")
+        self.log(f"SYS: job {t['id']} démarré ({t['agent']}) — {(title or task)[:80]}")
         return self._view(t)
 
     @staticmethod
@@ -2139,16 +2139,16 @@ class Runtime:
             self.state.add_activity("job", "", task=task["task"], status="cancelled")
             return
         if event == "done":
-            final = (task.get("result") or text or "").strip() or "The job finished without a written report."
+            final = (task.get("result") or text or "").strip() or "Le job s’est terminé sans rapport écrit."
         else:
-            final = f"The job failed: {task.get('error') or text or 'unknown reason'}"
+            final = f"Le job a échoué : {task.get('error') or text or 'raison inconnue'}"
         self.state.add_activity("job", final[:1500], task=task["task"], status=task["status"])
         desk_online = self.state.desktop_online()
         if to_phone or not desk_online:
             if len(final) <= 3500:
                 self.telegram.reply(chat, final, name)
             else:
-                self.telegram.reply(chat, final[:3000].rstrip() + "\n\n(full report attached)", name)
+                self.telegram.reply(chat, final[:3000].rstrip() + "\n\n(rapport complet joint)", name)
                 report = Path(task.get("report") or "")
                 if task.get("report") and report.is_file():
                     self.send_file(chat, report)
@@ -2163,7 +2163,7 @@ class Runtime:
         self.telegram.send_markup(chat, f"⏰ {text}", reminder_keyboard())
         self.state.set_last_reminder(chat, text)
         self.state.add_activity("reminder", text)
-        self.log(f"SYS: reminder sent — {text[:80]}")
+        self.log(f"SYS: rappel envoyé — {text[:80]}")
         if self.state.desktop_online():
             self.state.push_desk_event("reminder", text=text)
 
@@ -2172,7 +2172,7 @@ class Runtime:
         keyboard = self.telegram.normal_keyboard()
         if not last or time.time() - float(last.get("at") or 0) > 12 * 3600:
             self.telegram.send_markup(chat, "🤷", keyboard)
-            return {"ok": False, "reason": "no recent reminder"}
+            return {"ok": False, "reason": "aucun rappel récent"}
         text = last["text"]
         if minutes <= 0:
             self.telegram.send_markup(chat, f"✅ {text[:120]}", keyboard)
@@ -2184,7 +2184,7 @@ class Runtime:
                           options={"chat": last.get("chat") or chat, "origin": "snooze"})
         label = f"{when:%H:%M}" if minutes < 1440 else f"{when:%d.%m %H:%M}"
         self.telegram.send_markup(chat, f"💤 {label} — {text[:120]}", keyboard)
-        self.log(f"SYS: reminder snoozed to {label}.")
+        self.log(f"SYS: rappel reporté à {label}.")
         return {"ok": True, "snoozed_to": label}
 
     def scheduled(self) -> list:
@@ -2206,7 +2206,7 @@ class Runtime:
         try:
             items = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as e:
-            self.log(f"SYS: schedule.json could not be read and was left in place — {e}")
+            self.log(f"SYS: schedule.json n’a pas pu être lu et a été laissé en place — {e}")
             return 0
         carried = {(r.get("options") or {}).get("legacy_id") for r in self.routines.list()}
         now, moved = user_now(), 0
@@ -2227,12 +2227,12 @@ class Runtime:
                                            "notify": "phone", "legacy_id": entry.get("id")})
                 moved += 1
             except (ValueError, KeyError, TypeError) as e:
-                self.log(f"SYS: schedule entry {entry.get('id')} was not carried over — {e}")
+                self.log(f"SYS: l’entrée de planification {entry.get('id')} n’a pas été reprise — {e}")
         target = path.with_name("schedule.json.migrated")
         if target.exists():
             target = path.with_name(f"schedule.json.migrated-{int(time.time())}")
         os.replace(path, target)
-        self.log(f"SYS: {moved} scheduled entries moved to routines; the old file is {target.name}.")
+        self.log(f"SYS: {moved} entrées programmées déplacées vers les routines ; l’ancien fichier est {target.name}.")
         return moved
 
     # ── briefings: briefing.json holds the settings, core/routines the times ─
@@ -2273,7 +2273,7 @@ class Runtime:
             sent[time_of_day] = today
             return True
         if not self.state.brief.update(mark):
-            self.log(f"SYS: the {time_of_day} briefing was already sent today, or is off.")
+            self.log(f"SYS: le briefing de {time_of_day} a déjà été envoyé aujourd’hui, ou il est désactivé.")
             return False
         self.send_briefing(None)
         return True
@@ -2282,7 +2282,7 @@ class Runtime:
         """What carries over from before the shared engines. Safe on every start."""
         for job in self.state.close_interrupted_jobs():
             self.state.add_activity("job", job["result"], task=job["task"], status="interrupted")
-            self.log(f"SYS: job {job['id']} was cut off by the update and is closed as interrupted.")
+            self.log(f"SYS: le job {job['id']} a été coupé par la mise à jour et est fermé comme interrompu.")
         self.migrate_schedule()
         self.sync_briefing_routines()
 
@@ -2327,12 +2327,12 @@ class Runtime:
         if b["weather"]:
             city = b["city"] or self._memory_city()
             if not city:
-                notes.append("weather skipped — no city is set or remembered")
+                notes.append("météo ignorée — aucune ville n’est définie ni mémorisée")
             else:
                 try:
                     facts["weather"] = weather_today(city)
                 except Exception as e:
-                    notes.append(f"weather unavailable ({e})")
+                    notes.append(f"météo indisponible ({e})")
         if b["reminders"]:
             facts["today"] = self._today_items(now)
         if b["tasks"]:
@@ -2350,28 +2350,28 @@ class Runtime:
                     news[topic] = [{"title": r.get("title", ""), "source": r.get("source", ""),
                                     "snippet": (r.get("snippet") or "")[:160]} for r in rows]
             except Exception as e:
-                notes.append(f"news unavailable ({e})")
+                notes.append(f"actualités indisponibles ({e})")
 
         recent = [a["text"][:120] for a in self.state.activity_since(time.time() - 7 * 86400)
                   if a["kind"] == "phone"][-3:]
-        language = b["language"] or ("the language of the user's recent messages below" if recent
-                                     else "the language remembered for the user")
-        length = ("about 5 to 8 short lines" if b["length"] == "short"
-                  else "a thorough briefing grouped by section, up to about 25 lines")
+        language = b["language"] or ("la langue des messages récents de l’utilisateur ci-dessous" if recent
+                                     else "la langue mémorisée pour l’utilisateur")
+        length = ("environ 5 à 8 lignes courtes" if b["length"] == "short"
+                  else "un briefing approfondi groupé par section, jusqu’à environ 25 lignes")
         prompt = "\n".join(part for part in [
-            "[SCHEDULED BRIEFING — the user set this up; nobody asked just now]",
-            f"Write the user's briefing for {now:%A %d %B, %H:%M} (their local time), to be read "
-            f"on their phone. Length: {length}. Language: {language} — never English just because "
-            f"these instructions are.",
-            "Sections, in this order, only those that have data: weather (now, min/max, rain chance, "
-            "a practical tip only if useful) · today (the reminders and scheduled items with their "
-            "times) · finished tasks (one line each) · news (for each topic the one or two headlines "
-            "that matter, in your own words, with the source name)"
-            + (f" · and also, as the user asked: {b['extra']}" if b["extra"] else "") + ".",
-            "Start each section with one fitting emoji. No Markdown symbols. Never invent anything "
-            "that is not in the data; a section without data is left out silently.",
-            "DATA: " + json.dumps({**facts, "notes": notes}, ensure_ascii=False, default=str),
-            ("RECENT MESSAGES FROM THE USER (language hint only): " + json.dumps(recent, ensure_ascii=False))
+            "[BRIEFING PROGRAMMÉ — l’utilisateur a mis cela en place ; personne ne vient de le demander]",
+            f"Écris le briefing de l’utilisateur pour le {now:%A %d %B, %H:%M} (son heure locale), à lire "
+            f"sur son téléphone. Longueur : {length}. Langue : {language} — jamais l’anglais juste parce que "
+            f"ces instructions le sont.",
+            "Sections, dans cet ordre, seulement celles qui ont des données : météo (maintenant, min/max, risque de pluie, "
+            "un conseil pratique seulement si utile) · aujourd’hui (les rappels et éléments programmés avec leurs "
+            "heures) · tâches terminées (une ligne chacune) · actualités (pour chaque sujet, le ou les deux titres "
+            "qui comptent, dans tes propres mots, avec le nom de la source)"
+            + (f" · et aussi, comme l’utilisateur l’a demandé : {b['extra']}" if b["extra"] else "") + ".",
+            "Commence chaque section par un emoji approprié. Aucun symbole Markdown. N’invente jamais rien "
+            "qui ne soit pas dans les données ; une section sans données est omise en silence.",
+            "DONNÉES : " + json.dumps({**facts, "notes": notes}, ensure_ascii=False, default=str),
+            ("MESSAGES RÉCENTS DE L’UTILISATEUR (indice de langue uniquement) : " + json.dumps(recent, ensure_ascii=False))
             if recent else "",
             _untrusted("news", json.dumps(news, ensure_ascii=False)) if news else "",
         ] if part)
@@ -2383,14 +2383,14 @@ class Runtime:
                                      tools=bool(b["extra"]))
             text = (text or "").strip()
             if not text:
-                raise RuntimeError("the model returned nothing")
+                raise RuntimeError("le modèle n’a rien renvoyé")
         except Exception as e:
-            self.log(f"SYS: briefing written without a model — {type(e).__name__}: {e}")
+            self.log(f"SYS: briefing écrit sans modèle — {type(e).__name__}: {e}")
             text = brief_fallback(now, facts, news)
         self.telegram.reply(chat, text, _assistant_name())
         self.state.set_last_brief_ts()
         self.state.add_activity("brief", text[:600])
-        self.log("SYS: briefing sent.")
+        self.log("SYS: briefing envoyé.")
         return text
 
     def record_monitor_changes(self, before: dict, after: dict) -> None:
@@ -2421,11 +2421,11 @@ class Runtime:
                 self.record_monitor_changes(before, _monitors())
                 for alert in alerts:
                     self.state.add_activity("alert", alert)
-                    self.queue_event(None, _untrusted("news", alert) + "\n[EVENT] A new headline on "
-                                     "a topic the user asked you to watch. Tell them in one or two "
-                                     "sentences, in their language.")
+                    self.queue_event(None, _untrusted("news", alert) + "\n[EVENT] Un nouveau titre sur "
+                                     "un sujet que l’utilisateur t’a demandé de surveiller. Dis-le-lui en une ou deux "
+                                     "phrases, dans sa langue.")
             except Exception as e:
-                self.log(f"SYS: monitor check failed — {e}")
+                self.log(f"SYS: échec de la vérification de surveillance — {e}")
 
     def _housekeeping_loop(self) -> None:
         tick = 0
@@ -2433,18 +2433,18 @@ class Runtime:
             tick += 1
             if self.state.desk_holds_telegram and not self.telegram.held_by_desk():
                 self.state.desk_holds_telegram = False
-                self.log("SYS: the computer went quiet — Telegram is back on the server.")
+                self.log("SYS: l’ordinateur s’est tu — Telegram est de retour sur le serveur.")
                 self.log(f"SYS: Telegram — {self.telegram.start()}")
             if tick % 6 == 0:
                 for c in self.state.expired_commands():
-                    self.queue_event(c["chat"], f"[EVENT] The request '{c['text'] or c['kind']}' was "
-                                     f"never handed to the user's computer — it did not come online "
-                                     f"within 20 minutes, so it was not done. Tell the user in one sentence.")
+                    self.queue_event(c["chat"], f"[EVENT] La demande « {c['text'] or c['kind']} » n’a "
+                                     f"jamais été transmise à l’ordinateur de l’utilisateur — il ne s’est pas connecté "
+                                     f"en 20 minutes, donc cela n’a pas été fait. Dis-le à l’utilisateur en une phrase.")
 
     # ── the desktop's side ───────────────────────────────────────────────────
     def desktop_came_online(self, away_since: float | None) -> None:
         self.seen_once = True
-        self.log("SYS: the computer connected.")
+        self.log("SYS: l’ordinateur s’est connecté.")
         if not away_since:
             return
         entries = self.state.activity_since(away_since)
@@ -2454,7 +2454,7 @@ class Runtime:
     def desktop_bye(self) -> dict:
         self.state.desktop_gone()
         self.state.desk_holds_telegram = False
-        self.log("SYS: the computer signed off — Telegram is back on the server.")
+        self.log("SYS: l’ordinateur s’est déconnecté — Telegram est de retour sur le serveur.")
 
         def resume():
             time.sleep(3)
@@ -2470,8 +2470,8 @@ class Runtime:
         self.state.desk_holds_telegram = True
         self.state.hold_since = time.monotonic()
         released = self.telegram.stop(wait=40)
-        self.log("SYS: the computer took over Telegram." if released
-                 else "SYS: Telegram did not stop in time.")
+        self.log("SYS: l’ordinateur a repris Telegram." if released
+                 else "SYS: Telegram ne s’est pas arrêté à temps.")
         return {"released": released}
 
     def set_tz(self, minutes) -> None:
@@ -2490,7 +2490,7 @@ class Runtime:
                     try:
                         self.routines.update(r["id"], trigger=trigger)
                     except ValueError as e:
-                        self.log(f"SYS: routine {r['id']} kept its time — {e}")
+                        self.log(f"SYS: la routine {r['id']} a gardé son heure — {e}")
 
     def hello(self) -> dict:
         from core import gemini
@@ -2611,7 +2611,7 @@ class Runtime:
 
         set_trim_notifier(self.log)
         serve(self, "0.0.0.0", port, cert, key)
-        self.log(f"SYS: link listening on port {port}; user time {user_now():%H:%M}.")
+        self.log(f"SYS: lien à l’écoute sur le port {port} ; heure de l’utilisateur {user_now():%H:%M}.")
         self.player.on_text_command = self.on_text_command
         if self.telegram.load():
             self.log(f"SYS: Telegram — {self.telegram.start()}")
@@ -2658,9 +2658,9 @@ class CloudHost:
 
     def start_task(self, text: str, agent: str, minutes: int, deliver: str) -> None:
         opts = self._options()
-        self.rt.start_job(f"[SCHEDULED TASK — set earlier by the user, due now] {text}\n"
-                          f"Do it now. Your final message is sent to the user as it is: "
-                          f"write it to them, in the language the task is written in.",
+        self.rt.start_job(f"[TÂCHE PROGRAMMÉE — définie plus tôt par l’utilisateur, due maintenant] {text}\n"
+                          f"Fais-la maintenant. Ton message final est envoyé à l’utilisateur tel quel : "
+                          f"écris-le-lui, dans la langue dans laquelle la tâche est écrite.",
                           "schedule", opts.get("chat"), opts.get("notify") or "phone",
                           agent=agent, minutes=minutes, title=text)
 
@@ -2668,13 +2668,13 @@ class CloudHost:
         # An instruction for the assistant to carry out "now". With no voice
         # session here, the nearest faithful thing is a task that reports.
         if not str(text or "").strip():
-            raise ValueError("an instruction routine with no instruction")
+            raise ValueError("une routine d’instruction sans instruction")
         opts = self._options()
         self.rt.start_job(text, "schedule", opts.get("chat"), opts.get("notify") or "phone")
 
     def builtin(self, name: str, options: dict) -> None:
         if name != "briefing":
-            raise ValueError(f"the cloud body has no built-in routine '{name}'")
+            raise ValueError(f"le corps cloud n’a aucune routine intégrée « {name} »")
         self.rt.submit(self.rt.scheduled_briefing, str((options or {}).get("time") or ""))
 
     def log(self, text: str) -> None:
@@ -2707,7 +2707,7 @@ def init_link(state: CloudState, host: str = "", port: int = 0, rotate: bool = F
 # ═════════════════════════════════════════════════════════════════════════════
 
 _UNIT = """[Unit]
-Description=JARVIS cloud body
+Description=Corps cloud JARVIS
 After=network-online.target
 Wants=network-online.target
 
@@ -2743,16 +2743,16 @@ def install(port: int, host: str) -> None:
     """Safe to run again: updates the code and keeps the secret, memory,
     settings, schedule and workspace."""
     if os.name != "posix" or os.geteuid() != 0:
-        raise SystemExit("Run on the server as root:  sudo python3 -m core.cloud install")
+        raise SystemExit("Lance sur le serveur en root :  sudo python3 -m core.cloud install")
     dest = INSTALL_DIR
 
-    _say("▶ Packages")
+    _say("▶ Paquets")
     env = {**os.environ, "DEBIAN_FRONTEND": "noninteractive"}
     _sh("apt-get", "update", "-y", "-q", env=env)
     _sh("apt-get", "install", "-y", "-q", "python3-venv", "python3-pip", "ffmpeg", "espeak-ng",
         "sudo", "ufw", "openssl", env=env)
 
-    _say("▶ Service user")
+    _say("▶ Utilisateur du service")
     if _sh("id", SERVICE_USER, check=False, capture_output=True).returncode:
         _sh("useradd", "--system", "--create-home", "--home-dir", "/var/lib/jarvis",
             "--shell", "/usr/sbin/nologin", SERVICE_USER)
@@ -2765,7 +2765,7 @@ def install(port: int, host: str) -> None:
     for sub in ("config", "memory", "cloud_state", "workspace/inbox", "workspace/reports"):
         (dest / sub).mkdir(parents=True, exist_ok=True)
 
-    _say("▶ Python environment (a few minutes the first time)")
+    _say("▶ Environnement Python (quelques minutes la première fois)")
     if not (dest / ".venv/bin/python").exists():
         _sh(sys.executable, "-m", "venv", str(dest / ".venv"))
     _sh(str(dest / ".venv/bin/pip"), "install", "-q", "--upgrade", "pip")
@@ -2802,17 +2802,17 @@ def install(port: int, host: str) -> None:
     _sh(str(dest / ".venv/bin/python"), "-m", "compileall", "-q",
         *[str(dest / d) for d in ("core", "memory", "actions", "plugins", "providers")], check=False)
 
-    _say("▶ Link")
+    _say("▶ Lien")
     _as_service(dest, "--init", "--port", str(port), *(["--host", host] if host else []), capture=True)
 
-    _say("▶ Checking the installed code")
+    _say("▶ Vérification du code installé")
     check = _sh("sudo", "-u", SERVICE_USER, str(dest / ".venv/bin/python"), "-B", "-c", _IMPORT_CHECK_CODE,
                 *IMPORT_CHECK, cwd=str(dest), check=False, capture_output=True, text=True)
     if check.returncode:
-        raise SystemExit("The installed code does not import, so the service was not restarted:\n"
+        raise SystemExit("Le code installé ne s’importe pas, donc le service n’a pas été redémarré :\n"
                          + str(check.stderr or check.stdout or "")[-1500:]
-                         + "\nA file is probably missing from MANIFEST in core/cloud.py, "
-                           "or a package from REQUIREMENTS.")
+                         + "\nUn fichier manque probablement dans MANIFEST dans core/cloud.py, "
+                           "ou un paquet de REQUIREMENTS.")
 
     _say("▶ Service")
     Path("/etc/systemd/system/jarvis-cloud.service").write_text(_UNIT.format(user=SERVICE_USER, dest=dest))
@@ -2820,7 +2820,7 @@ def install(port: int, host: str) -> None:
     _sh("systemctl", "enable", "jarvis-cloud", capture_output=True)
     _sh("systemctl", "restart", "jarvis-cloud")
 
-    _say("▶ Firewall")
+    _say("▶ Pare-feu")
     _sh("ufw", "allow", "OpenSSH", capture_output=True)
     _sh("ufw", "allow", f"{port}/tcp", capture_output=True)
     _sh("ufw", "--force", "enable", capture_output=True)
@@ -2828,8 +2828,8 @@ def install(port: int, host: str) -> None:
     time.sleep(2)
     _sh("systemctl", "--no-pager", "--lines=5", "status", "jarvis-cloud", check=False)
     _as_service(dest, "--pair-code")
-    _say(f"If your VPS provider has a firewall panel, allow TCP {port} there too.\n"
-         f"Logs:  journalctl -u jarvis-cloud -f")
+    _say(f"Si ton fournisseur VPS a un panneau pare-feu, autorise aussi TCP {port} là-bas.\n"
+         f"Journaux :  journalctl -u jarvis-cloud -f")
 
 
 def deploy(target: str, port: int, host: str, ssh_port: int, key: str = "") -> None:
@@ -2847,16 +2847,16 @@ def deploy(target: str, port: int, host: str, ssh_port: int, key: str = "") -> N
 
     for tool in ("ssh", "scp"):
         if not shutil.which(tool):
-            raise SystemExit(f"'{tool}' is missing. Windows: Settings → Apps → Optional features "
-                             f"→ OpenSSH Client.")
+            raise SystemExit(f"« {tool} » est manquant. Windows : Paramètres → Applications → Fonctionnalités facultatives "
+                             f"→ Client OpenSSH.")
     opts = ["-o", "StrictHostKeyChecking=accept-new"]
     if key:
         key_path = Path(key.strip().strip('"')).expanduser()
         if key_path.suffix == ".pub":
-            raise SystemExit("That is the PUBLIC key (.pub). Give the other file — the private one.")
+            raise SystemExit("C’est la clé PUBLIQUE (.pub). Donne l’autre fichier — la privée.")
         if not key_path.is_file():
-            raise SystemExit(f"No key file at {key_path}. Give the path of the PRIVATE key "
-                             f"(the file without .pub).")
+            raise SystemExit(f"Aucun fichier de clé à {key_path}. Donne le chemin de la clé PRIVÉE "
+                             f"(le fichier sans .pub).")
         opts += ["-i", str(key_path), "-o", "IdentitiesOnly=yes"]
     else:
         # Without --key, the ONLY question is the server's root password. Left to
@@ -2869,7 +2869,7 @@ def deploy(target: str, port: int, host: str, ssh_port: int, key: str = "") -> N
         target = f"root@{target}"
     missing = [rel for rel in MANIFEST if not (BASE_DIR / rel).is_file()]
     if missing:
-        raise SystemExit("These files are missing from this JARVIS folder, so nothing was uploaded:\n  "
+        raise SystemExit("Ces fichiers manquent dans ce dossier JARVIS, donc rien n’a été téléversé :\n  "
                          + "\n  ".join(missing))
     with tempfile.TemporaryDirectory() as tmp:
         bundle = Path(tmp) / "jarvis-cloud.tgz"
@@ -2879,7 +2879,7 @@ def deploy(target: str, port: int, host: str, ssh_port: int, key: str = "") -> N
                 info = tarfile.TarInfo(f"jarvis-src/{rel}")
                 info.size = len(data)
                 tar.addfile(info, io.BytesIO(data))
-        _say(f"▶ Uploading {len(MANIFEST)} files to {target}")
+        _say(f"▶ Téléversement de {len(MANIFEST)} fichiers vers {target}")
         _sh("scp", "-P", str(ssh_port), *opts, str(bundle), f"{target}:/tmp/jarvis-cloud.tgz")
     args = f"install --port {int(port)}" + (f" --host {host}" if host else "")
     remote = ("set -e; rm -rf ~/jarvis-src; tar xzf /tmp/jarvis-cloud.tgz -C ~; "
@@ -2887,7 +2887,7 @@ def deploy(target: str, port: int, host: str, ssh_port: int, key: str = "") -> N
               "command -v python3 >/dev/null || (apt-get update -q && apt-get install -y -q python3); "
               f"if [ \"$(id -u)\" -eq 0 ]; then python3 -m core.cloud {args}; "
               f"else sudo python3 -m core.cloud {args}; fi")
-    _say("▶ Installing on the server")
+    _say("▶ Installation sur le serveur")
     sys.exit(subprocess.run(["ssh", "-t", "-p", str(ssh_port), *opts, target, remote]).returncode)
 
 
@@ -2896,19 +2896,19 @@ def main() -> None:
 
     ap = argparse.ArgumentParser(prog="python -m core.cloud")
     ap.add_argument("command", nargs="?", choices=("run", "install", "deploy"), default="run")
-    ap.add_argument("target", nargs="?", help="deploy: user@server")
+    ap.add_argument("target", nargs="?", help="deploy : user@server")
     ap.add_argument("--init", action="store_true")
     ap.add_argument("--pair-code", action="store_true")
     ap.add_argument("--rotate", action="store_true")
-    ap.add_argument("--host", default="", help="address the desktop should use")
+    ap.add_argument("--host", default="", help="adresse que le bureau devrait utiliser")
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--ssh-port", type=int, default=22)
-    ap.add_argument("--key", default="", help="deploy: path of the private SSH key file")
+    ap.add_argument("--key", default="", help="deploy : chemin du fichier de clé SSH privée")
     args = ap.parse_args()
 
     if args.command == "deploy":
         if not args.target:
-            raise SystemExit("usage: python -m core.cloud deploy SERVER_IP [--key PRIVATE_KEY_FILE]")
+            raise SystemExit("usage : python -m core.cloud deploy SERVER_IP [--key PRIVATE_KEY_FILE]")
         return deploy(args.target, args.port or DEFAULT_PORT, args.host, args.ssh_port, args.key)
     if args.command == "install":
         return install(args.port or DEFAULT_PORT, args.host)
@@ -2918,13 +2918,13 @@ def main() -> None:
     state = CloudState()
     doc, cert, key = init_link(state, args.host, args.port, rotate=args.rotate)
     if args.init or args.pair_code or args.rotate:
-        _say("\nPairing code — paste it into JARVIS on your computer:\n"
+        _say("\nCode d’appairage — colle-le dans JARVIS sur ton ordinateur :\n"
              "  ⚙ → PLUGIN SETTINGS → CLOUD AGENT → Pairing code\n\n"
              f"  {make_pair_code(doc['host'], doc['port'], doc['secret'], doc['fingerprint'])}\n\n"
-             "Treat it like a password: anyone holding it can talk to this server.")
+             "Traite-le comme un mot de passe : quiconque le détient peut parler à ce serveur.")
         if args.rotate:
-            _say("The running service accepts the new code at once and refuses the old one — "
-                 "no restart needed. Paste the new code into JARVIS and press TEST & SYNC.")
+            _say("Le service en cours accepte le nouveau code tout de suite et refuse l’ancien — "
+                 "aucun redémarrage nécessaire. Colle le nouveau code dans JARVIS et appuie sur TEST & SYNC.")
         return
     Runtime().run(doc["port"], cert, key)
 

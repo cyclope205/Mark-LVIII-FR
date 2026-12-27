@@ -48,11 +48,11 @@ def check(name: str, cond, detail: str = "") -> None:
     global _ok, _fail
     if cond:
         _ok += 1
-        print(f"  PASS  {name}")
+        print(f"  RÉUSSI  {name}")
     else:
         _fail += 1
         _failures.append(name)
-        print(f"  FAIL  {name}   {detail}")
+        print(f"  ÉCHEC  {name}   {detail}")
 
 
 def section(title: str) -> None:
@@ -172,11 +172,11 @@ class Cfg:
     """Stands in for the LiveConnectConfig main.py builds."""
     system_instruction = "You are JARVIS."
     tools = [{"function_declarations": [
-        {"name": "open_app", "description": "Opens an application.",
+        {"name": "open_app", "description": "Ouvre une application.",
          "parameters": {"type": "OBJECT",
                         "properties": {"app_name": {"type": "STRING"}},
                         "required": ["app_name"]}},
-        {"name": "web_search", "description": "Searches the web.",
+        {"name": "web_search", "description": "Cherche sur le web.",
          "parameters": {"type": "OBJECT",
                         "properties": {"query": {"type": "STRING"}}}},
     ]}]
@@ -198,7 +198,7 @@ async def test_real_caller_shapes():
 
     from providers.engine_pipeline import PipelineEngine
 
-    section("[1] main.py's real call shapes")
+    section("[1] Les vraies formes d'appel de main.py")
     stt = FakeSTT()
     eng = PipelineEngine(FakeLLM([]), stt=stt, tts=FakeTTS(), config=Cfg())
 
@@ -206,16 +206,16 @@ async def test_real_caller_shapes():
     try:
         await eng.send_realtime_input(
             audio=types.Blob(data=b"\x11\x22" * 160, mime_type="audio/pcm"))
-        check("send_realtime_input accepts types.Blob", True)
+        check("send_realtime_input accepte types.Blob", True)
     except Exception as e:
-        check("send_realtime_input accepts types.Blob", False,
+        check("send_realtime_input accepte types.Blob", False,
               f"{type(e).__name__}: {e}")
-    check("Blob bytes counted", eng._mic_bytes == 320, str(eng._mic_bytes))
+    check("Octets du Blob comptés", eng._mic_bytes == 320, str(eng._mic_bytes))
 
     await eng.send_realtime_input(audio={"data": b"\x00" * 100})
     await eng.send_realtime_input(audio=b"\x00" * 100)
     await eng.send_realtime_input(audio=None)
-    check("dict / bytes / None also accepted", eng._mic_bytes == 520,
+    check("dict / bytes / None aussi acceptés", eng._mic_bytes == 520,
           str(eng._mic_bytes))
 
 
@@ -227,7 +227,7 @@ async def test_taskgroup_and_tool_loop():
 
     from providers.engine_pipeline import PipelineEngine
 
-    section("[2] A whole turn, run the way main.py's TaskGroup runs it")
+    section("[2] Un tour entier, exécuté comme le TaskGroup de main.py")
     stt, tts = FakeSTT(), FakeTTS()
     llm = FakeLLM([
         [{"text": "One moment."},
@@ -287,13 +287,13 @@ async def test_taskgroup_and_tool_loop():
         crashed = [f"{type(e).__name__}: {e}" for e in eg.exceptions
                    if not isinstance(e, asyncio.CancelledError)]
 
-    check("TaskGroup survived the turn", not crashed, str(crashed))
-    check("microphone reached the recogniser", stt.got == 3200, f"{stt.got} bytes")
-    check("the tool ran", ran == ["open_app"], str(ran))
-    check("both halves of the reply arrived",
+    check("Le TaskGroup a survécu au tour", not crashed, str(crashed))
+    check("Le microphone a atteint le reconnaisseur", stt.got == 3200, f"{stt.got} octets")
+    check("L'outil a tourné", ran == ["open_app"], str(ran))
+    check("Les deux moitiés de la réponse sont arrivées",
           "".join(said) == "One moment.Chrome is open.", repr("".join(said)))
-    check("audio reached the speaker", pcm_out[0] > 0, str(pcm_out[0]))
-    check("the acknowledgement was SPOKEN, not just logged",
+    check("L'audio a atteint le haut-parleur", pcm_out[0] > 0, str(pcm_out[0]))
+    check("L'accusé de réception a été PRONONCÉ, pas seulement journalisé",
           tts.said == ["One moment.", "Chrome is open."], str(tts.said))
 
 
@@ -302,7 +302,7 @@ async def test_full_stack_over_http():
     from providers.engine_pipeline import PipelineEngine
     from providers.llm_openai import OpenAICompatLLM
 
-    section("[3] Engine -> httpx -> HTTP -> server")
+    section("[3] Moteur -> httpx -> HTTP -> serveur")
     _MockServer.turn[0] = 0
     srv = start_server()
     try:
@@ -331,14 +331,14 @@ async def test_full_stack_over_http():
             turns={"role": "user", "parts": [{"text": "open chrome"}]})
         try:
             await asyncio.wait_for(task, 15)
-            check("turn completed end to end", True)
+            check("Tour terminé de bout en bout", True)
         except asyncio.TimeoutError:
-            check("turn completed end to end", False, "timed out")
+            check("Tour terminé de bout en bout", False, "délai dépassé")
 
-        check("fragmented, interleaved tool calls reassembled",
+        check("Appels d'outils fragmentés et entrelacés réassemblés",
               ran == [("open_app", {"app_name": "chrome"}),
                       ("web_search", {"query": "x"})], str(ran))
-        check("both turns' text arrived", "".join(said) == "One moment.Done.",
+        check("Le texte des deux tours est arrivé", "".join(said) == "One moment.Done.",
               repr("".join(said)))
     finally:
         srv.shutdown()
@@ -347,7 +347,7 @@ async def test_full_stack_over_http():
 def test_vision_is_asked_not_guessed():
     from providers.llm_openai import OpenAICompatLLM
 
-    section("[4] Vision is measured, not typed in by the user")
+    section("[4] La vision est mesurée, pas saisie par l'utilisateur")
 
     # Measured on the FIRST CONNECT, not on a button press. Most people will
     # never press TEST, and a vision model whose eyes were never switched on is
@@ -358,9 +358,9 @@ def test_vision_is_asked_not_guessed():
         saved = {}
         llm = OpenAICompatLLM({"base_url": f"http://127.0.0.1:{srv.server_port}",
                                "model": "llava:7b"})
-        check("a fresh model is measured without TEST being pressed",
+        check("Un nouveau modèle est mesuré sans appuyer sur TESTER",
               llm.ensure_vision_known(save=saved.update) is True)
-        check("the answer is stored with the model it was measured on",
+        check("La réponse est stockée avec le modèle sur lequel elle a été mesurée",
               saved.get("vision") == "1" and saved.get("vision_model") == "llava:7b",
               str(saved))
 
@@ -371,13 +371,13 @@ def test_vision_is_asked_not_guessed():
         again.caps["vision"] = True
         t0 = time.monotonic()
         again.ensure_vision_known()
-        check("a stored answer is not measured again",
+        check("Une réponse stockée n'est pas remesurée",
               (time.monotonic() - t0) < 0.05)
 
         changed = OpenAICompatLLM({"base_url": f"http://127.0.0.1:{srv.server_port}",
                                    "model": "qwen3:8b", "vision": "1",
                                    "vision_model": "llava:7b"})
-        check("changing the model re-measures it",
+        check("Changer de modèle la remesure",
               changed._vision_known == "", changed._vision_known)
     finally:
         srv.shutdown()
@@ -389,7 +389,7 @@ def test_vision_is_asked_not_guessed():
             llm = OpenAICompatLLM({"base_url": f"http://127.0.0.1:{srv.server_port}",
                                    "model": "m"})
             ok, msg = llm.probe()
-            check(f"server vision={can_see} -> detected {llm.caps['vision']}",
+            check(f"vision serveur={can_see} -> détectée {llm.caps['vision']}",
                   ok and llm.caps["vision"] is can_see, msg)
         finally:
             srv.shutdown()
@@ -399,26 +399,26 @@ def test_vision_is_asked_not_guessed():
 def test_schema():
     from providers import schema
 
-    section("[5] Tool declarations, translated and budgeted")
+    section("[5] Déclarations d'outils, traduites et budgétées")
     decls = Cfg.tools[0]["function_declarations"]
     openai = schema.to_openai(decls)
-    check("wrapped as OpenAI functions",
+    check("Encapsulées en fonctions OpenAI",
           openai[0]["type"] == "function"
           and openai[0]["function"]["name"] == "open_app")
     blob = json.dumps(openai) + json.dumps(schema.to_anthropic(decls))
     import re
-    check("no upper-case types survive at any depth",
+    check("Aucun type en majuscules ne survit, à aucune profondeur",
           not re.findall(r'"type":\s*"[A-Z_]+"', blob))
-    check("names and order preserved",
+    check("Noms et ordre préservés",
           [d["name"] for d in decls] == [t["function"]["name"] for t in openai])
-    check("no budget returns the input unchanged",
+    check("Sans budget, l'entrée est renvoyée inchangée",
           schema.budget(decls) == list(decls))
-    check("a count budget bites", len(schema.budget(decls, max_tools=1)) == 1)
-    check("a size budget bites",
+    check("Un budget en nombre mord", len(schema.budget(decls, max_tools=1)) == 1)
+    check("Un budget en taille mord",
           schema.payload_size(schema.budget(decls, max_chars=200)) <= 400)
-    check("prompt mode lists the tools",
+    check("Le mode prompt liste les outils",
           "open_app(" in schema.to_prompt(decls))
-    check("an invented tool name is not a call",
+    check("Un nom d'outil inventé n'est pas un appel",
           __import__("providers.engine_pipeline", fromlist=["_parse_prompt_call"])
           ._parse_prompt_call('{"tool":"launch_nukes","args":{}}',
                               {"open_app"}) is None)
@@ -429,20 +429,20 @@ def test_audio():
 
     from providers import audio
 
-    section("[6] Sample rates and formats")
+    section("[6] Fréquences d'échantillonnage et formats")
     sine = (np.sin(np.arange(16000) * 2 * np.pi * 440 / 16000) * 0.5
             ).astype(np.float32)
     pcm = audio.to_pcm16(sine)
-    check("16k -> 24k has the right length",
+    check("16k -> 24k a la bonne longueur",
           abs(len(audio.resample(pcm, 16000, 24000)) - len(pcm) * 1.5) < 4)
-    check("same rate is not copied", audio.resample(pcm, 16000, 16000) is pcm)
+    check("Même fréquence : pas de copie", audio.resample(pcm, 16000, 16000) is pcm)
     round_trip = audio.to_float32(
         audio.resample(audio.resample(pcm, 16000, 24000), 24000, 16000))
-    check("a round trip preserves the signal",
+    check("Un aller-retour préserve le signal",
           np.abs(round_trip[:15000] - sine[:15000]).max() < 0.05)
     wav = audio.to_wav(pcm, 16000)
-    check("WAV in, 24k PCM out", len(audio.wav_to_pcm(wav)) == int(len(pcm) * 1.5))
-    check("an odd trailing byte does not raise",
+    check("WAV en entrée, PCM 24k en sortie", len(audio.wav_to_pcm(wav)) == int(len(pcm) * 1.5))
+    check("Un octet final impair ne lève pas d'exception",
           audio.to_float32(b"\x00\x01\x02").size == 1)
 
 
@@ -450,7 +450,7 @@ async def test_failures_name_the_part():
     """Three services can fail; the log has to say which, and where."""
     from providers.engine_pipeline import PipelineEngine
 
-    section("[7] A failure names the part and the address")
+    section("[7] Un échec nomme la partie et l'adresse")
 
     class DeadTTS:
         caps = {"audio_out": True}
@@ -488,28 +488,28 @@ async def test_failures_name_the_part():
     logs: list[str] = []
     said = await run(PipelineEngine(LiveLLM(), tts=DeadTTS(), config=Cfg(),
                                     log=logs.append))
-    check("a broken voice is reported as the VOICE",
-          any("the voice failed" in l for l in logs), str(logs))
-    check("the voice's address is named",
+    check("Une voix cassée est signalée comme la VOIX",
+          any("la voix en échec" in l for l in logs), str(logs))
+    check("L'adresse de la voix est nommée",
           any("elevenlabs" in l for l in logs), str(logs))
-    check("a broken voice does not stop the answer", said == "Hello.", repr(said))
+    check("Une voix cassée n'arrête pas la réponse", said == "Hello.", repr(said))
 
     logs2: list[str] = []
     from providers.llm_openai import OpenAICompatLLM
     dead = OpenAICompatLLM({"base_url": "http://127.0.0.1:9", "model": "m"})
     said2 = await run(PipelineEngine(dead, config=Cfg(), log=logs2.append))
-    check("an unreachable model is reported as the MODEL",
-          any("the language model failed" in l for l in logs2), str(logs2))
-    check("the model's address is named",
+    check("Un modèle injoignable est signalé comme le MODÈLE",
+          any("le modèle de langage en échec" in l for l in logs2), str(logs2))
+    check("L'adresse du modèle est nommée",
           any("127.0.0.1:9" in l for l in logs2), str(logs2))
-    check("what it says out loud names the part too",
-          "language model" in said2, repr(said2))
+    check("Ce qu'il dit à voix haute nomme aussi la partie",
+          "modèle de langage" in said2, repr(said2))
 
 
 def test_addresses():
     from providers.llm_openai import _normalise
 
-    section("[8] Addresses people actually type")
+    section("[8] Les adresses que les gens tapent vraiment")
     for raw, want in (
         ("localhost:11434", "http://127.0.0.1:11434/v1"),
         ("http://localhost:11434/v1", "http://127.0.0.1:11434/v1"),
@@ -522,7 +522,7 @@ def test_addresses():
 
 
 def test_costs_nothing_when_unused():
-    section("[9] A default install pays nothing")
+    section("[9] Une installation par défaut ne coûte rien")
     import subprocess
     code = (
         "import sys, json, time, tempfile, pathlib;"
@@ -546,10 +546,10 @@ def test_costs_nothing_when_unused():
     try:
         data = json.loads(r.stdout.strip().splitlines()[-1])
     except Exception:
-        check("measured the unconfigured path", False, r.stdout + r.stderr)
+        check("Chemin non configuré mesuré", False, r.stdout + r.stderr)
         return
-    check("providers is never imported", not data["mods"], str(data["mods"]))
-    check(f"the ladder decision costs {data['us']:.0f} us", data["us"] < 500,
+    check("providers n'est jamais importé", not data["mods"], str(data["mods"]))
+    check(f"la décision d'échelle coûte {data['us']:.0f} us", data["us"] < 500,
           f"{data['us']:.0f} us")
 
 
@@ -557,14 +557,14 @@ def test_a_chosen_voice_downloads_itself():
     """Choosing a voice IS the request to use it."""
     from importlib.util import find_spec
 
-    section("[15] A chosen voice fetches itself")
+    section("[15] Une voix choisie se récupère toute seule")
     if find_spec("piper") is None:
-        check("piper installed (skipped)", True, "not installed - skipped")
+        check("piper installé (ignoré)", True, "non installé - ignoré")
         return
     from providers import tts_piper
 
-    check("the panel has something to call", hasattr(tts_piper, "prepare"))
-    check("the engine warms the voice before anyone speaks",
+    check("Le panneau a quelque chose à appeler", hasattr(tts_piper, "prepare"))
+    check("Le moteur prépare la voix avant que quiconque parle",
           hasattr(tts_piper.PiperTTS({"voice": ""}), "warmup"))
 
     here = tts_piper.installed()
@@ -572,16 +572,16 @@ def test_a_chosen_voice_downloads_itself():
         seen = []
         tts_piper.prepare({"voice": here[0]},
                           lambda ok, msg: seen.append((ok, msg)))
-        check("an already-downloaded voice reports ready without fetching",
+        check("Une voix déjà téléchargée se dit prête sans récupération",
               seen and seen[-1][0] is True, str(seen))
     else:
-        check("a voice is downloaded to test with (skipped)", True, "none yet")
+        check("Une voix est téléchargée pour tester (ignoré)", True, "aucune pour l'instant")
 
     # The failure this replaced: a missing voice used to raise and tell the
     # user to press a button, leaving the assistant mute.
     import inspect
     src = inspect.getsource(tts_piper.PiperTTS._load)
-    check("a missing voice is fetched, not refused",
+    check("Une voix manquante est récupérée, pas refusée",
           "download(" in src and "press TEST" not in src)
 
 
@@ -589,7 +589,7 @@ def test_voice_folder_is_writable():
     """Not everybody installs into a folder they can write to."""
     from providers import tts_piper
 
-    section("[14] Voices land somewhere writable")
+    section("[14] Les voix atterrissent dans un endroit inscriptible")
     d = tts_piper._VOICE_DIR
     try:
         d.mkdir(parents=True, exist_ok=True)
@@ -599,8 +599,8 @@ def test_voice_folder_is_writable():
         ok = True
     except Exception as e:
         ok = False
-    check(f"the voice folder can be written to ({d})", ok)
-    check("a read-only install falls back to a per-user folder",
+    check(f"le dossier des voix est inscriptible ({d})", ok)
+    check("Une installation en lecture seule retombe sur un dossier par utilisateur",
           "_voice_dir" in dir(tts_piper))
 
 
@@ -611,7 +611,7 @@ async def test_it_speaks_before_the_tool_runs():
     from providers.base import FunctionCall
     from providers.engine_pipeline import PipelineEngine
 
-    section("[19] It speaks before the tool runs, and again after")
+    section("[19] Il parle avant que l'outil tourne, et encore après")
 
     class LLM:
         caps = {"tools": True, "tool_format": "openai", "vision": False}
@@ -661,10 +661,10 @@ async def test_it_speaks_before_the_tool_runs():
         turns={"role": "user", "parts": [{"text": "open whatsapp"}]})
     await asyncio.wait_for(task, 20)
 
-    check("it said something before the tool started",
+    check("Il a dit quelque chose avant le démarrage de l'outil",
           tts.at and tool_started[0] and tts.at[0] <= tool_started[0] + 0.05,
-          f"first speech {tts.at[0] - t0:.2f}s, tool {tool_started[0] - t0:.2f}s")
-    check("it also spoke the result afterwards",
+          f"première parole {tts.at[0] - t0:.2f}s, outil {tool_started[0] - t0:.2f}s")
+    check("Il a aussi prononcé le résultat ensuite",
           len(tts.said) == 2 and "open" in tts.said[-1].lower(), str(tts.said))
 
 
@@ -673,7 +673,7 @@ async def test_a_tool_is_not_run_twice():
     from providers.base import FunctionCall
     from providers.engine_pipeline import PipelineEngine, _signature
 
-    section("[16] A repeated tool call does not run the tool again")
+    section("[16] Un appel d'outil répété ne relance pas l'outil")
 
     # A model that keeps asking for the same thing, for ever.
     class Stubborn:
@@ -717,17 +717,17 @@ async def test_a_tool_is_not_run_twice():
         pass
     task.cancel()
 
-    check(f"the app was launched ONCE, not {len(executed)} times",
+    check(f"l'application a été lancée UNE fois, pas {len(executed)} fois",
           len(executed) == 1, str(executed))
-    check("the turn still ended", finished.is_set())
+    check("Le tour s'est quand même terminé", finished.is_set())
 
-    check("two identical calls share a signature",
+    check("Deux appels identiques partagent une signature",
           _signature(FunctionCall("a", "open_app", {"app_name": "X"}))
           == _signature(FunctionCall("b", "open_app", {"app_name": "X"})))
-    check("different arguments do not",
+    check("Des arguments différents, non",
           _signature(FunctionCall("a", "open_app", {"app_name": "X"}))
           != _signature(FunctionCall("a", "open_app", {"app_name": "Y"})))
-    check("key order does not make a call look new",
+    check("L'ordre des clés ne fait pas paraître un appel nouveau",
           _signature(FunctionCall("a", "t", {"x": 1, "y": 2}))
           == _signature(FunctionCall("a", "t", {"y": 2, "x": 1})))
 
@@ -736,7 +736,7 @@ async def test_injections_are_not_the_user():
     """The app injects GPU alerts, screenshots and briefings as `role: user`."""
     from providers.engine_pipeline import PipelineEngine
 
-    section("[18] A system alert is neither the user nor an interruption")
+    section("[18] Une alerte système n'est ni l'utilisateur ni une interruption")
 
     class SlowLLM:
         caps = {"tools": False, "tool_format": None}
@@ -787,11 +787,11 @@ async def test_injections_are_not_the_user():
     except asyncio.TimeoutError:
         task.cancel()
 
-    check("only recognised speech becomes 'You:'", heard == ["open whatsapp"],
+    check("Seule la parole reconnue devient « Vous : »", heard == ["open whatsapp"],
           str(heard))
-    check("the answer in progress was not cancelled",
+    check("La réponse en cours n'a pas été annulée",
           any("open." in t for t in said), str(said))
-    check("the injection was answered afterwards, not instead",
+    check("L'injection a reçu une réponse après, pas à la place",
           llm.calls == 2, str(llm.calls))
 
 
@@ -799,7 +799,7 @@ def test_what_reaches_the_voice():
     """Two faults the log made visible: split words, and a spoken emoji."""
     from providers.engine_pipeline import _speakable, _take_sentences
 
-    section("[17] What reaches the log, and what reaches the voice")
+    section("[17] Ce qui atteint le journal, et ce qui atteint la voix")
 
     # main.py joins transcript pieces with a space, because Gemini Live sends
     # phrases. Token-level pieces produced "Hel lo ! How c an I assis t y ou".
@@ -813,12 +813,12 @@ def test_what_reaches_the_voice():
     if buf.strip():
         out.append(buf.strip())
     joined = " ".join(out)
-    check("sentences survive main.py's space-join",
+    check("Les phrases survivent à la jointure par espace de main.py",
           joined == "Hello! How can I help you? Bir de Türkçe.", repr(joined))
 
-    check("an emoji is not sent to the voice",
+    check("Un emoji n'est pas envoyé à la voix",
           _speakable("How can I help? 😊") == "How can I help?")
-    check("several are removed cleanly",
+    check("Plusieurs sont retirés proprement",
           _speakable("Tamam ✅ hazırım 🚀") == "Tamam hazırım")
 
     # The range that removed a whole language.
@@ -831,7 +831,7 @@ def test_what_reaches_the_voice():
                        ("Greek", "Όλα λειτουργούν κανονικά."),
                        ("Hebrew", "הכל עובד כמו שצריך."),
                        ("Turkish", "Sıcaklık 23°C, her şey yolunda.")):
-        check(f"{name} survives the emoji filter", _speakable(text) == text,
+        check(f"{name} survit au filtre à emojis", _speakable(text) == text,
               repr(_speakable(text)))
 
 
@@ -842,28 +842,28 @@ def test_reasoning_is_not_read_aloud():
 
     from providers.engine_pipeline import _ReasoningFilter
 
-    section("[11] A reasoning model's thinking is not spoken")
+    section("[11] La réflexion d'un modèle de raisonnement n'est pas prononcée")
 
     def run(chunks):
         f = _ReasoningFilter()
         return "".join(f.feed(c) for c in chunks) + f.flush()
 
-    check("a whole block is removed",
+    check("Un bloc entier est retiré",
           run(["<think>the user said hello</think>Hello, sir."]) == "Hello, sir.")
-    check("text on both sides survives",
+    check("Le texte des deux côtés survit",
           run(["Before <think>hidden</think> after."]) == "Before  after.")
-    check("other tag spellings too",
+    check("Les autres orthographes de balises aussi",
           run(["<reasoning>a</reasoning>B<thinking>c</thinking>D"]) == "BD")
-    check("a reply with no thinking is untouched",
+    check("Une réponse sans réflexion est inchangée",
           run(["Just an answer."]) == "Just an answer.")
-    check("an unterminated block is dropped, not spoken",
+    check("Un bloc non terminé est abandonné, pas prononcé",
           run(["<think>never finished..."]) == "")
 
     # The part that actually broke: tags split across stream chunks.
     text = "<think>hidden reasoning, at some length</think>Only this is spoken."
-    check("a tag split across chunks is still caught",
+    check("Une balise coupée entre morceaux est quand même attrapée",
           run(["<thi", "nk>x", "</thi", "nk>", "Visible."]) == "Visible.")
-    check("character-by-character streaming",
+    check("Diffusion caractère par caractère",
           run(list(text)) == "Only this is spoken.")
 
     bad = 0
@@ -872,14 +872,14 @@ def test_reasoning_is_not_read_aloud():
         chunks = [text[a:b] for a, b in zip([0] + cuts, cuts + [len(text)])]
         if run(chunks) != "Only this is spoken.":
             bad += 1
-    check(f"200 random chunk splits ({200 - bad}/200)", bad == 0)
+    check(f"200 découpages aléatoires en morceaux ({200 - bad}/200)", bad == 0)
 
 
 def test_local_models_get_a_smaller_prompt():
     from providers import registry, schema
     from providers.llm_openai import CATALOG, _is_own_hardware, _int_or
 
-    section("[12] Local models are given a tool budget")
+    section("[12] Les modèles locaux reçoivent un budget d'outils")
 
     # The budget used to live only in the catalog's preset values, so it reached
     # people who picked a service AFTER it was added and nobody else. Measured
@@ -887,39 +887,39 @@ def test_local_models_get_a_smaller_prompt():
     # every turn instead of 14 and 11,871 — most of a fourteen-second wait.
     older = registry.build("openai_compat",
                            {"base_url": "http://127.0.0.1:11434/v1", "model": "m"})
-    check("a config saved before the budget existed still gets it",
+    check("Une config enregistrée avant l'existence du budget l'obtient quand même",
           older.caps["max_tools"] == 14, str(older.caps["max_tools"]))
 
     hosted = registry.build("openai_compat",
                             {"base_url": "https://api.groq.com/openai/v1",
                              "model": "m"})
-    check("a hosted endpoint is not limited",
+    check("Un point de terminaison hébergé n'est pas limité",
           hosted.caps["max_tools"] is None, str(hosted.caps["max_tools"]))
 
     chosen = registry.build("openai_compat",
                             {"base_url": "http://127.0.0.1:11434/v1",
                              "model": "m", "max_tools": "40"})
-    check("an explicit choice wins", chosen.caps["max_tools"] == 40)
+    check("Un choix explicite l'emporte", chosen.caps["max_tools"] == 40)
 
-    check("a machine on the home network counts as local",
+    check("Une machine du réseau domestique compte comme locale",
           _is_own_hardware("http://192.168.1.50:11434/v1")
           and _is_own_hardware("http://10.0.0.5:8080/v1")
           and not _is_own_hardware("https://api.openai.com/v1"))
-    check("an empty or zero field means 'decide for me'",
+    check("Un champ vide ou zéro signifie « décide pour moi »",
           _int_or("", None) is None and _int_or("0", None) is None
           and _int_or("12", None) == 12)
 
     local = [e for e in CATALOG if e.get("local") is True]
     cloud = [e for e in CATALOG if e.get("local") is False]
-    check("every local preset carries a budget",
+    check("Chaque préréglage local porte un budget",
           local and all(e["values"].get("max_tools") for e in local))
-    check("no cloud preset is limited",
+    check("Aucun préréglage cloud n'est limité",
           cloud and not any(e["values"].get("max_tools") for e in cloud))
 
     decls = Cfg.tools[0]["function_declarations"] * 12
     full = schema.payload_size(decls)
     cut = schema.payload_size(schema.budget(decls, 14, 12000))
-    check(f"the budget shrinks the prompt ({full:,} -> {cut:,})", cut < full)
+    check(f"le budget réduit le prompt ({full:,} -> {cut:,})", cut < full)
 
 
 def test_voices_follow_the_language():
@@ -927,33 +927,33 @@ def test_voices_follow_the_language():
     which one the user spoke."""
     from importlib.util import find_spec
 
-    section("[13] The voice follows the language spoken")
+    section("[13] La voix suit la langue parlée")
     if find_spec("piper") is None:
-        check("piper installed (skipped)", True, "not installed - skipped")
+        check("piper installé (ignoré)", True, "non installé - ignoré")
         return
     from providers import tts_piper
     from providers.engine_pipeline import _accepts_language
 
     voice = tts_piper.PiperTTS({"voice": "en_US-lessac-medium",
                                 "follow_language": "1"})
-    check("Piper accepts a language argument", _accepts_language(voice))
-    check("a language code is read off a voice name",
+    check("Piper accepte un argument de langue", _accepts_language(voice))
+    check("Un code de langue se lit dans un nom de voix",
           tts_piper.language_of("tr_TR-dfki-medium") == "tr")
 
     here = set(tts_piper.installed())
     if {"tr_TR-dfki-medium", "en_US-lessac-medium"} <= here:
-        check("Turkish picks the Turkish voice",
+        check("Le turc choisit la voix turque",
               voice._pick("tr") == "tr_TR-dfki-medium", voice._pick("tr"))
-        check("English keeps the configured voice",
+        check("L'anglais garde la voix configurée",
               voice._pick("en") == "en_US-lessac-medium", voice._pick("en"))
-        check("a language with no voice downloaded falls back",
+        check("Une langue sans voix téléchargée retombe sur le repli",
               voice._pick("ja") == "en_US-lessac-medium", voice._pick("ja"))
     else:
-        check("both test voices downloaded (skipped)", True,
+        check("Les deux voix de test téléchargées (ignoré)", True,
               f"have {sorted(here)}")
 
     from providers.tts_system import SystemTTS
-    check("the system voice is NOT told a language it cannot use",
+    check("On ne dit PAS à la voix du système une langue qu'elle ne peut pas utiliser",
           not _accepts_language(SystemTTS({})))
 
 
@@ -968,11 +968,11 @@ def test_panel_settings_survive():
     import os
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-    section("[10] The settings panel remembers")
+    section("[10] Le panneau de réglages se souvient")
     try:
         from PyQt6.QtWidgets import QApplication, QComboBox
     except Exception as e:
-        check("PyQt6 available", False, str(e))
+        check("PyQt6 disponible", False, str(e))
         return
     app = QApplication.instance() or QApplication([])
 
@@ -1003,14 +1003,14 @@ def test_panel_settings_survive():
         ov = UI.ProvidersOverlay()
         box = ov._sidecar_combo
         i = box.findData(OLLAMA)
-        check("named services are offered for background requests", i > 0)
+        check("Les services nommés sont proposés pour les requêtes d'arrière-plan", i > 0)
         if i > 0:
             box.setCurrentIndex(i)
             ov._sidecar_changed(i)
             ov._rebuild_body()
-            check("choosing one shows its form", OLLAMA in ov._edits,
+            check("En choisir un affiche son formulaire", OLLAMA in ov._edits,
                   str(list(ov._edits)))
-            check("its address is filled in from the preset",
+            check("Son adresse est remplie depuis le préréglage",
                   get_provider_config(OLLAMA).get("base_url", "")
                   .endswith("11434/v1"),
                   str(get_provider_config(OLLAMA)))
@@ -1019,7 +1019,7 @@ def test_panel_settings_survive():
         if OLLAMA in ov._edits:
             ov._edits[OLLAMA]["model"][0].setCurrentText("qwen3:8b")
             ov._rebuild_body()
-            check("a typed model survives a redraw",
+            check("Un modèle saisi survit à un redessin",
                   get_provider_config(OLLAMA).get("model") == "qwen3:8b",
                   str(get_provider_config(OLLAMA).get("model")))
 
@@ -1047,25 +1047,25 @@ def test_panel_settings_survive():
         finally:
             pathlib.Path.write_text = real
 
-        check("APPLY writes the config once", writes[0] == 1, str(writes[0]))
-        check("the mode was stored", get_provider_mode() == "pipeline",
+        check("APPLIQUER écrit la config une fois", writes[0] == 1, str(writes[0]))
+        check("Le mode a été stocké", get_provider_mode() == "pipeline",
               get_provider_mode())
-        check("all three slots were stored",
+        check("Les trois emplacements ont été stockés",
               all(get_pipeline().get(k) for k in ("stt", "llm", "tts")),
               str(get_pipeline()))
 
         ov2 = UI.ProvidersOverlay()
-        check("reopening shows MY OWN SETUP", ov2._mode == "pipeline", ov2._mode)
-        check("the local card is the selected one", ov2._card_local.isChecked())
-        check("Ollama is remembered", ov2._pipe.get("llm") == OLLAMA,
+        check("La réouverture affiche MA PROPRE CONFIGURATION", ov2._mode == "pipeline", ov2._mode)
+        check("La carte locale est celle sélectionnée", ov2._card_local.isChecked())
+        check("Ollama est mémorisé", ov2._pipe.get("llm") == OLLAMA,
               str(ov2._pipe.get("llm")))
-        check("no slot reads 'not set'",
+        check("Aucun emplacement n'affiche « non défini »",
               all(ov2._pipe.get(s) for s in ("stt", "llm", "tts")),
               str(ov2._pipe))
 
         # -- the wheel does not change a box you scroll past -----------------
         combos = ov2.findChildren(QComboBox)
-        check(f"all {len(combos)} boxes ignore the wheel unless focused",
+        check(f"les {len(combos)} zones ignorent la molette sauf si elles ont le focus",
               combos and all(isinstance(c, UI._ScrollSafeCombo) for c in combos))
     finally:
         from memory.config_manager import _patch_config
@@ -1076,7 +1076,7 @@ def test_panel_settings_survive():
 
 # ─────────────────────────────────────────────────────────────────────────────
 async def main() -> int:
-    print("providers self-test")
+    print("auto-test des fournisseurs")
     await test_real_caller_shapes()
     await test_taskgroup_and_tool_loop()
     await test_full_stack_over_http()
@@ -1098,7 +1098,7 @@ async def main() -> int:
     test_panel_settings_survive()
 
     print(f"\n{'=' * 56}")
-    print(f"{_ok} passed, {_fail} failed")
+    print(f"{_ok} réussis, {_fail} échoués")
     if _failures:
         for name in _failures:
             print(f"   - {name}")

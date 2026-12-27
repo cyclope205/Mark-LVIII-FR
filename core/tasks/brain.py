@@ -119,7 +119,7 @@ def _ask_gemini(model: str, system: str, turns: list, decls) -> dict:
         elif getattr(part, "text", None):
             text.append(part.text)
     if not text and not calls:
-        raise RuntimeError(f"empty answer ({getattr(cand, 'finish_reason', 'no candidate')})")
+        raise RuntimeError(f"réponse vide ({getattr(cand, 'finish_reason', 'aucun candidat')})")
     return {"text": "".join(text).strip(), "calls": calls}
 
 
@@ -151,7 +151,7 @@ def ask(system: str, turns: list, decls: list | None) -> dict:
     provider = list(gemini._provider_rungs(gemini.SMART))
     rungs = (provider + rungs) if (provider and gemini._provider_first()) else (rungs + provider)
     if not rungs:
-        raise NoModel("no Gemini key and no provider configured", transient=False)
+        raise NoModel("aucune clé Gemini et aucun fournisseur configuré", transient=False)
 
     errors, transient = [], False
     for model in rungs:
@@ -173,4 +173,4 @@ def ask(system: str, turns: list, decls: list | None) -> dict:
             elif _is_network(msg):
                 transient = True
             print(f"[Tasks] {model} failed: {msg[:160]}")
-    raise NoModel("no model answered — " + "; ".join(errors[-3:]), transient=transient)
+    raise NoModel("aucun modèle n’a répondu — " + "; ".join(errors[-3:]), transient=transient)

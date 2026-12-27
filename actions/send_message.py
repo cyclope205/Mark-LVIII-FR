@@ -40,7 +40,7 @@ def _get_os() -> str:
 
 def _require_pyautogui():
     if not _PYAUTOGUI:
-        raise RuntimeError("PyAutoGUI not installed. Run: pip install pyautogui")
+        raise RuntimeError("PyAutoGUI n'est pas installé. Lance : pip install pyautogui")
 
 
 def _paste_text(text: str) -> None:
@@ -142,8 +142,8 @@ def _search_in_app(query: str) -> None:
 def _desktop_send(app_name: str, receiver: str, message: str) -> str:
     if not _open_app(app_name):
         return outcome.failed(
-            "send_message", f"{app_name} could not be opened, so nothing was "
-            f"typed and no message was sent",
+            "send_message", f"{app_name} n'a pas pu être ouvert, donc rien n'a été "
+            f"tapé et aucun message n'a été envoyé",
             platform=app_name, to=receiver,
         )
 
@@ -172,8 +172,8 @@ def _desktop_send(app_name: str, receiver: str, message: str) -> str:
     # screen and check.
     return outcome.unverified(
         "send_message",
-        f"the message was typed into {app_name} blind - no confirmation is "
-        f"available for this app, so it is NOT known to have been sent",
+        f"le message a été tapé dans {app_name} à l'aveugle — aucune confirmation n'est "
+        f"disponible pour cette application, on ne sait donc PAS s'il a été envoyé",
         platform=app_name, to=receiver,
     )
 
@@ -241,8 +241,8 @@ def _send_instagram(receiver: str, message: str) -> str:
 
     if not _open_browser_url("https://www.instagram.com/direct/new/"):
         return outcome.failed(
-            "send_message", "Instagram could not be opened in the browser, so "
-            "nothing was sent", platform="Instagram", to=receiver)
+            "send_message", "Instagram n'a pas pu être ouvert dans le navigateur, donc "
+            "rien n'a été envoyé", platform="Instagram", to=receiver)
 
     _paste_text(receiver)
     time.sleep(1.5)
@@ -265,8 +265,8 @@ def _send_instagram(receiver: str, message: str) -> str:
 
     return outcome.unverified(
         "send_message",
-        "the message was typed into Instagram in the browser blind - the page "
-        "was never read back, so it is NOT known to have been sent",
+        "le message a été tapé dans Instagram dans le navigateur à l'aveugle — la page "
+        "n'a jamais été relue, on ne sait donc PAS s'il a été envoyé",
         platform="Instagram", to=receiver)
 
 
@@ -275,8 +275,8 @@ def _send_messenger(receiver: str, message: str) -> str:
 
     if not _open_browser_url("https://www.messenger.com/"):
         return outcome.failed(
-            "send_message", "Messenger could not be opened in the browser, so "
-            "nothing was sent", platform="Messenger", to=receiver)
+            "send_message", "Messenger n'a pas pu être ouvert dans le navigateur, donc "
+            "rien n'a été envoyé", platform="Messenger", to=receiver)
 
 
     _search_in_app(receiver)
@@ -293,8 +293,8 @@ def _send_messenger(receiver: str, message: str) -> str:
 
     return outcome.unverified(
         "send_message",
-        "the message was typed into Messenger in the browser blind - the page "
-        "was never read back, so it is NOT known to have been sent",
+        "le message a été tapé dans Messenger dans le navigateur à l'aveugle — la page "
+        "n'a jamais été relue, on ne sait donc PAS s'il a été envoyé",
         platform="Messenger", to=receiver)
 
 _PLATFORM_MAP = [
@@ -327,15 +327,15 @@ def send_message(
     platform     = params.get("platform", "whatsapp").strip()
 
     if not receiver:
-        return outcome.failed("send_message", "no recipient was given")
+        return outcome.failed("send_message", "aucun destinataire n'a été donné")
     if not message_text:
-        return outcome.failed("send_message", "no message text was given",
+        return outcome.failed("send_message", "aucun texte de message n'a été donné",
                               to=receiver)
     if not _PYAUTOGUI:
         return outcome.failed(
             "send_message",
-            "PyAutoGUI is not installed, so the desktop cannot be driven - "
-            "run: pip install pyautogui",
+            "PyAutoGUI n'est pas installé, le bureau ne peut donc pas être piloté — "
+            "lance : pip install pyautogui",
             to=receiver, platform=platform,
         )
 
@@ -370,7 +370,7 @@ def _send_and_report(player, platform: str, receiver: str,
         result = _resolve_platform(platform)(receiver, message_text)
     except Exception as exc:
         print(f"[SendMessage] {type(exc).__name__}: {exc}")
-        result = outcome.failed("send_message", f"it failed: {exc}",
+        result = outcome.failed("send_message", f"ça a échoué : {exc}",
                                 to=receiver, platform=platform)
 
     # A prefix test on a fixed vocabulary, not a search for the word "sent".
@@ -386,8 +386,8 @@ def _send_and_report(player, platform: str, receiver: str,
     # showing through, and it was reported as exactly that.
     print(f"[SendMessage] {'✅' if verified else '⚠️'} {result[:160]}")
     if player and outcome.is_problem(result):
-        player.write_log(f"[msg] could not confirm the message to {receiver} — "
-                         f"see the terminal")
+        player.write_log(f"[msg] impossible de confirmer le message à {receiver} — "
+                         f"voir le terminal")
 
     if verified:
         # It went, and the user asked for it to go. Announcing a success they
@@ -397,10 +397,10 @@ def _send_and_report(player, platform: str, receiver: str,
     if player and hasattr(player, "request_say"):
         try:
             player.request_say(
-                "Tell the user, in one or two short sentences in their own "
-                "language, exactly what this says happened — and if it says "
-                "the message was not sent or not confirmed, say that plainly "
-                "rather than claiming it was sent: " + result
+                "Dis à l'utilisateur, en une ou deux phrases courtes dans sa propre "
+                "langue, exactement ce qui s'est passé d'après ceci — et si ça dit que "
+                "le message n'a pas été envoyé ou pas confirmé, dis-le simplement "
+                "au lieu d'affirmer qu'il a été envoyé : " + result
             )
         except Exception:
             pass
@@ -410,16 +410,16 @@ def _send_and_report(player, platform: str, receiver: str,
 TOOL = {
     "name": "send_message",
     "description": (
-        "Sends a text message via WhatsApp, Telegram, or another messaging "
-        "platform. Write 'message_text' in the USER'S OWN LANGUAGE, exactly "
-        "what they asked to be said. "
-        "This tool answers immediately and sends in the background. On "
-        "status=started say only that you are sending it, never that it is "
-        "sent. The result follows separately: status=done means it was "
-        "confirmed delivered to the conversation, status=unverified means the "
-        "keystrokes went out and NOBODY can confirm it arrived - say exactly "
-        "that - and status=failed means it did not go. Never tell the user a "
-        "message was sent unless the result said status=done."
+        "Envoie un message texte via WhatsApp, Telegram ou une autre plateforme de messagerie. "
+        "Écris 'message_text' dans LA LANGUE DE L'UTILISATEUR, exactement "
+        "ce qu'il a demandé de dire. "
+        "Cet outil répond immédiatement et envoie en arrière-plan. Avec "
+        "status=started, dis seulement que tu es en train de l'envoyer, jamais qu'il est "
+        "envoyé. Le résultat suit séparément : status=done signifie qu'il a été "
+        "confirmé livré dans la conversation, status=unverified signifie que les "
+        "frappes sont parties et que PERSONNE ne peut confirmer son arrivée — dis exactement "
+        "cela — et status=failed signifie qu'il n'est pas parti. Ne dis jamais à l'utilisateur qu'un "
+        "message a été envoyé sauf si le résultat disait status=done."
     ),
     "tier": "core",
     "parameters": {
@@ -427,15 +427,15 @@ TOOL = {
         "properties": {
             "receiver": {
                 "type": "STRING",
-                "description": "Recipient contact name"
+                "description": "Nom du contact destinataire"
             },
             "message_text": {
                 "type": "STRING",
-                "description": "The message to send"
+                "description": "Le message à envoyer"
             },
             "platform": {
                 "type": "STRING",
-                "description": "Platform: WhatsApp, Telegram, etc."
+                "description": "Plateforme : WhatsApp, Telegram, etc."
             }
         },
         "required": [

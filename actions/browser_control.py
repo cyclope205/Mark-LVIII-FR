@@ -34,8 +34,8 @@ from core import appidentity, outcome
 #     same outcome, and a sentence that says what to install.
 if importlib.util.find_spec("playwright") is None:      # pragma: no cover
     raise ImportError(
-        "browser_control needs playwright, which is not installed. "
-        "Run: pip install playwright  &&  playwright install chromium"
+        "browser_control a besoin de playwright, qui n'est pas installé. "
+        "Lance : pip install playwright  &&  playwright install chromium"
     )
 
 # Annotations only — `from __future__ import annotations` above makes every one
@@ -491,13 +491,13 @@ def _native_outcome(name: str, url: str) -> str:
                                 verified=True)
         return outcome.unverified(
             "browser_control",
-            "the browser was launched but has not appeared in the process list "
-            "yet", browser=name)
+            "le navigateur a été lancé mais n'est pas encore apparu dans la liste des processus"
+            "", browser=name)
     return outcome.unverified(
         "browser_control",
-        "the address was handed to the browser, which does not report back - "
-        "whether the page actually loaded, redirected or does not exist is NOT "
-        "known, so it must not be described as open",
+        "l'adresse a été transmise au navigateur, qui ne rend pas compte — "
+        "on ne sait PAS si la page s'est réellement chargée, a redirigé ou n'existe pas, "
+        "elle ne doit donc pas être décrite comme ouverte",
         browser=name, url=url, browser_running=running)
 
 
@@ -554,7 +554,7 @@ def _open_native(url: str, browser_name: Optional[str]) -> str:
     if not url:
         return outcome.failed(
             "browser_control",
-            "no browser was found and no address was given to open")
+            "aucun navigateur n'a été trouvé et aucune adresse n'a été donnée à ouvrir")
 
     # Default browser via the OS — exactly like the user clicking a link.
     try:
@@ -577,22 +577,22 @@ def _open_native(url: str, browser_name: Optional[str]) -> str:
         # says what it actually knows.
         return outcome.unverified(
             "browser_control",
-            "the address was handed to the system's default browser, which "
-            "does not report back - the page is not confirmed open",
+            "l'adresse a été transmise au navigateur par défaut du système, qui "
+            "ne rend pas compte — l'ouverture de la page n'est pas confirmée",
             url=url)
     except Exception:
         try:
             if webbrowser.open(url):
                 return outcome.unverified(
                     "browser_control",
-                    "the address was handed to the default browser, which does "
+                    "l'adresse a été transmise au navigateur par défaut, qui does "
                     "not report back - the page is not confirmed open",
                     url=url)
         except Exception:
             pass
         return outcome.failed(
             "browser_control",
-            "no browser on this system could be opened", url=url)
+            "aucun navigateur de ce système n'a pu être ouvert", url=url)
 
 
 class _BrowserSession:
@@ -806,7 +806,7 @@ class _BrowserSession:
             print(f"[Browser] ✅ Launched [{label}] with JARVIS profile "
                   f"(sign-ins persist across sessions)")
         except Exception as e2:
-            raise RuntimeError(f"Could not launch {self.browser_name}: {e2}") from e2
+            raise RuntimeError(f"Impossible de lancer {self.browser_name} : {e2}") from e2
 
 
     async def _get_page(self) -> Page:
@@ -859,20 +859,20 @@ class _BrowserSession:
             if self.profile_kind == "separate":
                 return outcome.unverified(
                     "browser_control",
-                    f"the page opened at {result_url}, but "
-                    f"{self.browser_name} was already running so its profile "
-                    f"was locked - this window uses a separate profile where "
-                    f"the user is NOT signed in to anything. Closing "
-                    f"{self.browser_name} first would let their own profile be "
-                    f"used",
+                    f"la page s'est ouverte à {result_url}, mais "
+                    f"{self.browser_name} tournait déjà, son profil "
+                    f"était donc verrouillé — cette fenêtre utilise un profil séparé où "
+                    f"l'utilisateur n'est connecté à RIEN. Fermer "
+                    f"{self.browser_name} d'abord permettrait d'utiliser son propre profil"
+                    f"",
                     opened=result_url, profile="separate")
             return outcome.done("browser_control", opened=result_url,
                                 profile=self.profile_kind or "real",
                                 verified=True)
         return outcome.failed(
             "browser_control",
-            "the page stayed blank - the address may be wrong, or the site may "
-            "not have answered", url=url)
+            "la page est restée vide — l'adresse est peut-être fausse, ou le site n'a peut-être "
+            "pas répondu", url=url)
 
     async def search(self, query: str, engine: str = "google") -> str:
         base = _SEARCH_ENGINES.get(engine.lower(), _SEARCH_ENGINES["google"])
@@ -883,19 +883,19 @@ class _BrowserSession:
         try:
             if text:
                 await page.get_by_text(text, exact=False).first.click(timeout=8_000)
-                return f"Clicked text: '{text}'"
+                return f"Cliqué sur le texte : '{text}'"
             if selector:
                 await page.click(selector, timeout=8_000)
-                return f"Clicked selector: {selector}"
+                return f"Cliqué sur le sélecteur : {selector}"
             return outcome.failed("browser_control",
-                                  "no element was named to click")
+                                  "aucun élément n'a été nommé à cliquer")
         except PlaywrightTimeout:
             return outcome.failed(
                 "browser_control",
-                "no element matching that appeared on the page in time",
+                "aucun élément correspondant n'est apparu sur la page à temps",
                 selector=selector or text)
         except Exception as e:
-            return f"Click error: {e}"
+            return f"Erreur de clic : {e}"
 
     async def type_text(self, selector: str = None, text: str = "",
                         clear_first: bool = True) -> str:
@@ -909,24 +909,24 @@ class _BrowserSession:
             # line means the text went into a real input.
             return outcome.done("browser_control", typed=True, verified=True)
         except Exception as e:
-            return f"Type error: {e}"
+            return f"Erreur de saisie : {e}"
 
     async def scroll(self, direction: str = "down", amount: int = 500) -> str:
         page = await self._get_page()
         try:
             y = amount if direction == "down" else -amount
             await page.mouse.wheel(0, y)
-            return f"Scrolled {direction}."
+            return f"Défilement {direction}."
         except Exception as e:
-            return f"Scroll error: {e}"
+            return f"Erreur de défilement : {e}"
 
     async def press(self, key: str) -> str:
         page = await self._get_page()
         try:
             await page.keyboard.press(key)
-            return f"Pressed: {key}"
+            return f"Touche pressée : {key}"
         except Exception as e:
-            return f"Key error: {e}"
+            return f"Erreur de touche : {e}"
 
     async def get_text(self) -> str:
         page = await self._get_page()
@@ -934,7 +934,7 @@ class _BrowserSession:
             text = await page.inner_text("body")
             return text[:4_000]
         except Exception as e:
-            return f"Could not get page text: {e}"
+            return f"Impossible d'obtenir le texte de la page : {e}"
 
     async def get_url(self) -> str:
         page = await self._get_page()
@@ -951,7 +951,7 @@ class _BrowserSession:
                 results.append(f"✓ {selector}")
             except Exception as e:
                 results.append(f"✗ {selector}: {e}")
-        return "Form filled: " + ", ".join(results)
+        return "Formulaire rempli : " + ", ".join(results)
 
     async def smart_click(self, description: str) -> str:
         page = await self._get_page()
@@ -960,7 +960,7 @@ class _BrowserSession:
                 loc = page.get_by_role(role, name=description)
                 if await loc.count() > 0:
                     await loc.first.click(timeout=5_000)
-                    return f"Clicked ({role}): '{description}'"
+                    return f"Cliqué ({role}) : '{description}'"
             except Exception:
                 pass
         for attempt in (
@@ -973,10 +973,10 @@ class _BrowserSession:
         ):
             try:
                 await attempt()
-                return f"Clicked: '{description}'"
+                return f"Cliqué : '{description}'"
             except Exception:
                 pass
-        return f"Could not find element: '{description}'"
+        return f"Élément introuvable : '{description}'"
 
     async def smart_type(self, description: str, text: str) -> str:
         page = await self._get_page()
@@ -994,10 +994,10 @@ class _BrowserSession:
                     continue
                 await el.clear()
                 await el.type(text, delay=50)
-                return f"Typed into ({method}): '{description}'"
+                return f"Saisi dans ({method}) : '{description}'"
             except Exception:
                 continue
-        return f"Could not find input: '{description}'"
+        return f"Champ introuvable : '{description}'"
 
     async def new_tab(self, url: str = "") -> str:
         page = await self._get_page()
@@ -1006,7 +1006,7 @@ class _BrowserSession:
         self._page = new
         if url:
             return await self.go_to(url)
-        return "New tab opened."
+        return "Nouvel onglet ouvert."
 
     async def close_tab(self) -> str:
         page = self._page
@@ -1015,45 +1015,45 @@ class _BrowserSession:
             await page.close()
             pages = ctx.pages
             self._page = pages[-1] if pages else None
-            return "Tab closed."
-        return "No active tab to close."
+            return "Onglet fermé."
+        return "Aucun onglet actif à fermer."
 
     async def screenshot(self, path: str = None) -> str:
         page = await self._get_page()
         try:
             save_path = path or str(Path.home() / "Desktop" / "jarvis_screenshot.png")
             await page.screenshot(path=save_path, full_page=False)
-            return f"Screenshot saved: {save_path}"
+            return f"Capture d'écran enregistrée : {save_path}"
         except Exception as e:
-            return f"Screenshot error: {e}"
+            return f"Erreur de capture d'écran : {e}"
 
     async def back(self) -> str:
         page = await self._get_page()
         try:
             await page.go_back(timeout=10_000)
-            return f"Navigated back: {page.url}"
+            return f"Retour en arrière : {page.url}"
         except Exception as e:
-            return f"Back error: {e}"
+            return f"Erreur de retour : {e}"
 
     async def forward(self) -> str:
         page = await self._get_page()
         try:
             await page.go_forward(timeout=10_000)
-            return f"Navigated forward: {page.url}"
+            return f"Avance : {page.url}"
         except Exception as e:
-            return f"Forward error: {e}"
+            return f"Erreur d'avance : {e}"
 
     async def reload(self) -> str:
         page = await self._get_page()
         try:
             await page.reload(timeout=15_000)
-            return f"Page reloaded: {page.url}"
+            return f"Page rechargée : {page.url}"
         except Exception as e:
-            return f"Reload error: {e}"
+            return f"Erreur de rechargement : {e}"
 
     async def close_browser(self) -> str:
         await self._async_close()
-        return f"{self.browser_name} closed."
+        return f"{self.browser_name} fermé."
 
 class _SessionRegistry:
     """Manages all active browser sessions."""
@@ -1101,7 +1101,7 @@ class _SessionRegistry:
         browser_name = _ALIASES.get(browser_name.lower().strip(), browser_name.lower().strip())
         self._get_or_create(browser_name)
         self._active_browser = browser_name
-        return f"Active browser → {browser_name}"
+        return f"Navigateur actif → {browser_name}"
 
     def close_one(self, browser_name: str) -> str:
         with self._lock:
@@ -1110,8 +1110,8 @@ class _SessionRegistry:
             sess.close()
             if self._active_browser == browser_name:
                 self._active_browser = ""
-            return f"{browser_name} closed."
-        return f"No active session for: {browser_name}"
+            return f"{browser_name} fermé."
+        return f"Aucune session active pour : {browser_name}"
 
     def close_all(self) -> str:
         with self._lock:
@@ -1124,17 +1124,17 @@ class _SessionRegistry:
                 s.close()
             except Exception:
                 pass
-        return "All browsers closed: " + (", ".join(names) if names else "none")
+        return "Tous les navigateurs fermés : " + (", ".join(names) if names else "aucun")
 
     def list_sessions(self) -> str:
         with self._lock:
             if not self._sessions:
-                return "No active browser sessions."
+                return "Aucune session de navigateur active."
             lines = []
             for name in self._sessions:
-                marker = " ◀ active" if name == self._active_browser else ""
+                marker = " ◀ actif" if name == self._active_browser else ""
                 lines.append(f"  • {name}{marker}")
-            return "Open browsers:\n" + "\n".join(lines)
+            return "Navigateurs ouverts :\n" + "\n".join(lines)
 
 
 _registry = _SessionRegistry()
@@ -1171,7 +1171,7 @@ def _unknown_action(action: str) -> str:
     """
     return outcome.failed(
         "browser_control",
-        f"there is no browser action called {action or '(empty)'!r}",
+        f"il n'y a pas d'action de navigateur appelée {action or '(vide)'!r}",
         valid_actions=", ".join(_ACTIONS))
 
 
@@ -1188,7 +1188,7 @@ def browser_control(
 
     if action == "switch":
         target = browser or params.get("target", "").lower().strip()
-        result = _registry.switch(target) if target else "Please specify a browser."
+        result = _registry.switch(target) if target else "Précise un navigateur."
         _log(player, result)
         return result
 
@@ -1206,9 +1206,9 @@ def browser_control(
         name = browser or _registry._active_browser or _detect_default_browser()
         result = outcome.failed(
             "browser_control",
-            "this tool closes only windows it opened itself, and it has none open. "
-            f"To close the user's own browser, call computer_control with "
-            f"action='close_app' and app_name='{name}' now",
+            "cet outil ne ferme que les fenêtres qu'il a lui-même ouvertes, et il n'en a aucune d'ouverte. "
+            f"Pour fermer le navigateur propre de l'utilisateur, appelle computer_control avec "
+            f"action='close_app' et app_name='{name}' maintenant",
             browser=name)
         _log(player, result)
         return result
@@ -1220,7 +1220,7 @@ def browser_control(
 
     if action == "close":
         target = browser or _registry._active_browser
-        result = _registry.close_one(target) if target else "No browser specified."
+        result = _registry.close_one(target) if target else "Aucun navigateur précisé."
         _log(player, result)
         return result
 
@@ -1242,9 +1242,9 @@ def browser_control(
                 else:
                     result = sess.run(sess.go_to(params.get("url", "")))
             except concurrent.futures.TimeoutError:
-                result = f"Browser action '{action}' timed out (60s)."
+                result = f"L'action navigateur '{action}' a dépassé le délai (60 s)."
             except Exception as e:
-                result = f"Browser error ({action}): {e}"
+                result = f"Erreur navigateur ({action}) : {e}"
             _log(player, result)
             return result
 
@@ -1272,7 +1272,7 @@ def browser_control(
     try:
         sess = _registry.get(browser)
     except Exception as e:
-        result = f"Could not start browser session: {e}"
+        result = f"Impossible de démarrer la session navigateur : {e}"
         _log(player, result)
         return result
 
@@ -1317,9 +1317,9 @@ def browser_control(
             result = _unknown_action(action)
 
     except concurrent.futures.TimeoutError:
-        result = f"Browser action '{action}' timed out (60s)."
+        result = f"L'action navigateur '{action}' a dépassé le délai (60 s)."
     except Exception as e:
-        result = f"Browser error ({action}): {e}"
+        result = f"Erreur navigateur ({action}) : {e}"
 
     _log(player, result)
     return result
@@ -1338,49 +1338,49 @@ def _log(player, text: str):
 TOOL = {
     "name": "browser_control",
     "description": (
-        "Controls the web browser and everything INSIDE a web page: open an "
-        "address, search, click, type, scroll, read the page, manage tabs, go "
-        "back and forward. Anything happening on a website is this tool - it "
-        "reads the page itself, which nothing else in the assistant can do. "
-        "NOT FOR PLAYING A VIDEO OR SONG - on YouTube too, and in Chrome or any "
-        "browser: that is video_player (where='browser' for the user's own "
-        "browser); it finds the video itself instead of leaving a page of "
-        "results. 'close' and 'close_all' close only windows THIS tool opened; "
-        "to close the user's own browser or its windows, use computer_control "
+        "Contrôle le navigateur web et tout ce qui est DANS une page web : ouvrir une "
+        "adresse, chercher, cliquer, taper, défiler, lire la page, gérer les onglets, aller "
+        "en arrière et en avant. Tout ce qui se passe sur un site web relève de cet outil — il "
+        "lit la page lui-même, ce que rien d'autre dans l'assistant ne peut faire. "
+        "PAS POUR LIRE UNE VIDÉO OU UNE CHANSON — sur YouTube aussi, et dans Chrome ou tout "
+        "navigateur : c'est video_player (where='browser' pour le navigateur propre de l'utilisateur) ; "
+        "il trouve la vidéo elle-même au lieu de laisser une page de "
+        "résultats. 'close' et 'close_all' ne ferment que les fenêtres que CET outil a ouvertes ; "
+        "pour fermer le navigateur propre de l'utilisateur ou ses fenêtres, utilise computer_control "
         "action='close_app'. "
-        "THIS TOOL OPENS THE BROWSER ITSELF. Never call open_app for the "
-        "browser first - doing both launches it twice, the second copy on a "
-        "different profile with none of the user's sign-ins. 'Open Chrome and "
-        "go to YouTube' is ONE call to this tool. "
-        "NEVER INVENT AN ADDRESS. Only pass a url you actually know. Anything "
-        "belonging to the user personally - their own channel, profile, "
-        "account page, inbox or playlist - has an address you do NOT know, and "
-        "guessing a path produces an error page that looks like a working one. "
-        "When the exact address is not known: open the site's own address "
-        "(youtube.com, instagram.com) and get to the rest with smart_click on "
-        "what the page shows, or use action='search', or ask the user. A "
-        "guessed path is never acceptable. "
-        "TO CLICK OR TYPE ON A PAGE, PREFER action='smart_click' or "
-        "action='smart_type' with a 'description' of what the thing SAYS on "
-        "screen - the visible label, in the page's own language. They search "
-        "the page by role, label, placeholder and text and find it. Plain "
-        "'click' with a 'selector' needs a CSS selector that is exactly right "
-        "for that site's markup, which is not something to guess at; use it "
-        "only when the selector is known. "
-        "For a job on a page that takes several steps - open a site, then find "
-        "and click something on it - call 'screen_agent' instead: it plans the "
-        "steps, calls this tool for each of them, and checks after every one "
-        "that it actually worked. "
-        "Read the status it returns. 'done' means it was confirmed - for an "
-        "open, the url reported back is the page's OWN address, so if it "
-        "differs from what was asked for the site redirected and the user "
-        "should be told. 'unverified' means the address was handed to a browser "
-        "that does not report back: whether the page loaded, redirected or does "
-        "not exist is unknown, so say it was opened but NOT confirmed and never "
-        "that the page is up. 'failed' means nothing happened."
+        "CET OUTIL OUVRE LE NAVIGATEUR LUI-MÊME. N'appelle jamais open_app pour le "
+        "navigateur d'abord — faire les deux le lance deux fois, la seconde copie sur un "
+        "autre profil sans aucune des connexions de l'utilisateur. « Ouvre Chrome et "
+        "va sur YouTube » est UN seul appel à cet outil. "
+        "N'INVENTE JAMAIS UNE ADRESSE. Ne passe qu'une url que tu connais réellement. Tout ce qui "
+        "appartient personnellement à l'utilisateur — sa propre chaîne, son profil, "
+        "sa page de compte, sa boîte de réception ou sa playlist — a une adresse que tu ne connais PAS, et "
+        "deviner un chemin produit une page d'erreur qui ressemble à une page fonctionnelle. "
+        "Quand l'adresse exacte n'est pas connue : ouvre l'adresse propre du site "
+        "(youtube.com, instagram.com) et arrive au reste avec smart_click sur "
+        "ce que la page montre, ou utilise action='search', ou demande à l'utilisateur. Un "
+        "chemin deviné n'est jamais acceptable. "
+        "POUR CLIQUER OU TAPER SUR UNE PAGE, PRÉFÈRE action='smart_click' ou "
+        "action='smart_type' avec une 'description' de ce que la chose DIT à "
+        "l'écran — le libellé visible, dans la langue propre de la page. Ils cherchent "
+        "dans la page par rôle, libellé, placeholder et texte, et le trouvent. Le simple "
+        "'click' avec un 'selector' nécessite un sélecteur CSS exactement juste "
+        "pour le balisage de ce site, ce qui ne se devine pas ; ne l'utilise "
+        "que lorsque le sélecteur est connu. "
+        "Pour un travail sur une page qui prend plusieurs étapes — ouvrir un site, puis trouver "
+        "et cliquer quelque chose dessus — appelle plutôt 'screen_agent' : il planifie les "
+        "étapes, appelle cet outil pour chacune, et vérifie après chacune "
+        "qu'elle a réellement fonctionné. "
+        "Lis le statut qu'il renvoie. 'done' signifie que ça a été confirmé — pour une "
+        "ouverture, l'url rapportée est l'adresse PROPRE de la page, donc si elle "
+        "diffère de ce qui a été demandé, le site a redirigé et l'utilisateur "
+        "doit en être informé. 'unverified' signifie que l'adresse a été transmise à un navigateur "
+        "qui ne rend pas compte : on ne sait pas si la page s'est chargée, a redirigé ou "
+        "n'existe pas, dis donc qu'elle a été ouverte mais NON confirmée, et jamais "
+        "que la page est affichée. 'failed' signifie que rien ne s'est passé."
     ),
     "brief": (
-        "Controls the web browser: open a URL, navigate, click, read the page."
+        "Contrôle le navigateur web : ouvrir une URL, naviguer, cliquer, lire la page."
     ),
     "parameters": {
         "type": "OBJECT",
@@ -1391,55 +1391,55 @@ TOOL = {
             },
             "browser": {
                 "type": "STRING",
-                "description": "Target browser: chrome | edge | firefox | opera | operagx | brave | vivaldi | safari. Omit to use the currently active browser."
+                "description": "Navigateur cible : chrome | edge | firefox | opera | operagx | brave | vivaldi | safari. Omets-le pour utiliser le navigateur actuellement actif."
             },
             "url": {
                 "type": "STRING",
-                "description": "URL for go_to / new_tab action"
+                "description": "URL pour l'action go_to / new_tab"
             },
             "query": {
                 "type": "STRING",
-                "description": "Search query for search action"
+                "description": "Requête de recherche pour l'action search"
             },
             "engine": {
                 "type": "STRING",
-                "description": "Search engine: google | bing | duckduckgo | yandex (default: google)"
+                "description": "Moteur de recherche : google | bing | duckduckgo | yandex (défaut : google)"
             },
             "selector": {
                 "type": "STRING",
-                "description": "CSS selector for click/type"
+                "description": "Sélecteur CSS pour click/type"
             },
             "text": {
                 "type": "STRING",
-                "description": "Text to click or type"
+                "description": "Texte à cliquer ou taper"
             },
             "description": {
                 "type": "STRING",
-                "description": "Element description for smart_click/smart_type"
+                "description": "Description d'élément pour smart_click/smart_type"
             },
             "direction": {
                 "type": "STRING",
-                "description": "up | down for scroll"
+                "description": "up | down pour scroll"
             },
             "amount": {
                 "type": "INTEGER",
-                "description": "Scroll amount in pixels (default: 500)"
+                "description": "Quantité de défilement en pixels (défaut : 500)"
             },
             "key": {
                 "type": "STRING",
-                "description": "Key name for press action (e.g. Enter, Escape, F5)"
+                "description": "Nom de touche pour l'action press (ex. Enter, Escape, F5)"
             },
             "path": {
                 "type": "STRING",
-                "description": "Save path for screenshot"
+                "description": "Chemin d'enregistrement pour la capture d'écran"
             },
             "incognito": {
                 "type": "BOOLEAN",
-                "description": "Open in private/incognito mode"
+                "description": "Ouvrir en mode privé/incognito"
             },
             "clear_first": {
                 "type": "BOOLEAN",
-                "description": "Clear field before typing (default: true)"
+                "description": "Effacer le champ avant de taper (défaut : true)"
             }
         },
         "required": [

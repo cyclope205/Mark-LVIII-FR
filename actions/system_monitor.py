@@ -166,9 +166,9 @@ class SystemMonitor:
             self._cpu_streak += 1
             if self._cpu_streak >= _CPU_STREAK and self._can_alert("cpu"):
                 alerts.append(
-                    f"[SYSTEM_ALERT] CPU usage has been critically high ({cpu:.0f}%) "
-                    "for several seconds. Warn the user in their language and suggest "
-                    "closing heavy applications."
+                    f"[SYSTEM_ALERT] L'utilisation du processeur est critique ({cpu:.0f}%) "
+                    "depuis plusieurs secondes. Préviens l'utilisateur dans sa langue et suggère-lui de "
+                    "fermer les applications lourdes."
                 )
                 self._record("cpu")
                 self._cpu_streak = 0
@@ -177,23 +177,23 @@ class SystemMonitor:
 
         if ram >= self.thresholds["ram"] and self._can_alert("ram"):
             alerts.append(
-                f"[SYSTEM_ALERT] RAM is at {ram:.0f}% — nearly exhausted. "
-                "Warn the user in their language and suggest freeing memory."
+                f"[SYSTEM_ALERT] La RAM est à {ram:.0f}% — presque saturée. "
+                "Préviens l'utilisateur dans sa langue et suggère-lui de libérer de la mémoire."
             )
             self._record("ram")
 
         if temp > 0 and temp >= self.thresholds["temp"] and self._can_alert("temp"):
             alerts.append(
-                f"[SYSTEM_ALERT] CPU temperature is {temp:.0f}°C — above the safe limit. "
-                "Warn the user in their language and advise reducing system load "
-                "or checking cooling."
+                f"[SYSTEM_ALERT] La température du processeur est de {temp:.0f}°C — au-dessus de la limite de sécurité. "
+                "Préviens l'utilisateur dans sa langue et conseille-lui de réduire la charge du système "
+                "ou de vérifier le refroidissement."
             )
             self._record("temp")
 
         if gpu >= 0 and gpu >= self.thresholds["gpu"] and self._can_alert("gpu"):
             alerts.append(
-                f"[SYSTEM_ALERT] GPU load is at {gpu:.0f}%. "
-                "Briefly inform the user in their language."
+                f"[SYSTEM_ALERT] La charge du GPU est à {gpu:.0f}%. "
+                "Informe brièvement l'utilisateur dans sa langue."
             )
             self._record("gpu")
 

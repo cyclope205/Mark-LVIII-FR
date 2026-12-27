@@ -280,5 +280,5 @@ def name(code: str) -> str:
     except Exception:
         found = ""
     if not found or found.lower() == code.lower():
-        return f"the language with ISO code '{code}'"
+        return f"la langue de code ISO « {code} »"
     return found

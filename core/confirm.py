@@ -115,8 +115,8 @@ def request(key: str, title: str, detail: str, run: Callable[[], str],
         # No interface bound (headless, or a very early call). Refuse rather
         # than silently performing something irreversible.
         _call(on_cancel)
-        return (f"I cannot confirm '{title}' right now because the interface is "
-                f"not available, so I have not done it.")
+        return (f"Je ne peux pas confirmer « {title} » pour le moment, car l’interface n’est "
+                f"pas disponible ; je ne l’ai donc pas fait.")
 
     with _lock:
         _pending = _Pending(key=key, title=title, detail=detail,
@@ -129,13 +129,13 @@ def request(key: str, title: str, detail: str, run: Callable[[], str],
         with _lock:
             _pending = None
         _call(on_cancel)
-        return f"Could not ask for confirmation: {e}. Nothing was done."
+        return f"Impossible de demander la confirmation : {e}. Rien n’a été fait."
 
-    _log(f"SYS: Awaiting confirmation — {title}")
+    _log(f"SYS: En attente de confirmation — {title}")
     return (
-        f"[CONFIRMATION_PENDING] I have put a confirmation on screen for: {title}. "
-        f"Say ONE short sentence in the user's own language telling them you need "
-        f"them to confirm it on the HUD before you do it. Do not claim it is done."
+        f"[CONFIRMATION_PENDING] J’ai affiché une demande de confirmation à l’écran pour : {title}. "
+        f"Dis UNE phrase courte, dans la langue de l’utilisateur, pour lui dire qu’il doit "
+        f"la confirmer sur l’interface avant que tu le fasses. Ne prétends pas que c’est fait."
     )
 
 
@@ -160,22 +160,22 @@ def resolve(accepted: bool) -> None:
         return
 
     if time.monotonic() - p.at > TIMEOUT_SECONDS:
-        _log(f"SYS: Confirmation expired — {p.title}")
+        _log(f"SYS: Confirmation expirée — {p.title}")
         _call(p.on_cancel)
         return
 
     if not accepted:
-        _log(f"SYS: Cancelled — {p.title}")
+        _log(f"SYS: Annulé — {p.title}")
         _call(p.on_cancel)
         return
 
     def _worker():
         try:
-            result = p.run() or "Done."
-            _log(f"SYS: Confirmed — {p.title}. {result}")
+            result = p.run() or "Fait."
+            _log(f"SYS: Confirmé — {p.title}. {result}")
         except Exception as e:
-            result = f"It failed: {e}"
-            _log(f"ERR: {p.title} failed — {e}")
+            result = f"Cela a échoué : {e}"
+            _log(f"ERR: {p.title} a échoué — {e}")
         _call(p.report, str(result))
 
     threading.Thread(target=_worker, daemon=True,

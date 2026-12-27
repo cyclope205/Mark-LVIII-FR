@@ -77,18 +77,18 @@ def install_and_download(logger: Callable[[str], None] = print,
     _tell = notify or (lambda _msg: None)
     try:
         if not is_installed():
-            logger("Wake word: installing openwakeword (one-time)…")
-            _tell("Wake word: installing openwakeword (one-time)…")
+            logger("Mot d’éveil : installation d’openwakeword (une seule fois)…")
+            _tell("Mot d’éveil : installation d’openwakeword (une seule fois)…")
             r = subprocess.run(
                 [sys.executable, "-m", "pip", "install", "openwakeword"],
                 capture_output=True, text=True, encoding="utf-8", errors="replace",
             )
             if r.returncode != 0:
                 tail = (r.stderr or r.stdout or "").strip().splitlines()[-1:] or [""]
-                return False, f"pip install failed: {tail[0][:160]}"
+                return False, f"échec de pip install : {tail[0][:160]}"
         # Download the pretrained melspectrogram/embedding + wake models.
-        logger("Wake word: downloading models…")
-        _tell("Wake word: downloading models…")
+        logger("Mot d’éveil : téléchargement des modèles…")
+        _tell("Mot d’éveil : téléchargement des modèles…")
         try:
             import openwakeword.utils as _u
             try:
@@ -96,14 +96,14 @@ def install_and_download(logger: Callable[[str], None] = print,
             except TypeError:
                 _u.download_models()   # older signature downloads the default set
         except Exception as e:
-            return False, f"model download failed: {e}"
+            return False, f"échec du téléchargement du modèle : {e}"
 
         if not is_ready():
-            return False, "installed, but the wake model could not be loaded."
-        logger("Wake word: ready.")
-        return True, "Wake word installed and ready."
+            return False, "installé, mais le modèle d’éveil n’a pas pu être chargé."
+        logger("Mot d’éveil : prêt.")
+        return True, "Mot d’éveil installé et prêt."
     except Exception as e:
-        return False, f"setup error: {e}"
+        return False, f"erreur d’installation : {e}"
 
 
 class WakeWordDetector:
@@ -140,7 +140,7 @@ class WakeWordDetector:
             self._model = Model(wakeword_models=[WAKE_MODEL], inference_framework="onnx")
         except Exception as e:
             self._logger(f"Wake word: could not load model — {e}")
-            self._notify("Wake word unavailable — use the WAKE NOW button.")
+            self._notify("Mot d’éveil indisponible — utilise le bouton RÉVEILLER.")
             self._model = None
             return False
         self._running = True

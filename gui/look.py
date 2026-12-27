@@ -434,9 +434,9 @@ class Dock(QWidget):
 
 
 # ── the Appearance panel ─────────────────────────────────────────────────────
-ACCENTS = (("CYAN", "#00d4ff"), ("ICE", "#8fe3ff"), ("EMERALD", "#00ffa3"),
-           ("GOLD", "#ffc233"), ("CRIMSON", "#ff3b5c"), ("VIOLET", "#a879ff"),
-           ("WHITE", "#d8e6ee"))
+ACCENTS = (("CYAN", "#00d4ff"), ("GLACE", "#8fe3ff"), ("ÉMERAUDE", "#00ffa3"),
+           ("OR", "#ffc233"), ("CRAMOISI", "#ff3b5c"), ("VIOLET", "#a879ff"),
+           ("BLANC", "#d8e6ee"))
 
 
 class _Seg(QWidget):
@@ -523,12 +523,12 @@ class AppearanceOverlay(QFrame):
         lay.setSpacing(10)
 
         head = QHBoxLayout()
-        t = QLabel("APPEARANCE")
+        t = QLabel("APPARENCE")
         t.setFont(px_font(14, QFont.Weight.DemiBold, spacing=4))
         t.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         head.addWidget(t)
         head.addStretch()
-        x = QPushButton("DONE")
+        x = QPushButton("TERMINÉ")
         x.setFixedSize(80, 28)
         x.setCursor(Qt.CursorShape.PointingHandCursor)
         x.setFont(px_font(10, QFont.Weight.DemiBold, spacing=1.4))
@@ -537,7 +537,7 @@ class AppearanceOverlay(QFrame):
         x.clicked.connect(self._close)
         head.addWidget(x)
         lay.addLayout(head)
-        sub = QLabel("Changes show at once and are kept.")
+        sub = QLabel("Les modifications s'affichent immédiatement et sont conservées.")
         sub.setFont(px_font(10))
         sub.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
         lay.addWidget(sub)
@@ -564,7 +564,7 @@ class AppearanceOverlay(QFrame):
             grid.addWidget(w, rowi[0], 1)
             rowi[0] += 1
 
-        self._centre = _Seg((("deck", "ARC CORE"), ("core", "REACTOR"), ("face", "FACE")), centre)
+        self._centre = _Seg((("deck", "NOYAU ARC"), ("core", "RÉACTEUR"), ("face", "VISAGE")), centre)
         self._centre.picked.connect(self.centre_picked.emit)
         row("CENTRE", self._centre)
 
@@ -578,7 +578,7 @@ class AppearanceOverlay(QFrame):
             s.clicked.connect(lambda _c=False, h=hx: self._pick_accent(h))
             sw.addWidget(s)
             self._swatches.append(s)
-        more = QPushButton("CUSTOM…")
+        more = QPushButton("PERSONNALISÉ…")
         more.setFixedHeight(26)
         more.setCursor(Qt.CursorShape.PointingHandCursor)
         more.setFont(px_font(9, QFont.Weight.DemiBold, spacing=1.2))
@@ -588,7 +588,7 @@ class AppearanceOverlay(QFrame):
         more.clicked.connect(self.custom_colour.emit)
         sw.addStretch()
         sw.addWidget(more)
-        row("COLOUR", sw_box)
+        row("COULEUR", sw_box)
         self._mark_accent(accent)
 
         def seg(key, options, label):
@@ -597,10 +597,11 @@ class AppearanceOverlay(QFrame):
             row(label, s)
             return s
 
-        seg("panels", (("hud", "HUD"), ("classic", "CLASSIC")), "PANELS")
-        seg("backdrop", (("grid", "GRID"), ("hex", "HEX"), ("stars", "STARS"), ("plain", "PLAIN")),
-            "BACKGROUND")
-        seg("motion", (("full", "FULL"), ("calm", "CALM"), ("off", "STILL")), "MOTION")
+        seg("panels", (("hud", "HUD"), ("classic", "CLASSIQUE")), "PANNEAUX")
+        seg("backdrop", (("grid", "GRILLE"), ("hex", "HEXAGONES"), ("stars", "ÉTOILES"),
+                         ("plain", "UNI")),
+            "FOND")
+        seg("motion", (("full", "COMPLET"), ("calm", "CALME"), ("off", "IMMOBILE")), "MOUVEMENT")
 
         def slider(key, label):
             s = QSlider(Qt.Orientation.Horizontal)
@@ -616,8 +617,8 @@ class AppearanceOverlay(QFrame):
             row(label, s)
             return s
 
-        slider("glow", "GLOW")
-        slider("glass", "PANEL GLASS")
+        slider("glow", "LUEUR")
+        slider("glass", "VERRE DES PANNEAUX")
 
         def toggles(pairs, label, getter, setter):
             box = QWidget()
@@ -645,15 +646,15 @@ class AppearanceOverlay(QFrame):
                 h.addWidget(b, 1)
             row(label, box)
 
-        toggles((("parallax", "PARALLAX"), ("scanlines", "SCANLINES"), ("boot", "START-UP")),
-                "EFFECTS", lambda k: bool(LOOK.get(k, True)), self._set)
-        toggles((("systems", "SYSTEMS"), ("windows", "APPS"), ("network", "NETWORK"),
-                 ("status", "STATUS"), ("tasks", "TASKS")),
-                "PANELS SHOWN", LOOK.module_on, self._set_module)
+        toggles((("parallax", "PARALLAXE"), ("scanlines", "BALAYAGE"), ("boot", "DÉMARRAGE")),
+                "EFFETS", lambda k: bool(LOOK.get(k, True)), self._set)
+        toggles((("systems", "SYSTÈMES"), ("windows", "APPLIS"), ("network", "RÉSEAU"),
+                 ("status", "ÉTAT"), ("tasks", "TÂCHES")),
+                "PANNEAUX AFFICHÉS", LOOK.module_on, self._set_module)
         bl.addLayout(grid)
 
         foot = QHBoxLayout()
-        reset = QPushButton("RESET TO DEFAULT")
+        reset = QPushButton("RÉTABLIR LES VALEURS PAR DÉFAUT")
         reset.setFixedHeight(26)
         reset.setCursor(Qt.CursorShape.PointingHandCursor)
         reset.setFont(px_font(9, QFont.Weight.DemiBold, spacing=1.2))

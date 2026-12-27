@@ -194,7 +194,7 @@ def blocking_firewall_rules() -> list:
                         and (name, program) not in found):
                     found.append((name, program))
     except Exception as exc:
-        print(f"[Dashboard] could not read the firewall rules: {exc}")
+        print(f"[Dashboard] impossible de lire les règles du pare-feu : {exc}")
     _BLOCK_CACHE = found
     return found
 
@@ -225,9 +225,10 @@ def report_network_access(*ports: int) -> bool:
     except Exception:
         return True
     if blocked:
-        print("[Dashboard] Windows Firewall is blocking this Python from the "
-              "network — the phone dashboard will not connect until that is "
-              "fixed. Open REMOTE CONTROL to fix it (Windows will ask once).")
+        print("[Dashboard] Le pare-feu Windows bloque l'accès réseau de ce "
+              "Python — le tableau de bord du téléphone ne se connectera pas "
+              "tant que ce ne sera pas corrigé. Ouvrez REMOTE CONTROL pour "
+              "corriger (Windows demandera une fois).")
         return False
     return True
 
@@ -313,19 +314,19 @@ def _ensure_network_access(*ports: int) -> None:
                          if not _netsh_rule_exists(nm)]
         need_prog    = not _netsh_rule_exists(prog_rule)
         if _network_is_public():
-            print("[Dashboard] This network is set to Public in Windows, which "
-                  "blocks phones on it. If it is your own network, set it to "
-                  "Private in Settings > Network & internet. JARVIS will not "
-                  "change that for you — on public Wi-Fi it would expose this "
-                  "computer.")
+            print("[Dashboard] Ce réseau est réglé sur Public dans Windows, ce qui "
+                  "bloque les téléphones qui y sont connectés. Si c'est votre "
+                  "propre réseau, réglez-le sur Privé dans Paramètres > Réseau "
+                  "et Internet. JARVIS ne le changera pas à votre place — sur "
+                  "un Wi-Fi public, cela exposerait cet ordinateur.")
         need_private = False
 
         if blocked:
-            print(f"[Dashboard] Windows is BLOCKING inbound connections to "
+            print(f"[Dashboard] Windows BLOQUE les connexions entrantes vers "
                   f"{', '.join(sorted(set(os.path.basename(e) for e in py_exes)))} "
-                  f"({len(blocked)} block rule(s)). Your phone cannot reach the "
-                  f"dashboard until those are removed — asking for permission "
-                  f"to do that now.")
+                  f"({len(blocked)} règle(s) de blocage). Votre téléphone ne peut "
+                  f"pas joindre le tableau de bord tant qu'elles ne sont pas "
+                  f"supprimées — demande d'autorisation en cours.")
 
         if not missing_ports and not need_prog and not need_private and not blocked:
             return  # already fully configured
@@ -371,9 +372,10 @@ def _ensure_network_access(*ports: int) -> None:
         # Say what will be attempted, so a UAC prompt nobody expected has a
         # reason attached to it in the terminal.
         if blocked:
-            print("[Dashboard] The Windows prompt about to appear is JARVIS "
-                  "removing those block rules. Declining it leaves the phone "
-                  "dashboard unreachable, and nothing else is affected.")
+            print("[Dashboard] L'invite Windows qui va apparaître correspond à la "
+                  "suppression de ces règles de blocage par JARVIS. La refuser "
+                  "laisse le tableau de bord du téléphone injoignable, sans "
+                  "autre conséquence.")
 
         bat_body = "\r\n".join(bat_lines) + "\r\n"
         fd, bat_path = tempfile.mkstemp(suffix=".bat", prefix="jarvis_fw_")
@@ -393,7 +395,7 @@ def _ensure_network_access(*ports: int) -> None:
                 [bat_path], capture_output=True, timeout=8, shell=True
             )
             if r.returncode == 0:
-                print(f"[Dashboard] Firewall configured for {', '.join(str(pt) for pt in ports)}.")
+                print(f"[Dashboard] Pare-feu configuré pour {', '.join(str(pt) for pt in ports)}.")
                 try:
                     os.unlink(bat_path)
                 except Exception:
@@ -405,8 +407,8 @@ def _ensure_network_access(*ports: int) -> None:
         # ── ShellExecuteW: native UAC elevation (most reliable on Windows) ────
         # ShellExecuteW with verb "runas" always shows the UAC dialog regardless
         # of UAC level settings. Non-blocking — uvicorn is already running.
-        print("[Dashboard] One-time network setup required.")
-        print("[Dashboard] >>> A Windows security dialog will appear — click 'Yes' <<<")
+        print("[Dashboard] Configuration réseau unique requise.")
+        print("[Dashboard] >>> Une boîte de dialogue de sécurité Windows va apparaître — cliquez sur « Oui » <<<")
         try:
             ret = ctypes.windll.shell32.ShellExecuteW(
                 None,       # hwnd  (no parent window)
@@ -426,30 +428,29 @@ def _ensure_network_access(*ports: int) -> None:
                 # nobody looked at.
                 still = blocking_firewall_rules()
                 if still:
-                    print("[Dashboard] ⚠️  Windows is STILL blocking inbound "
-                          "connections to this interpreter.")
-                    print("[Dashboard] ⚠️  Remove these by hand in Windows "
-                          "Defender Firewall > Inbound Rules: "
+                    print("[Dashboard] ⚠️  Windows bloque TOUJOURS les connexions entrantes "
+                          "vers cet interpréteur.")
+                    print("[Dashboard] ⚠️  Supprimez-les à la main dans Pare-feu Windows "
+                          "Defender > Règles de trafic entrant : "
                           + ", ".join(sorted({n for n, _ in still})))
                 else:
-                    print(f"[Dashboard] Network setup complete — "
-                          f"{', '.join(str(pt) for pt in ports)} open.")
-                    print("[Dashboard] Refresh your phone browser to connect.")
+                    print(f"[Dashboard] Configuration réseau terminée — "
+                          f"{', '.join(str(pt) for pt in ports)} ouvert(s).")
+                    print("[Dashboard] Actualisez le navigateur de votre téléphone pour vous connecter.")
             else:
-                print("[Dashboard] Setup was not allowed.")
+                print("[Dashboard] La configuration n'a pas été autorisée.")
                 if blocked:
-                    print("[Dashboard] Your phone CANNOT reach the dashboard "
-                          "until this is done: Windows has block rules for "
+                    print("[Dashboard] Votre téléphone NE PEUT PAS joindre le tableau de "
+                          "bord tant que ce n'est pas fait : Windows a des règles de blocage pour "
                           + ", ".join(sorted({n for n, _ in blocked}))
-                          + " which override every allow rule.")
-                    print("[Dashboard] Either restart JARVIS and accept the "
-                          "prompt, or delete those rules in Windows Defender "
-                          "Firewall > Inbound Rules.")
+                          + " qui priment sur toutes les règles d'autorisation.")
+                    print("[Dashboard] Redémarrez JARVIS et acceptez l'invite, ou supprimez "
+                          "ces règles dans Pare-feu Windows Defender > Règles de trafic entrant.")
                 else:
-                    print("[Dashboard] Phone connections may fail until JARVIS "
-                          "is run as Administrator.")
+                    print("[Dashboard] Les connexions du téléphone peuvent échouer tant que "
+                          "JARVIS n'est pas lancé en tant qu'administrateur.")
         except Exception as e:
-            print(f"[Dashboard] Firewall setup error: {e}")
+            print(f"[Dashboard] Erreur de configuration du pare-feu : {e}")
         finally:
             # Cleanup after the bat has had time to run
             def _cleanup(path: str) -> None:
@@ -478,7 +479,7 @@ def _ensure_network_access(*ports: int) -> None:
             if py in listed.stdout:
                 return  # already allowed
 
-            print("[Dashboard] One-time network setup — enter your password in the macOS dialog.")
+            print("[Dashboard] Configuration réseau unique — saisissez votre mot de passe dans la boîte de dialogue macOS.")
             subprocess.run(
                 ["osascript", "-e",
                  f'do shell script "{fw_ctl} --add {py} && {fw_ctl} --unblockapp {py}"'
@@ -504,9 +505,9 @@ def _ensure_network_access(*ports: int) -> None:
         r = subprocess.run(["ufw", "status"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=5)
         if "active" in r.stdout.lower():
             if _privileged(["ufw", "allow", f"{port}/tcp"]):
-                print(f"[Dashboard] ufw: port {port} allowed.")
+                print(f"[Dashboard] ufw : port {port} autorisé.")
             else:
-                print(f"[Dashboard] Run manually:  sudo ufw allow {port}/tcp")
+                print(f"[Dashboard] À lancer manuellement :  sudo ufw allow {port}/tcp")
             return
     except FileNotFoundError:
         pass
@@ -519,9 +520,9 @@ def _ensure_network_access(*ports: int) -> None:
             ok = (_privileged(["firewall-cmd", "--add-port", f"{port}/tcp", "--permanent"])
                   and _privileged(["firewall-cmd", "--reload"]))
             if ok:
-                print(f"[Dashboard] firewalld: port {port} allowed.")
+                print(f"[Dashboard] firewalld : port {port} autorisé.")
             else:
-                print(f"[Dashboard] Run manually:  sudo firewall-cmd --add-port={port}/tcp --permanent && sudo firewall-cmd --reload")
+                print(f"[Dashboard] À lancer manuellement :  sudo firewall-cmd --add-port={port}/tcp --permanent && sudo firewall-cmd --reload")
             return
     except FileNotFoundError:
         pass
@@ -530,9 +531,9 @@ def _ensure_network_access(*ports: int) -> None:
         r = subprocess.run(["iptables", "-L", "INPUT", "-n"], capture_output=True, timeout=5)
         if r.returncode == 0:
             if _privileged(["iptables", "-A", "INPUT", "-p", "tcp", "--dport", str(port), "-j", "ACCEPT"]):
-                print(f"[Dashboard] iptables: port {port} opened.")
+                print(f"[Dashboard] iptables : port {port} ouvert.")
             else:
-                print(f"[Dashboard] Run manually:  sudo iptables -A INPUT -p tcp --dport {port} -j ACCEPT")
+                print(f"[Dashboard] À lancer manuellement :  sudo iptables -A INPUT -p tcp --dport {port} -j ACCEPT")
     except FileNotFoundError:
         pass  # no iptables means firewall is probably off — nothing to do
 
@@ -603,8 +604,8 @@ def _ensure_certs() -> bool:
         from cryptography.hazmat.primitives.asymmetric import rsa
         from cryptography.x509.oid import NameOID
     except ImportError:
-        print("[Dashboard] cryptography not installed — serving over plain HTTP.")
-        print("[Dashboard] For HTTPS run:  pip install cryptography")
+        print("[Dashboard] cryptography non installé — diffusion en HTTP simple.")
+        print("[Dashboard] Pour HTTPS, lancez :  pip install cryptography")
         return False
 
     try:
@@ -656,10 +657,10 @@ def _ensure_certs() -> bool:
         except Exception:
             pass
 
-        print(f"[Dashboard] Generated a self-signed certificate for this machine: {certs}")
+        print(f"[Dashboard] Certificat auto-signé généré pour cette machine : {certs}")
         return True
     except Exception as e:
-        print(f"[Dashboard] Certificate generation failed ({e}) — serving over plain HTTP.")
+        print(f"[Dashboard] Échec de génération du certificat ({e}) — diffusion en HTTP simple.")
         return False
 
 
@@ -893,8 +894,8 @@ class DashboardServer:
                 # guessing is not working.
                 return JSONResponse(
                     {"ok": False,
-                     "error": f"Too many attempts. Try again in "
-                              f"{int(wait) + 1} seconds."},
+                     "error": f"Trop de tentatives. Réessayez dans "
+                              f"{int(wait) + 1} secondes."},
                     status_code=429,
                 )
             body    = await req.json()
@@ -910,12 +911,12 @@ class DashboardServer:
                 if self._connect_callback:
                     self._connect_callback()
                 asyncio.create_task(self.broadcast(
-                    {"type": "sys", "text": "Remote connection established."}
+                    {"type": "sys", "text": "Connexion à distance établie."}
                 ))
                 # Bearer token in response body — no cookies needed (works on any browser/HTTP)
                 return JSONResponse({"ok": True, "token": tok})
             self._throttle.record_failure(who)
-            return JSONResponse({"ok": False, "error": "Invalid or expired key"},
+            return JSONResponse({"ok": False, "error": "Clé invalide ou expirée"},
                                 status_code=401)
 
         @app.get("/auto-login")
@@ -924,14 +925,14 @@ class DashboardServer:
             now = time.time()
             if not key or key not in self._pending_keys or self._pending_keys[key] <= now:
                 return HTMLResponse("""<!DOCTYPE html>
-<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width">
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width">
 <style>
   body{background:#07090f;color:#dde3ed;font-family:sans-serif;
        display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}
   h2{color:#f87171;margin-bottom:12px}p{color:#5e6a7e;font-size:14px}
 </style></head>
-<body><div><h2>Link Expired</h2>
-<p>Press <strong style="color:#dde3ed">Remote Control</strong> in JARVIS to get a new QR code.</p>
+<body><div><h2>Lien expiré</h2>
+<p>Appuyez sur <strong style="color:#dde3ed">Remote Control</strong> dans JARVIS pour obtenir un nouveau code QR.</p>
 </div></body></html>""")
 
             del self._pending_keys[key]
@@ -945,11 +946,11 @@ class DashboardServer:
             if self._connect_callback:
                 self._connect_callback()
             asyncio.create_task(self.broadcast(
-                {"type": "sys", "text": "Remote connection established via QR code."}
+                {"type": "sys", "text": "Connexion à distance établie via le code QR."}
             ))
 
             return HTMLResponse(f"""<!DOCTYPE html>
-<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width">
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width">
 <style>
   body{{background:#07090f;color:#dde3ed;font-family:sans-serif;
        display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}}
@@ -962,7 +963,7 @@ class DashboardServer:
   localStorage.setItem('jarvis_device_token','{dev_tok}');
   setTimeout(function(){{location.replace('/')}},400);
 </script>
-<p>Connecting to JARVIS…</p>
+<p>Connexion à JARVIS…</p>
 </body></html>""")
 
         @app.post("/api/device-login")
@@ -983,7 +984,7 @@ class DashboardServer:
             if self._connect_callback:
                 self._connect_callback()
             asyncio.create_task(self.broadcast(
-                {"type": "sys", "text": "Known device reconnected automatically."}
+                {"type": "sys", "text": "Appareil connu reconnecté automatiquement."}
             ))
             return JSONResponse({"ok": True, "token": tok, "key": session_key})
 
@@ -991,7 +992,7 @@ class DashboardServer:
         async def revoke_devices(req: Request):
             """Invalidate all persistent device tokens (admin action)."""
             if not _auth(req):
-                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+                return JSONResponse({"error": "Non autorisé"}, status_code=401)
             # ALSO drop the live tokens, which this did not do.
             #
             # It cleared the remembered devices and left every session those
@@ -1015,14 +1016,14 @@ class DashboardServer:
         @app.post("/api/command")
         async def command(req: Request):
             if not _auth(req):
-                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+                return JSONResponse({"error": "Non autorisé"}, status_code=401)
             body  = await req.json()
             token = req.headers.get("authorization", "").removeprefix("Bearer ").strip()
             enc   = body.get("enc", "")
             if enc:
                 text = self._decrypt(token, enc)
                 if text is None:
-                    return JSONResponse({"error": "Decryption failed"}, status_code=400)
+                    return JSONResponse({"error": "Échec du déchiffrement"}, status_code=400)
             else:
                 text = (body.get("text") or "").strip()
             if text:
@@ -1034,7 +1035,7 @@ class DashboardServer:
         @app.post("/api/wake")
         async def wake_ep(req: Request):
             if not _auth(req):
-                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+                return JSONResponse({"error": "Non autorisé"}, status_code=401)
             if self._wake_callback:
                 self._wake_callback()
             return JSONResponse({"ok": True})
@@ -1049,7 +1050,7 @@ class DashboardServer:
                 return
             await websocket.accept()
             asyncio.create_task(self.broadcast(
-                {"type": "sys", "text": "Phone microphone live."}
+                {"type": "sys", "text": "Micro du téléphone en direct."}
             ))
             try:
                 while True:
@@ -1064,7 +1065,7 @@ class DashboardServer:
                 pass
             finally:
                 asyncio.create_task(self.broadcast(
-                    {"type": "sys", "text": "Phone microphone stopped."}
+                    {"type": "sys", "text": "Micro du téléphone arrêté."}
                 ))
 
         # ── File sharing ──────────────────────────────────────────────────────
@@ -1078,7 +1079,7 @@ class DashboardServer:
             @app.post("/api/upload")
             async def upload_file(req: Request, file: UploadFile = FastAPIFile(...)):
                 if not _auth(req):
-                    return JSONResponse({"error": "Unauthorized"}, status_code=401)
+                    return JSONResponse({"error": "Non autorisé"}, status_code=401)
 
                 safe = _safe_filename(file.filename or "upload")
                 dest = self._uploads_dir / safe
@@ -1101,7 +1102,7 @@ class DashboardServer:
                                 fout.close()
                                 dest.unlink(missing_ok=True)
                                 return JSONResponse(
-                                    {"error": f"File too large (max {MAX_UPLOAD_MB} MB)"},
+                                    {"error": f"Fichier trop volumineux (max. {MAX_UPLOAD_MB} Mo)"},
                                     status_code=413,
                                 )
                             fout.write(chunk)
@@ -1123,14 +1124,14 @@ class DashboardServer:
             @app.post("/api/upload")
             async def upload_unavailable(req: Request):
                 return JSONResponse(
-                    {"error": "File uploads require: pip install python-multipart"},
+                    {"error": "L'envoi de fichiers nécessite : pip install python-multipart"},
                     status_code=503,
                 )
 
         @app.get("/api/files")
         async def list_files(req: Request):
             if not _auth(req):
-                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+                return JSONResponse({"error": "Non autorisé"}, status_code=401)
             files = []
             try:
                 for f in sorted(
@@ -1148,11 +1149,11 @@ class DashboardServer:
             # Auth via query param — browser <a download> can't send custom headers
             tok = token.strip()
             if not _valid(tok):
-                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+                return JSONResponse({"error": "Non autorisé"}, status_code=401)
             safe = re.sub(r'[/\\]', '', filename)
             path = self._uploads_dir / safe
             if not path.exists() or not path.is_file():
-                return JSONResponse({"error": "Not found"}, status_code=404)
+                return JSONResponse({"error": "Introuvable"}, status_code=404)
             return FileResponse(str(path), filename=safe)
 
         @app.websocket("/ws")
@@ -1219,14 +1220,14 @@ class DashboardServer:
 
         cfg = uvicorn.Config(bounce, host="0.0.0.0", port=PORT,
                              log_level="warning")
-        print(f"[Dashboard] Type by hand:  {self._ip}:{PORT}  "
-              f"(sends you to the secure page)")
+        print(f"[Dashboard] À saisir à la main :  {self._ip}:{PORT}  "
+              f"(vous redirige vers la page sécurisée)")
         await uvicorn.Server(cfg).serve()
 
     async def serve(self) -> None:
         if not _DEPS_OK:
-            print("[Dashboard] fastapi/uvicorn not installed — dashboard disabled.")
-            print("[Dashboard] Run:  pip install fastapi 'uvicorn[standard]' cryptography")
+            print("[Dashboard] fastapi/uvicorn non installé — tableau de bord désactivé.")
+            print("[Dashboard] Lancez :  pip install fastapi 'uvicorn[standard]' cryptography")
             return
 
         # Startup only CHECKS — see report_network_access for why it never
@@ -1266,11 +1267,11 @@ class DashboardServer:
         if use_ssl:
             asyncio.create_task(self._serve_redirector())
         else:
-            print("[Dashboard] Plain HTTP on your local network. Commands are "
-                  "not encrypted; the pairing key still gates access.")
-            print('[Dashboard] For HTTPS set "dashboard_https": true in '
-                  'config/api_keys.json (your phone will ask you to trust the '
-                  'certificate once).')
+            print("[Dashboard] HTTP simple sur votre réseau local. Les commandes ne "
+                  "sont pas chiffrées ; la clé d'appairage contrôle toujours l'accès.")
+            print('[Dashboard] Pour HTTPS, réglez "dashboard_https": true dans '
+                  'config/api_keys.json (votre téléphone vous demandera une '
+                  'fois de faire confiance au certificat).')
 
         cfg = uvicorn.Config(
             self.app, host="0.0.0.0",
@@ -1299,14 +1300,14 @@ class DashboardServer:
         except OSError as exc:
             _probe.close()
             self._bind_error = (
-                f"port {SECURE_PORT if use_ssl else PORT} is already in use — "
-                f"another copy of JARVIS is probably running. Close it and "
-                f"restart, or the phone dashboard will stay unreachable "
+                f"le port {SECURE_PORT if use_ssl else PORT} est déjà utilisé — "
+                f"une autre copie de JARVIS tourne probablement. Fermez-la et "
+                f"redémarrez, sinon le tableau de bord du téléphone restera injoignable "
                 f"({exc.__class__.__name__})")
             print(f"[Dashboard] {self._bind_error}")
             return
         _probe.close()
 
         print(f"[Dashboard] {self.get_url()}")
-        print("[Dashboard] Press 'Remote Control' in JARVIS UI to get the QR code.")
+        print("[Dashboard] Appuyez sur « Remote Control » dans l'interface de JARVIS pour obtenir le code QR.")
         await uvicorn.Server(cfg).serve()

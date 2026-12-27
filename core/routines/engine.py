@@ -191,9 +191,9 @@ class RoutineEngine:
         """`next_ts` keeps a moment already worked out elsewhere — a routine carried
         over from an older store — instead of computing it from now."""
         if kind not in KINDS:
-            raise ValueError(f"kind must be one of {', '.join(KINDS)}")
+            raise ValueError(f"kind doit être l’un de {', '.join(KINDS)}")
         if kind != "builtin" and not str(text or "").strip():
-            raise ValueError("a routine needs the text it says or the instruction it carries out")
+            raise ValueError("une routine a besoin du texte qu’elle dit ou de l’instruction qu’elle exécute")
         trigger = self._check_trigger(trigger or {})
         r = {"id": _new_id(), "name": " ".join(str(name or text or builtin).split())[:80],
              "kind": kind, "builtin": builtin, "text": str(text or "").strip(),
@@ -208,7 +208,7 @@ class RoutineEngine:
         elif trigger["type"] == "time":
             nxt = R.next_fire(trigger["rule"], self.local_dt(self._clock()))
             if nxt is None:
-                raise ValueError("that time has already passed")
+                raise ValueError("cette heure est déjà passée")
             r["next_ts"] = nxt.timestamp()
         with self._lock:
             self._doc["routines"].append(r)
@@ -220,7 +220,7 @@ class RoutineEngine:
         with self._lock:
             r = self._find(rid)
             if r is None:
-                raise ValueError("no routine with that id")
+                raise ValueError("aucune routine avec cet id")
             if "trigger" in fields and fields["trigger"]:
                 r["trigger"] = self._check_trigger(fields.pop("trigger"))
                 r["next_ts"] = 0.0
@@ -233,7 +233,7 @@ class RoutineEngine:
             if r["trigger"]["type"] == "time" and (not r["next_ts"] or fields.get("enabled")):
                 nxt = R.next_fire(r["trigger"]["rule"], self.local_dt(self._clock()))
                 if nxt is None:
-                    raise ValueError("that time has already passed")
+                    raise ValueError("cette heure est déjà passée")
                 r["next_ts"] = nxt.timestamp()
             self._save()
             out = dict(r)
@@ -246,7 +246,7 @@ class RoutineEngine:
             if r is None:
                 return False
             if r.get("system"):
-                raise ValueError("a built-in routine can be turned off, not deleted")
+                raise ValueError("une routine intégrée peut être désactivée, pas supprimée")
             self._doc["routines"].remove(r)
             self._save()
             return True
@@ -254,7 +254,7 @@ class RoutineEngine:
     def run_now(self, rid: str) -> str:
         r = self.get(rid)
         if r is None:
-            raise ValueError("no routine with that id")
+            raise ValueError("aucune routine avec cet id")
         return self._fire(r, manual=True)
 
     def quiet_hours(self) -> str:
@@ -265,7 +265,7 @@ class RoutineEngine:
         if text:
             first, sep, last = text.partition("-")
             if not sep:
-                raise ValueError("quiet hours are 'HH:MM-HH:MM'")
+                raise ValueError("les heures calmes sont au format 'HH:MM-HH:MM'")
             text = f"{R.hhmm(first)}-{R.hhmm(last)}"
         with self._lock:
             self._doc["quiet_hours"] = text
@@ -284,9 +284,9 @@ class RoutineEngine:
     def describe(self, r: dict) -> str:
         t = r["trigger"]
         if t["type"] == "startup":
-            return "when the assistant starts"
+            return "au démarrage de l’assistant"
         if t["type"] == "idle":
-            return f"after {t['minutes']} min of quiet, at most every {t['cooldown']} min"
+            return f"après {t['minutes']} min de calme, au plus toutes les {t['cooldown']} min"
         return R.describe_rule(t["rule"], self.tz())
 
     # ── the scheduler ────────────────────────────────────────────────────────
@@ -302,7 +302,7 @@ class RoutineEngine:
             rule = dict(trigger["rule"])
             R.next_fire(rule, local_dt(time.time()))      # raises on a malformed rule
             return {"type": "time", "rule": rule}
-        raise ValueError("trigger must be time (with a rule), startup or idle")
+        raise ValueError("trigger doit être time (avec une règle), startup ou idle")
 
     def _host(self, method: str, *args, default=None):
         fn = getattr(self.host, method, None)
@@ -333,7 +333,7 @@ class RoutineEngine:
                     self._fire(r)
                 elif self._mono() - self._session_at > STARTUP_WINDOW:
                     self._startup_done.add(r["id"])
-                    self._log(f"[Routines] '{r['name']}' skipped: the assistant was not ready after start")
+                    self._log(f"[Routines] « {r['name']} » ignorée : l’assistant n’était pas prêt après le démarrage")
             elif t == "idle":
                 if not ready or (r["quiet"] and self.in_quiet(dt)):
                     continue
@@ -357,10 +357,10 @@ class RoutineEngine:
             return
         late = now - nxt
         if r["quiet"] and self.in_quiet(dt):
-            self._advance(r["id"], dt, note="held back by quiet hours")
+            self._advance(r["id"], dt, note="retenue par les heures calmes")
             return
         if late > self.grace(r):
-            self._advance(r["id"], dt, note=f"missed by {late / 60:.0f} min")
+            self._advance(r["id"], dt, note=f"manquée de {late / 60:.0f} min")
             return
         if r["kind"] != "task" and not ready:
             return                                   # wait for the assistant, within grace
@@ -374,7 +374,7 @@ class RoutineEngine:
                 return
             if note:
                 self._log(f"[Routines] '{r['name']}' skipped — {note}")
-                r["last_result"] = f"skipped: {note}"
+                r["last_result"] = f"ignorée : {note}"
             nxt = R.next_fire(r["trigger"]["rule"], dt)
             if nxt is None:
                 if r.get("system"):
@@ -400,9 +400,9 @@ class RoutineEngine:
                                      int(r.get("minutes") or 10), r.get("deliver") or "voice")
             else:
                 self.host.builtin(r["builtin"], dict(r.get("options") or {}))
-            result = "ran"
+            result = "exécutée"
         except Exception as e:
-            result = f"failed: {type(e).__name__}: {e}"
+            result = f"échouée : {type(e).__name__}: {e}"
             self._log(f"[Routines] '{r['name']}' {result}")
         finally:
             self._firing.routine = None
@@ -417,8 +417,8 @@ class RoutineEngine:
 
     def prompt_text(self, r: dict) -> str:
         dt = self.local_dt(self._clock())
-        return (f"[ROUTINE '{r['name']}' — set up by the user earlier; nobody asked just now]\n"
-                f"It is {dt.strftime('%A %d %B %Y, %H:%M')} for the user.\n"
+        return (f"[ROUTINE « {r['name']} » — mise en place par l’utilisateur plus tôt ; personne ne vient de la demander]\n"
+                f"Il est {dt.strftime('%A %d %B %Y, %H:%M')} pour l’utilisateur.\n"
                 f"{r['text']}\n"
-                "Do it now. Speak to the user in their own language, and use your tools if the "
-                "instruction needs them. Keep it brief unless it asks for detail.")
+                "Fais-le maintenant. Parle à l’utilisateur dans sa propre langue, et utilise tes outils si l’"
+                "instruction en a besoin. Reste bref sauf si elle demande du détail.")

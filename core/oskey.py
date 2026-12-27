@@ -157,7 +157,7 @@ def _from_service() -> bytes | None:
         import secretstorage
         from jeepney.wrappers import DBusErrorResponse
     except Exception as exc:
-        raise _NoService(f"secretstorage missing: {exc}") from exc
+        raise _NoService(f"secretstorage manquant : {exc}") from exc
     try:
         conn = secretstorage.dbus_init()
     except Exception as exc:                  # no session bus
@@ -165,7 +165,7 @@ def _from_service() -> bytes | None:
     try:
         try:
             if not secretstorage.check_service_availability(conn):
-                raise _NoService("no Secret Service on the session bus")
+                raise _NoService("aucun Secret Service sur le bus de session")
         except DBusErrorResponse as exc:
             raise _NoService(str(exc)) from exc
 
@@ -187,7 +187,7 @@ def _from_service() -> bytes | None:
         if collection.collection_path.rstrip("/").endswith("/session"):
             # Only the in-memory collection (gone at logout): a key kept there
             # would lose every value with it. Not a store to keep a key in.
-            raise _NoService("the Secret Service has no lasting collection")
+            raise _NoService("le Secret Service n’a aucune collection durable")
         if collection.is_locked():
             done, _ = _bounded(collection.unlock, _UNLOCK_WAIT)
             if not done or collection.is_locked():

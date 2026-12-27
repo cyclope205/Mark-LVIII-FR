@@ -376,13 +376,13 @@ def find_by_meaning(query: str) -> Optional[App]:
     if not apps or not (query or "").strip():
         return None
     names = list(dict.fromkeys(a.name for a in apps))[:NAMES_SHOWN]
-    prompt = ("A user asked to open a program on their computer. Which program on this "
-              "computer's list do they mean? The name may be in any language, a "
-              "translation, a nickname or a description.\n\n"
-              f"ASKED FOR: {query.strip()[:120]}\n\nINSTALLED PROGRAMS:\n" + "\n".join(names)
-              + '\n\nReply with JSON only: {"name": "<exactly one name from the list>"} - '
-                'or {"name": ""} when none of them is that program. Never a similar '
-                'but different program.')
+    prompt = ("Un utilisateur a demandé d’ouvrir un programme sur son ordinateur. Quel programme de la "
+              "liste de cet ordinateur veut-il dire ? Le nom peut être dans n’importe quelle langue, une "
+              "traduction, un surnom ou une description.\n\n"
+              f"DEMANDÉ : {query.strip()[:120]}\n\nPROGRAMMES INSTALLÉS :\n" + "\n".join(names)
+              + '\n\nRéponds uniquement en JSON : {"name": "<exactement un nom de la liste>"} - '
+                'ou {"name": ""} quand aucun d’eux n’est ce programme. Jamais un programme semblable '
+                'mais différent.')
     answer = _ask_model(prompt)
     picked = str((answer or {}).get("name") or "").strip() if isinstance(answer, dict) else ""
     if not picked:

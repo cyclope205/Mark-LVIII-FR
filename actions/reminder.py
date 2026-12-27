@@ -54,7 +54,7 @@ notified = False
 
 try:
     from plyer import notification
-    notification.notify(title="J.A.R.V.I.S Reminder", message=message, timeout=15)
+    notification.notify(title="Rappel J.A.R.V.I.S", message=message, timeout=15)
     notified = True
 except Exception:
     pass
@@ -62,7 +62,7 @@ except Exception:
 if not notified:
     try:
         from win10toast import ToastNotifier
-        ToastNotifier().show_toast("J.A.R.V.I.S Reminder", message, duration=15, threaded=False)
+        ToastNotifier().show_toast("Rappel J.A.R.V.I.S", message, duration=15, threaded=False)
         notified = True
     except Exception:
         pass
@@ -90,7 +90,7 @@ notified = False
 
 try:
     from plyer import notification
-    notification.notify(title="J.A.R.V.I.S Reminder", message=message, timeout=15)
+    notification.notify(title="Rappel J.A.R.V.I.S", message=message, timeout=15)
     notified = True
 except Exception:
     pass
@@ -98,7 +98,7 @@ except Exception:
 if not notified:
     try:
         import subprocess
-        script = 'display notification "{{}}" with title "J.A.R.V.I.S Reminder"'.format(
+        script = 'display notification "{{}}" with title "Rappel J.A.R.V.I.S"'.format(
             message.replace('"', '')
         )
         subprocess.run(["osascript", "-e", script], check=False)
@@ -113,7 +113,7 @@ notified = False
 
 try:
     from plyer import notification
-    notification.notify(title="J.A.R.V.I.S Reminder", message=message, timeout=15)
+    notification.notify(title="Rappel J.A.R.V.I.S", message=message, timeout=15)
     notified = True
 except Exception:
     pass
@@ -123,7 +123,7 @@ if not notified:
         import subprocess
         subprocess.run(
             ["notify-send", "--urgency=normal", "--expire-time=15000",
-             "J.A.R.V.I.S Reminder", message],
+             "Rappel J.A.R.V.I.S", message],
             check=False
         )
     except Exception:
@@ -154,7 +154,7 @@ def _schedule_windows(target_dt: datetime, task_name: str,
     xml_content = (
         '<?xml version="1.0" encoding="UTF-16"?>\n'
         '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">\n'
-        '  <RegistrationInfo><Description>J.A.R.V.I.S Reminder</Description></RegistrationInfo>\n'
+        '  <RegistrationInfo><Description>Rappel J.A.R.V.I.S</Description></RegistrationInfo>\n'
         '  <Triggers><TimeTrigger>\n'
         f'    <StartBoundary>{target_dt.strftime("%Y-%m-%dT%H:%M:%S")}</StartBoundary>\n'
         '    <Enabled>true</Enabled>\n'
@@ -293,18 +293,18 @@ def reminder(
 
     date_str = parameters.get("date", "").strip()
     time_str = parameters.get("time", "").strip()
-    message  = parameters.get("message", "Reminder").strip()
+    message  = parameters.get("message", "Rappel").strip()
 
     if not date_str or not time_str:
-        return "I need both a date and a time to set a reminder."
+        return "Il me faut une date et une heure pour programmer un rappel."
 
     try:
         target_dt = datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M")
     except ValueError:
-        return "I couldn't parse that date or time. Please use YYYY-MM-DD and HH:MM."
+        return "Je n'ai pas pu comprendre cette date ou cette heure. Utilise AAAA-MM-JJ et HH:MM."
 
     if target_dt <= datetime.now():
-        return "That time has already passed — I can't set a reminder in the past."
+        return "Cette heure est déjà passée — je ne peux pas programmer un rappel dans le passé."
 
     os_name    = _get_os()
     safe_msg   = _sanitise(message)
@@ -321,7 +321,7 @@ def reminder(
     try:
         script_path = _write_notify_script(task_name, safe_msg, os_name)
     except Exception as e:
-        return f"Could not prepare the reminder script: {e}{phone}"
+        return f"Impossible de préparer le script du rappel : {e}{phone}"
 
     try:
         if os_name == "windows":
@@ -333,16 +333,16 @@ def reminder(
     except Exception as e:
         script_path.unlink(missing_ok=True)
         print(f"[Reminder] ❌ Scheduling exception: {e}")
-        return f"Something went wrong while scheduling the reminder.{phone}"
+        return f"Quelque chose s'est mal passé pendant la programmation du rappel.{phone}"
 
     if not job_id:
-        return f"I couldn't register the reminder with the system scheduler.{phone}"
+        return f"Je n'ai pas pu enregistrer le rappel auprès du planificateur du système.{phone}"
 
     if player:
         player.write_log(f"[Reminder] ✅ {date_str} {time_str} — {safe_msg[:40]}")
 
     friendly_time = target_dt.strftime("%B %d at %I:%M %p")
-    return f"Reminder set for {friendly_time}.{phone}"
+    return f"Rappel programmé pour le {friendly_time}.{phone}"
 
 
 def _add_spoken_routine(message: str, target_dt: datetime) -> str:
@@ -351,10 +351,10 @@ def _add_spoken_routine(message: str, target_dt: datetime) -> str:
         eng = desktop.engine()
         if eng is None:
             return ""
-        eng.add(name=message[:60] or "Reminder", kind="say", text=message,
+        eng.add(name=message[:60] or "Rappel", kind="say", text=message,
                 trigger={"type": "time", "rule": {"type": "once", "at_ts": target_dt.timestamp()}},
                 source="reminder")
-        return " It will also be said aloud at that time while the assistant is running."
+        return " Il sera aussi dit à voix haute à ce moment-là si l'assistant est en marche."
     except Exception as e:
         print(f"[Reminder] spoken copy not set: {e}")
         return ""
@@ -380,28 +380,28 @@ def _mirror_to_cloud(message: str, target_dt: datetime) -> str:
     except Exception as e:
         ok, detail = False, str(e)
     if ok:
-        return " It will also be sent to the user's phone over Telegram at that time."
-    return f" The phone copy could not be set ({detail}) — only this computer will remind them."
+        return " Il sera aussi envoyé sur le téléphone de l'utilisateur via Telegram à ce moment-là."
+    return f" La copie téléphone n'a pas pu être programmée ({detail}) — seul cet ordinateur le lui rappellera."
 
 
 # ── Tool declaration (auto-discovered by core/action_loader.py) ──────────────
 TOOL = {
     "name": "reminder",
-    "description": "Sets a timed reminder using Task Scheduler.",
+    "description": "Programme un rappel à heure fixe via le Planificateur de tâches.",
     "parameters": {
         "type": "OBJECT",
         "properties": {
             "date": {
                 "type": "STRING",
-                "description": "Date in YYYY-MM-DD format"
+                "description": "Date au format AAAA-MM-JJ"
             },
             "time": {
                 "type": "STRING",
-                "description": "Time in HH:MM format (24h)"
+                "description": "Heure au format HH:MM (24 h)"
             },
             "message": {
                 "type": "STRING",
-                "description": "Reminder message text"
+                "description": "Texte du message de rappel"
             }
         },
         "required": [

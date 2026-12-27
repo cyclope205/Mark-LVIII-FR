@@ -222,7 +222,7 @@ def download(voice: str, log=None) -> Path:
     if target.exists():
         return target
     if log:
-        log(f"SYS: downloading the {voice} voice (about 60 MB, once)")
+        log(f"SYS: téléchargement de la voix {voice} (environ 60 Mo, une fois)")
     t0 = time.monotonic()
     partial = _VOICE_DIR / ".partial"
     shutil.rmtree(partial, ignore_errors=True)
@@ -235,18 +235,18 @@ def download(voice: str, log=None) -> Path:
                 raise
             if not _use_certifi():
                 raise RuntimeError(
-                    "this Python cannot check HTTPS certificates. On macOS run "
-                    "'Install Certificates.command' from the Python folder in "
-                    "Applications, or: pip install certifi") from e
+                    "ce Python ne peut pas vérifier les certificats HTTPS. Sur macOS, lance "
+                    "'Install Certificates.command' depuis le dossier Python dans "
+                    "Applications, ou : pip install certifi") from e
             if log:
-                log("SYS: this Python has no certificate store — using certifi's and retrying")
+                log("SYS: ce Python n'a pas de magasin de certificats — utilisation de celui de certifi et nouvel essai")
             download_voice(voice, partial)
         for part in partial.iterdir():
             os.replace(part, _VOICE_DIR / part.name)
     finally:
         shutil.rmtree(partial, ignore_errors=True)
     if log:
-        log(f"SYS: {voice} downloaded in {time.monotonic() - t0:.1f}s")
+        log(f"SYS: {voice} téléchargée en {time.monotonic() - t0:.1f}s")
     return target
 
 
@@ -293,7 +293,7 @@ class PiperTTS:
             # happen — a voice changed mid-session, or the language followed to
             # one that is not here yet — and a five-second wait is a better
             # answer than silence.
-            self._log(f"SYS: fetching the {voice} voice (about 60 MB, once)")
+            self._log(f"SYS: récupération de la voix {voice} (environ 60 Mo, une fois)")
             download(voice, self._log)
         loaded = PiperVoice.load(path)
         with _voice_lock:
@@ -355,10 +355,10 @@ class PiperTTS:
             # One tiny synthesis: the first call also builds ONNX's internal
             # buffers, and paying that here is the whole point of a warm-up.
             await asyncio.to_thread(self._synth, model, "ok")
-            self._log(f"SYS: voice ready in {time.monotonic() - t0:.1f}s "
+            self._log(f"SYS: voix prête en {time.monotonic() - t0:.1f}s "
                       f"({self.voice}, {rate} Hz)")
         except Exception as e:
-            self._log(f"SYS: voice not ready - {type(e).__name__}: {str(e)[:100]}")
+            self._log(f"SYS: voix pas prête - {type(e).__name__} : {str(e)[:100]}")
 
     # -- the contract -------------------------------------------------------
     async def speak(self, text: str, voice: str = "",
@@ -370,7 +370,7 @@ class PiperTTS:
         is free, and it is what makes an interrupt land quickly."""
         chosen = voice or self._pick(language)
         if not chosen:
-            raise RuntimeError("no Piper voice is chosen")
+            raise RuntimeError("aucune voix Piper n'est choisie")
         model = await asyncio.to_thread(self._load, chosen)
         self.last_voice = chosen
         rate = int(getattr(model.config, "sample_rate", 22050))
@@ -419,16 +419,16 @@ class PiperTTS:
 
     def probe(self) -> tuple[bool, str]:
         if find_spec("piper") is None:
-            return False, "Piper is not installed."
+            return False, "Piper n'est pas installé."
         if not self.voice:
             n = len(catalog())
-            return False, (f"Choose a voice - {n} available in about "
-                           f"{len({language_of(v) for v in catalog()})} languages."
-                           if n else "Choose a voice.")
+            return False, (f"Choisis une voix - {n} disponibles dans environ "
+                           f"{len({language_of(v) for v in catalog()})} langues."
+                           if n else "Choisis une voix.")
         try:
             path = download(self.voice)
             if not path.exists():
-                return False, f"Could not download {self.voice}."
+                return False, f"Impossible de télécharger {self.voice}."
             t0 = time.monotonic()
             model = self._load(self.voice)
             pcm = self._synth(model, "Test.")
@@ -440,9 +440,9 @@ class PiperTTS:
         extra = ""
         if self.follow:
             others = [v for v in installed() if v != self.voice]
-            extra = (f"  |  also here: {', '.join(sorted(language_of(v) for v in others))}"
-                     if others else "  |  download more voices to follow other languages")
-        return True, (f"Ready in {took:.1f}s, {secs:.1f}s of test audio, "
+            extra = (f"  |  aussi ici : {', '.join(sorted(language_of(v) for v in others))}"
+                     if others else "  |  télécharge d'autres voix pour suivre d'autres langues")
+        return True, (f"Prêt en {took:.1f}s, {secs:.1f}s d'audio de test, "
                       f"{rate} Hz{extra}")
 
 
@@ -478,15 +478,15 @@ def prepare(values: dict, report=None) -> None:
         return
     if (_VOICE_DIR / f"{voice}.onnx").exists():
         if report:
-            report(True, f"{voice} is ready.")
+            report(True, f"{voice} est prête.")
         return
     try:
         if report:
-            report(None, f"downloading {voice} (about 60 MB, once)...")
+            report(None, f"téléchargement de {voice} (environ 60 Mo, une fois)...")
         t0 = time.monotonic()
         download(voice)
         if report:
-            report(True, f"{voice} downloaded in {time.monotonic() - t0:.1f}s.")
+            report(True, f"{voice} téléchargée en {time.monotonic() - t0:.1f}s.")
     except Exception as e:
         if report:
             report(False, f"{type(e).__name__}: {str(e)[:120]}")
@@ -500,22 +500,22 @@ PROVIDER = {
     "id": "piper",
     "kind": "tts",
     "label": "Piper",
-    "hint": "A neural voice on this computer, in about 50 languages",
+    "hint": "Une voix neuronale sur cet ordinateur, dans environ 50 langues",
     "requires": ("piper",),
     "install": "piper-tts",
     "catalog": (
-        {"id": "piper", "label": "Piper (on this computer)",
-         "note": "free - private - ~50 languages - downloads once",
+        {"id": "piper", "label": "Piper (sur cet ordinateur)",
+         "note": "gratuit - privé - ~50 langues - téléchargé une fois",
          "local": True, "values": {}},
     ),
     "needs": (
-        Field("voice", "Voice", kind="choice", choices=(),
-              hint="A star means it is already downloaded; TEST fetches the rest"),
-        Field("follow_language", "Follow the language you speak", kind="bool",
+        Field("voice", "Voix", kind="choice", choices=(),
+              hint="Une étoile signifie déjà téléchargée ; TESTER récupère le reste"),
+        Field("follow_language", "Suivre la langue que tu parles", kind="bool",
               default="1", required=False,
-              hint="Uses a downloaded voice for whatever language Whisper heard"),
-        Field("speed", "Speed", kind="number", default=1.0, required=False,
-              advanced=True, hint="1.0 is normal"),
+              hint="Utilise une voix téléchargée pour la langue entendue par Whisper"),
+        Field("speed", "Vitesse", kind="number", default=1.0, required=False,
+              advanced=True, hint="1.0 est normal"),
     ),
     "caps": {"audio_out": True},
     "factory": _make,

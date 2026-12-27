@@ -353,7 +353,7 @@ def _brightness_step(delta: int) -> None:
     if _OS == "Linux" and shutil.which("xrandr"):
         _xrandr_brightness(delta=delta / 100)
     # Windows with no readable brightness is an external monitor, which WMI
-    # cannot drive; the caller reports that it could not be read back.
+    # cannot drive; the caller reports that it could pas pu être relu.
 
 
 def brightness_up(step: int = 10):
@@ -389,9 +389,9 @@ def close_app():
     """
     return outcome.failed(
         "close_app",
-        "this action needs to know WHICH application to close - use the "
-        "computer_control tool with action='close_app' and the application's "
-        "name in 'app_name'",
+        "cette action doit savoir QUELLE application fermer — utilise l'outil "
+        "computer_control avec action='close_app' et le nom de l'application "
+        "dans 'app_name'",
     )
 
 def close_window():
@@ -873,16 +873,16 @@ ACTION_MAP: dict[str, callable] = {
 # Asking before every action is what makes an assistant unusable, and every
 # question costs a round trip. Undo is both faster and safer than a prompt.
 _IRREVERSIBLE = {
-    "restart":     ("Restart this computer",
-                    "Anything unsaved will be lost. The computer restarts in 10 seconds."),
-    "shutdown":    ("Shut this computer down",
-                    "Anything unsaved will be lost. The computer powers off in 10 seconds."),
+    "restart":     ("Redémarrer cet ordinateur",
+                    "Tout ce qui n'est pas enregistré sera perdu. L'ordinateur redémarre dans 10 secondes."),
+    "shutdown":    ("Éteindre cet ordinateur",
+                    "Tout ce qui n'est pas enregistré sera perdu. L'ordinateur s'éteint dans 10 secondes."),
     # Not obviously destructive, and that is exactly why it was missed: turning
     # the WiFi off cuts the assistant's own connection to the Live API, so it
     # cannot be asked to turn it back on.
-    "toggle_wifi": ("Switch WiFi off or on",
-                    "If this switches WiFi off, JARVIS loses its connection and "
-                    "cannot switch it back on by voice."),
+    "toggle_wifi": ("Activer ou désactiver le WiFi",
+                    "Si cela désactive le WiFi, JARVIS perd sa connexion et "
+                    "ne peut pas le réactiver à la voix."),
 }
 
 # Kept so anything still importing the old name keeps working.
@@ -903,27 +903,27 @@ _DANGEROUS_ACTIONS = set(_IRREVERSIBLE)
 # out in full. What is left is spelling tolerance, and difflib does that in
 # microseconds instead of ~600 ms and a quota unit.
 _ALIASES = {
-    "volume_up":       ("louder", "raise volume", "turn it up", "increase volume"),
-    "volume_down":     ("quieter", "lower volume", "turn it down", "decrease volume"),
-    "mute":            ("silence", "sound off", "no sound"),
-    "brightness_up":   ("brighter", "raise brightness", "increase brightness"),
-    "brightness_down": ("dimmer", "dim", "lower brightness", "decrease brightness"),
-    "close_window":    ("close this", "close it"),
-    "full_screen":     ("fullscreen", "maximise screen"),
-    "show_desktop":    ("minimise everything", "go to desktop"),
-    "lock_screen":     ("lock", "lock the pc", "lock computer"),
-    "sleep_display":   ("screen off", "turn off the screen", "display off"),
-    "dark_mode":       ("night mode", "light mode", "toggle theme"),
-    "toggle_wifi":     ("wifi", "wi-fi", "internet off", "internet on"),
-    "task_manager":    ("processes", "task list"),
-    "screenshot":      ("capture screen", "take a screenshot", "snip"),
-    "refresh_page":    ("refresh", "reload page"),
-    "new_tab":         ("open a tab", "open new tab"),
-    "shutdown":        ("power off", "turn off the computer", "switch off the pc"),
-    "restart":         ("reboot", "restart the pc"),
-    "unmute":          ("sound on", "unmute"),
-    "media_next":      ("next song", "next track", "skip song"),
-    "media_previous":  ("previous song", "previous track"),
+    "volume_up":       ("louder", "raise volume", "turn it up", "increase volume", "plus fort", "monte le son", "augmente le volume", "monte le volume"),
+    "volume_down":     ("quieter", "lower volume", "turn it down", "decrease volume", "moins fort", "baisse le son", "baisse le volume", "diminue le volume"),
+    "mute":            ("silence", "sound off", "no sound", "coupe le son", "muet", "sans le son"),
+    "brightness_up":   ("brighter", "raise brightness", "increase brightness", "plus lumineux", "augmente la luminosité", "monte la luminosité"),
+    "brightness_down": ("dimmer", "dim", "lower brightness", "decrease brightness", "moins lumineux", "baisse la luminosité", "diminue la luminosité"),
+    "close_window":    ("close this", "close it", "ferme ça", "ferme cette fenêtre"),
+    "full_screen":     ("fullscreen", "maximise screen", "plein écran", "plein ecran"),
+    "show_desktop":    ("minimise everything", "go to desktop", "affiche le bureau", "montre le bureau"),
+    "lock_screen":     ("lock", "lock the pc", "lock computer", "verrouille", "verrouille le pc", "verrouille l'ordinateur"),
+    "sleep_display":   ("screen off", "turn off the screen", "display off", "éteins l'écran", "écran éteint"),
+    "dark_mode":       ("night mode", "light mode", "toggle theme", "mode sombre", "mode clair", "mode nuit"),
+    "toggle_wifi":     ("wifi", "wi-fi", "internet off", "internet on", "coupe le wifi", "active le wifi"),
+    "task_manager":    ("processes", "task list", "gestionnaire des tâches", "gestionnaire de tâches"),
+    "screenshot":      ("capture screen", "take a screenshot", "snip", "capture d'écran", "fais une capture"),
+    "refresh_page":    ("refresh", "reload page", "actualise", "recharge la page", "rafraîchis"),
+    "new_tab":         ("open a tab", "open new tab", "nouvel onglet", "ouvre un onglet"),
+    "shutdown":        ("power off", "turn off the computer", "switch off the pc", "éteins l'ordinateur", "éteins le pc", "arrête l'ordinateur"),
+    "restart":         ("reboot", "restart the pc", "redémarre", "redémarre le pc", "redémarre l'ordinateur"),
+    "unmute":          ("sound on", "unmute", "remets le son", "réactive le son"),
+    "media_next":      ("next song", "next track", "skip song", "chanson suivante", "piste suivante", "suivant"),
+    "media_previous":  ("previous song", "previous track", "chanson précédente", "piste précédente", "précédent"),
 }
 
 _VALUE_ACTIONS = {"volume_set", "type_text", "press_key", "reload_n",
@@ -964,7 +964,7 @@ def _detect_action(description: str) -> dict:
 
     # 2. "set volume to 30", "sesi 30 yap" — a number next to a volume word.
     num = re.search(r"(\d{1,3})\s*%?", low)
-    if num and any(w in low for w in ("volume", "ses", "sound", "lautstark", "громкость")):
+    if num and any(w in low for w in ("volume", "ses", "sound", "lautstark", "громкость", "le son", "du son")):
         return {"action": "volume_set", "value": max(0, min(100, int(num.group(1))))}
 
     # 3. Alias phrases.
@@ -995,8 +995,8 @@ def _suggest(description: str) -> str:
     hint = ", ".join(near) if near else ", ".join(sorted(ACTION_MAP)[:12])
     return outcome.ask(
         "computer_settings",
-        f"'{description}' does not match any computer action - the closest "
-        f"are: {hint}. Which was meant?",
+        f"'{description}' ne correspond à aucune action de l'ordinateur — les plus proches "
+        f"sont : {hint}. Laquelle était visée ?",
         said=description)
 
 def computer_settings(
@@ -1008,8 +1008,8 @@ def computer_settings(
     if not _PYAUTOGUI:
         return outcome.failed(
             "computer_settings",
-            "pyautogui is not installed, so the keyboard cannot be driven - "
-            "run: pip install pyautogui")
+            "pyautogui n'est pas installé, le clavier ne peut donc pas être piloté — "
+            "lance : pip install pyautogui")
 
     params      = parameters or {}
     raw_action  = params.get("action", "").strip()
@@ -1041,17 +1041,17 @@ def computer_settings(
         func = ACTION_MAP.get(action)
         if func is None:
             return outcome.failed("computer_settings",
-                                  "that is not an action this tool has",
+                                  "ce n'est pas une action que cet outil possède",
                                   wanted=raw_action)
         if confirm.pending_title():
             return outcome.ask(
                 "computer_settings",
-                "there is already a confirmation waiting on screen - the user "
-                "has to answer that one first",
+                "il y a déjà une confirmation en attente à l'écran — l'utilisateur "
+                "doit d'abord répondre à celle-là",
                 wanted=action)
         return confirm.request(
             key=action, title=title, detail=detail,
-            run=lambda f=func, a=action: (f(), f"{a} done.")[1],
+            run=lambda f=func, a=action: (f(), f"{a} fait.")[1],
         )
 
     if action in ("volume_set", "set_volume"):
@@ -1060,7 +1060,7 @@ def computer_settings(
         target = _number(value)
         if target is None:
             return outcome.ask("computer_settings",
-                               "what level should the volume be, from 0 to 100?",
+                               "à quel niveau doit être le volume, de 0 à 100 ?",
                                wanted="volume_set")
         target = max(0, min(100, target))
         try:
@@ -1068,18 +1068,18 @@ def computer_settings(
             volume_set(target)
             if before is not None:
                 push_undo(f"volume {before}% → {target}%",
-                          lambda b=before: (volume_set(b), f"Back to {b}%.")[1])
+                          lambda b=before: (volume_set(b), f"Retour à {b} %.")[1])
             now = volume_get()
             if now is None:
                 return outcome.unverified(
                     "computer_settings",
-                    "this system does not report its volume, so the new "
-                    "level could not be read back", wanted=action, asked=target)
+                    "ce système ne signale pas son volume, le nouveau "
+                    "niveau n'a donc pas pu être relu", wanted=action, asked=target)
             return outcome.done("computer_settings", wanted=action,
                                 volume=now, verified=True)
         except Exception as e:
             return outcome.failed("computer_settings",
-                                  f"the volume could not be set: {e}", wanted=action)
+                                  f"le volume n'a pas pu être réglé : {e}", wanted=action)
 
     # Window actions are no keyboard chord on Windows: Win+Down / Win+Left
     # went to whichever window had focus - while somebody talks to the
@@ -1095,7 +1095,7 @@ def computer_settings(
         text = str(value or params.get("text", "")).strip()
         if not text:
             return outcome.failed("computer_settings",
-                                  "no text was given to type", wanted=action)
+                                  "aucun texte n'a été donné à taper", wanted=action)
         enter_after = str(params.get("press_enter", "false")).lower() in ("true", "1", "yes")
         type_text(text, press_enter_after=enter_after)
         return outcome.done("computer_settings", wanted=action,
@@ -1105,7 +1105,7 @@ def computer_settings(
         key = str(value or params.get("key", "")).strip()
         if not key:
             return outcome.failed("computer_settings",
-                                  "no key was given to press", wanted=action)
+                                  "aucune touche n'a été donnée à presser", wanted=action)
         times = max(1, min(20, _number(params.get("times")) or 1))
         for _ in range(times):
             press_key(key)
@@ -1119,7 +1119,7 @@ def computer_settings(
                                 times=value or 1)
         except Exception as e:
             return outcome.failed("computer_settings",
-                                  f"the reload failed: {e}", wanted=action)
+                                  f"le rechargement a échoué : {e}", wanted=action)
 
     if action in ("scroll_up", "scroll_down"):
         notches = _number(value)
@@ -1135,24 +1135,24 @@ def computer_settings(
         target = _number(value)
         if target is None:
             return outcome.ask("computer_settings",
-                               "what brightness, from 0 to 100?", wanted="brightness_set")
+                               "quelle luminosité, de 0 à 100 ?", wanted="brightness_set")
         target = max(0, min(100, target))
         before = brightness_get()
         try:
             brightness_set(target)
         except Exception as e:
             return outcome.failed("computer_settings",
-                                  f"the brightness could not be set: {e}", wanted=action)
+                                  f"la luminosité n'a pas pu être réglée : {e}", wanted=action)
         if before is not None:
-            push_undo(f"brightness {before}% → {target}%",
-                      lambda b=before: (brightness_set(b), f"Brightness back to {b}%.")[1])
+            push_undo(f"luminosité {before}% → {target}%",
+                      lambda b=before: (brightness_set(b), f"Luminosité de retour à {b} %.")[1])
         now = brightness_get()
         if now is None:
             return outcome.unverified(
                 "computer_settings",
-                "this display does not report its brightness, so the new level could "
-                "not be read back - an external monitor usually cannot be set from the "
-                "computer at all", wanted=action, asked=target)
+                "cet affichage ne signale pas sa luminosité, le nouveau niveau n'a donc "
+                "pas pu être relu — un moniteur externe ne peut généralement pas être réglé depuis "
+                "l'ordinateur du tout", wanted=action, asked=target)
         return outcome.done("computer_settings", wanted=action, brightness=now, verified=True)
 
     if action in ("seek_forward", "seek_backward", "fast_forward", "rewind"):
@@ -1172,13 +1172,13 @@ def computer_settings(
         try:
             presses = seek_presses(seconds if forward else -seconds)
         except Exception as e:
-            return outcome.failed("computer_settings", f"it failed: {e}", wanted=action)
+            return outcome.failed("computer_settings", f"ça a échoué : {e}", wanted=action)
         return outcome.unverified(
             "computer_settings",
-            f"sent {presses} arrow-key presses to the window in front - most web players "
-            f"move {SEEK_PER_PRESS} seconds a press, but players differ and none reports "
-            f"its position. If the video is on the assistant's own display, use "
-            f"video_player action='seek' instead, which is exact",
+            f"envoyé {presses} pressions de touche flèche à la fenêtre devant — la plupart des lecteurs web "
+            f"avancent de {SEEK_PER_PRESS} secondes par pression, mais les lecteurs diffèrent et aucun ne signale "
+            f"sa position. Si la vidéo est sur l'affichage propre de l'assistant, utilise "
+            f"video_player action='seek' à la place, qui est exact",
             wanted=action, seconds=seconds)
 
     func = ACTION_MAP.get(action)
@@ -1219,25 +1219,25 @@ def computer_settings(
                     time.sleep(0.08)
     except Exception as e:
         print(f"[Settings] Action failed ({action}): {e}")
-        return outcome.failed("computer_settings", f"it failed: {e}",
+        return outcome.failed("computer_settings", f"ça a échoué : {e}",
                               wanted=action)
 
     if _before:
         kind, old = _before
         if old is not None:
             if kind == "mute":
-                push_undo(f"sound ({action})",
-                          lambda b=old: (mute_set(b), "Sound back as it was.")[1])
+                push_undo(f"son ({action})",
+                          lambda b=old: (mute_set(b), "Son remis comme il était.")[1])
             elif kind == "volume":
                 push_undo(f"volume ({action})",
-                          lambda b=old: (volume_set(b), f"Volume back to {b}%.")[1])
+                          lambda b=old: (volume_set(b), f"Volume de retour à {b} %.")[1])
             elif kind == "brightness":
-                push_undo(f"brightness ({action})",
-                          lambda b=old: (brightness_set(b), f"Brightness back to {b}%.")[1])
+                push_undo(f"luminosité ({action})",
+                          lambda b=old: (brightness_set(b), f"Luminosité de retour à {b} %.")[1])
     elif action == "dark_mode":
         # A pure toggle: calling it again is the undo.
-        push_undo("dark mode toggled",
-                  lambda: (dark_mode(), "Theme switched back.")[1])
+        push_undo("mode sombre basculé",
+                  lambda: (dark_mode(), "Thème remis en arrière.")[1])
 
     # ── Say what is known, and only that ─────────────────────────────────────
     #
@@ -1267,14 +1267,14 @@ def computer_settings(
         if now_muted is None:
             return outcome.unverified(
                 "computer_settings",
-                "this system does not report whether its sound is muted, so the "
-                "change could not be read back", wanted=action)
+                "ce système ne signale pas si son son est coupé, le "
+                "changement n'a donc pas pu être relu", wanted=action)
         wanted_state = {"mute": True, "unmute": False}.get(
             action, (not old_state) if old_state is not None else now_muted)
         if now_muted != wanted_state:
             return outcome.unverified(
                 "computer_settings",
-                f"the sound still reads {'muted' if now_muted else 'not muted'}",
+                f"le son est toujours {'coupé' if now_muted else 'non coupé'}",
                 wanted=action, muted=now_muted)
         return outcome.done("computer_settings", wanted=action, muted=now_muted, verified=True)
 
@@ -1284,14 +1284,14 @@ def computer_settings(
         if old_value is None or now is None:
             return outcome.unverified(
                 "computer_settings",
-                f"this system does not report its {kind}, so the change could "
-                f"not be read back",
+                f"ce système ne signale pas son réglage ({kind}), le changement n'a donc "
+                f"pas pu être relu",
                 wanted=action)
         if now == old_value:
             return outcome.unverified(
                 "computer_settings",
-                f"the {kind} still reads {now}% - it may already have been at "
-                f"the limit, or this system may not have accepted the change",
+                f"le réglage ({kind}) est toujours à {now} % — il était peut-être déjà à "
+                f"la limite, ou ce système n'a peut-être pas accepté le changement",
                 wanted=action, value=now)
         return outcome.done("computer_settings", wanted=action,
                             **{kind: now}, changed_by=step, verified=True)
@@ -1303,11 +1303,11 @@ def computer_settings(
 # ── Tool declaration (auto-discovered by core/action_loader.py) ──────────────
 TOOL = {
     "name": "computer_settings",
-    "description": "Controls the computer: volume, mute, brightness, media playback (play/pause, next, previous, seek), window management, keyboard shortcuts, typing text on screen, fullscreen, dark mode, WiFi, restart, shutdown, scrolling, tab management, zoom, screenshots, lock screen, refresh/reload page. Use for ANY single computer control command. NUMBERS MATTER: a level the user names is volume_set / brightness_set with value = that level ('volume to 100', 'max' = 100, 'half' = 50); an amount to change by is volume_up / volume_down / brightness_up / brightness_down with value = the amount ('30 louder' = 30; no amount = 10). Never approximate a level with repeated up/down calls. For a key worth repeating (zoom_in, next_tab, go_back, page_down, undo...) pass `times`. Media keys reach music and video apps without focusing them; seek_forward / seek_backward take value = seconds and act on the app in front (for a video on the assistant's own display use video_player instead). restart, shutdown and toggle_wifi put a confirmation on the user's screen and do NOT happen until they press it — never claim they are done. Volume, mute, brightness and dark mode can be reversed with the `undo` tool.",
+    "description": "Contrôle l'ordinateur : volume, mute, luminosité, lecture média (play/pause, suivant, précédent, seek), gestion des fenêtres, raccourcis clavier, saisie de texte à l'écran, plein écran, mode sombre, WiFi, redémarrage, arrêt, défilement, gestion des onglets, zoom, captures d'écran, verrouillage de l'écran, actualisation/rechargement de page. À utiliser pour TOUTE commande unique de contrôle de l'ordinateur. LES NOMBRES COMPTENT : un niveau que l'utilisateur nomme est volume_set / brightness_set avec value = ce niveau (« volume à 100 », « max » = 100, « moitié » = 50) ; une quantité de changement est volume_up / volume_down / brightness_up / brightness_down avec value = la quantité (« 30 plus fort » = 30 ; sans quantité = 10). N'approche jamais un niveau avec des appels up/down répétés. Pour une touche à répéter (zoom_in, next_tab, go_back, page_down, undo...) passe `times`. Les touches média atteignent les applications musique et vidéo sans les mettre au premier plan ; seek_forward / seek_backward prennent value = secondes et agissent sur l'application devant (pour une vidéo sur l'affichage propre de l'assistant, utilise plutôt video_player). restart, shutdown et toggle_wifi mettent une confirmation sur l'écran de l'utilisateur et ne se produisent PAS avant qu'il appuie — ne prétends jamais qu'ils sont faits. Le volume, mute, la luminosité et le mode sombre peuvent être annulés avec l'outil `undo`.",
     # Used in place of `description` only when a small model is on a tool
     # budget - Gemini still gets the full text. See providers/schema.py.
     "brief": (
-        "Changes a computer setting: volume, brightness, WiFi, window layout, power. Name the action in 'action'."
+        "Change un réglage de l'ordinateur : volume, luminosité, WiFi, disposition des fenêtres, alimentation. Nomme l'action dans 'action'."
     ),
     "parameters": {
         "type": "OBJECT",
@@ -1325,7 +1325,7 @@ TOOL = {
             "action": {
                 "type": "STRING",
                 "description": (
-                    "The exact action. Prefer this over `description` — pick one of: "
+                    "L'action exacte. Préfère ceci à `description` — choisis-en une parmi : "
                     "volume_set | volume_up | volume_down | mute | unmute | toggle_mute | "
                     "brightness_set | brightness_up | brightness_down | sleep_display | "
                     "media_play_pause | media_next | media_previous | media_stop | "
@@ -1346,22 +1346,22 @@ TOOL = {
             "description": {
                 "type": "STRING",
                 "description": (
-                    "Fallback only, when no action name above fits. "
-                    "Resolved locally — no extra model call."
+                    "Repli uniquement, quand aucun nom d'action ci-dessus ne convient. "
+                    "Résolu localement — pas d'appel modèle supplémentaire."
                 )
             },
             "value": {
                 "type": "STRING",
                 "description": (
-                    "volume_set / brightness_set: the level, 0-100. volume_up/down, "
-                    "brightness_up/down: how much to change by (default 10). "
-                    "seek_forward/backward: seconds. scroll_up/down: wheel notches. "
-                    "type_text: the text. press_key: the key name."
+                    "volume_set / brightness_set : le niveau, 0-100. volume_up/down, "
+                    "brightness_up/down : de combien changer (défaut 10). "
+                    "seek_forward/backward : secondes. scroll_up/down : crans de molette. "
+                    "type_text : le texte. press_key : le nom de la touche."
                 )
             },
             "times": {
                 "type": "INTEGER",
-                "description": "How many times to repeat a key action (zoom_in, next_tab, go_back, press_key...). Default 1."
+                "description": "Combien de fois répéter une action de touche (zoom_in, next_tab, go_back, press_key...). Défaut 1."
             }
         },
         "required": []

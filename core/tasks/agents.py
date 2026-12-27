@@ -52,10 +52,10 @@ class AgentProfile:
 # still has one agent that can do something.
 FALLBACK = AgentProfile(
     name="general", title="General",
-    description="Any long piece of work.",
+    description="Tout long travail.",
     tools=["search_web", "fetch_page", "notes", "write_file"],
     minutes=10, rounds=40,
-    instructions="Carry the task through to the end with your tools, then write a clear result.")
+    instructions="Mène la tâche jusqu’au bout avec tes outils, puis écris un résultat clair.")
 
 
 def parse(text: str, file: str = "") -> AgentProfile:
@@ -63,7 +63,7 @@ def parse(text: str, file: str = "") -> AgentProfile:
     text = text.lstrip("﻿")
     m = re.match(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", text, re.S)
     if not m:
-        raise ValueError("no header — a profile starts with a --- block")
+        raise ValueError("aucun en-tête — un profil commence par un bloc ---")
     head, body = m.group(1), m.group(2).strip()
     meta: dict[str, str] = {}
     for line in head.splitlines():
@@ -71,26 +71,26 @@ def parse(text: str, file: str = "") -> AgentProfile:
             continue
         key, sep, value = line.partition(":")
         if not sep:
-            raise ValueError(f"header line is not 'key: value': {line.strip()!r}")
+            raise ValueError(f"la ligne d’en-tête n’est pas au format 'key: value' : {line.strip()!r}")
         meta[key.strip().lower()] = value.strip()
 
     name = meta.get("name", "").lower()
     if not _NAME_RE.match(name):
-        raise ValueError("name must be 2-32 lowercase letters, digits, - or _")
+        raise ValueError("name doit faire 2 à 32 lettres minuscules, chiffres, - ou _")
     tools = [t.strip() for t in re.split(r"[,\s]+", meta.get("tools", "")) if t.strip()]
     if not tools:
-        raise ValueError("tools is empty — an agent with no tools can only guess")
+        raise ValueError("tools est vide — un agent sans outils ne peut que deviner")
     if not body:
-        raise ValueError("no instructions under the header")
+        raise ValueError("aucune instruction sous l’en-tête")
     mode = meta.get("mode", "").lower()
     if mode not in MODES:
-        raise ValueError(f"mode must be one of: {', '.join(m for m in MODES if m)}")
+        raise ValueError(f"mode doit être l’un de : {', '.join(m for m in MODES if m)}")
 
     def _int(key, default, lo, hi):
         try:
             return max(lo, min(hi, int(meta.get(key, default))))
         except (TypeError, ValueError):
-            raise ValueError(f"{key} must be a whole number") from None
+            raise ValueError(f"{key} doit être un nombre entier") from None
 
     return AgentProfile(name=name, title=meta.get("title") or name.title(),
                         description=meta.get("description", ""), tools=tools,

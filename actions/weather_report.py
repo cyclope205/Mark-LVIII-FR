@@ -57,7 +57,7 @@ def last_city() -> str:
 
 
 def _mm(value) -> str:
-    return "no rain" if not value else f"{value} mm rain"
+    return "pas de pluie" if not value else f"{value} mm de pluie"
 
 
 def facts_for(city: str, when: str = "") -> str:
@@ -66,30 +66,30 @@ def facts_for(city: str, when: str = "") -> str:
     fc = cloud.forecast_days(city)
     now, days = fc["now"], fc["daily"]
     lines = [
-        f"Weather for {fc['place']}, from MET Norway.",
-        f"NOW: {now['symbol'] or 'unknown'}, {now['temp_c']}°C (feels {now['feels_c']}°C), "
-        f"humidity {now['humidity']}%, wind {now['wind_kmh']} km/h, "
-        f"{_mm(now['rain_mm_next_hour'])} in the next hour.",
+        f"Météo pour {fc['place']}, d'après MET Norway.",
+        f"MAINTENANT : {now['symbol'] or 'inconnu'}, {now['temp_c']} °C (ressenti {now['feels_c']} °C), "
+        f"humidité {now['humidity']} %, vent {now['wind_kmh']} km/h, "
+        f"{_mm(now['rain_mm_next_hour'])} dans la prochaine heure.",
     ]
     if days:
         d = days[0]
-        lines.append(f"TODAY: {d['symbol']}, {d['min_c']}..{d['max_c']}°C, {_mm(d['rain_mm'])}"
-                     + (f" ({d['rain_pct']}% chance)" if d['rain_pct'] is not None else "")
-                     + (f", sunrise {d['sunrise']}, sunset {d['sunset']}" if d['sunrise'] else "") + ".")
-        lines.append("NEXT DAYS: " + "; ".join(
+        lines.append(f"AUJOURD'HUI : {d['symbol']}, {d['min_c']}..{d['max_c']}°C, {_mm(d['rain_mm'])}"
+                     + (f" ({d['rain_pct']}% de probabilité)" if d['rain_pct'] is not None else "")
+                     + (f", lever du soleil {d['sunrise']}, coucher {d['sunset']}" if d['sunrise'] else "") + ".")
+        lines.append("JOURS SUIVANTS : " + "; ".join(
             f"{x['date']}: {x['symbol']}, {x['min_c']}..{x['max_c']}°C, {_mm(x['rain_mm'])}"
             for x in days[1:]) + ".")
-    lines.append(f"The user asked about: {when or 'now'}. Say it briefly in the user's language "
-                 f"and in the units they use, from these numbers only - never add weather that "
-                 f"is not here. Symbols are MET's names (heavyrain = heavy rain). "
-                 f"Credit if asked: {fc['source']}.")
+    lines.append(f"L'utilisateur a demandé : {when or 'maintenant'}. Dis-le brièvement dans la langue de l'utilisateur "
+                 f"et dans les unités qu'il utilise, à partir de ces seuls chiffres — n'ajoute jamais une météo qui "
+                 f"n'est pas ici. Les symboles sont les noms de MET (heavyrain = forte pluie). "
+                 f"Source si on te la demande : {fc['source']}.")
     # What the report does NOT hold, said by the report itself: having sunrise
     # in it, a question about a time that only depends on the sun was answered
     # "around 05:50, about 1.5 hours before sunrise" or "I don't have that",
     # 5 of 5, when a web search had the exact time (bench 2026-10-25).
-    lines.append("This report holds the weather and the sun's rise and set, nothing else. If the "
-                 "user asked about anything else, it is not here: get it with web_search, and "
-                 "never estimate it from these numbers.")
+    lines.append("Ce rapport contient la météo et le lever/coucher du soleil, rien d'autre. Si "
+                 "l'utilisateur a demandé autre chose, ce n'est pas ici : récupère-le avec web_search, et "
+                 "ne l'estime jamais à partir de ces chiffres.")
     return "\n".join(lines)
     return "\n".join(lines)
 
@@ -99,16 +99,16 @@ def weather_action(parameters: dict, player=None, session_memory=None) -> str:
     city = str((parameters or {}).get("city") or "").strip() or _remembered_city()
     when = str((parameters or {}).get("time") or "").strip()
     if not city:
-        return outcome.ask("weather_report", "which city the user wants the weather for")
+        return outcome.ask("weather_report", "pour quelle ville l'utilisateur veut la météo")
     try:
         text = facts_for(city, when)
     except Exception as e:
         reason = str(e) or type(e).__name__
-        _log(f"The weather for {city} could not be fetched: {reason}", player)
+        _log(f"La météo pour {city} n'a pas pu être récupérée : {reason}", player)
         return outcome.failed("weather_report",
-                              f"the weather for {city} could not be fetched ({reason}); "
-                              f"say so - do not guess the weather")
-    _log(f"Weather for {city} fetched.", player)
+                              f"la météo pour {city} n'a pas pu être récupérée ({reason}) ; "
+                              f"dis-le — ne devine pas la météo")
+    _log(f"Météo pour {city} récupérée.", player)
     remember_asked(city)
     if session_memory:
         try:
@@ -131,19 +131,19 @@ def _log(message: str, player=None) -> None:
 TOOL = {
     "name": "weather_report",
     "description": (
-        "The real weather - now, today and the next days - for a city, from a weather "
-        "service. Call it for ANY question about weather, temperature, rain, wind or the "
-        "forecast, and answer only from what it returns; never state the weather without "
-        "it. Without a city it uses the city the user lives in, if known. It holds the "
-        "weather and the sun's rise and set only: any other time or schedule of a place "
-        "or a day is web_search."
+        "La vraie météo — maintenant, aujourd'hui et les prochains jours — pour une ville, d'après un service "
+        "météo. Appelle-le pour TOUTE question sur la météo, la température, la pluie, le vent ou les "
+        "prévisions, et réponds uniquement à partir de ce qu'il renvoie ; n'annonce jamais la météo sans "
+        "lui. Sans ville, il utilise la ville où vit l'utilisateur, si elle est connue. Il contient la "
+        "météo et le lever/coucher du soleil uniquement : tout autre horaire ou emploi du temps d'un lieu "
+        "ou d'une journée relève de web_search."
     ),
     "parameters": {
         "type": "OBJECT",
         "properties": {
-            "city": {"type": "STRING", "description": "City name, in any language (optional)"},
+            "city": {"type": "STRING", "description": "Nom de la ville, dans n'importe quelle langue (optionnel)"},
             "time": {"type": "STRING",
-                     "description": "What the user asked about: 'now', 'today', 'tomorrow', 'weekend'"},
+                     "description": "Ce que l'utilisateur a demandé : 'now', 'today', 'tomorrow', 'weekend'"},
         },
         "required": [],
     },

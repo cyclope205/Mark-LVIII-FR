@@ -228,14 +228,14 @@ _LIVE_SLOTS = threading.BoundedSemaphore(3)
 _LIVE_SLOT_WAIT = 3.0
 
 _ONE_SHOT_SYSTEM = (
-    "You are a data-processing function, not an assistant and not in a "
-    "conversation. There is no person listening to you. Produce exactly the "
-    "output the request asks for and nothing else: no greeting, no "
-    "acknowledgement, no 'Understood', no explanation, no closing remark, no "
-    "restating of the question. If the request asks for JSON, emit only the "
-    "JSON. If it asks for code, emit only the code. If it asks for one word, "
-    "emit that one word. Preserve the exact spelling, punctuation, capitals "
-    "and whitespace of anything you are asked to copy or return."
+    "Tu es une fonction de traitement de données, pas un assistant et pas dans une "
+    "conversation. Personne ne t’écoute. Produis exactement la "
+    "sortie demandée et rien d’autre : aucune salutation, aucun "
+    "accusé de réception, aucun « Compris », aucune explication, aucune remarque de clôture, aucune "
+    "reformulation de la question. Si la demande porte sur du JSON, émets uniquement le "
+    "JSON. Si elle porte sur du code, émets uniquement le code. Si elle demande un mot, "
+    "émets ce mot. Conserve exactement l’orthographe, la ponctuation, les majuscules "
+    "et les espaces de tout ce qu’on te demande de copier ou de renvoyer."
 )
 
 # Milliseconds. Not a preference: the API rejects anything under ten seconds
@@ -403,7 +403,7 @@ def client(timeout_ms: int = DEFAULT_TIMEOUT_MS, key: str = ""):
 
     key = key or api_key()
     if not key:
-        raise RuntimeError("no Gemini API key is configured")
+        raise RuntimeError("aucune clé API Gemini n’est configurée")
     return genai.Client(
         api_key=key,
         http_options=gtypes.HttpOptions(timeout=max(MIN_TIMEOUT_MS, int(timeout_ms))),
@@ -574,7 +574,7 @@ def _live_call(contents, config, timeout_ms: int, key: str):
     if not _LIVE_SLOTS.acquire(timeout=_LIVE_SLOT_WAIT):
         # Every slot is busy. Do not wait it out: falling to REST costs less
         # than holding a session the user's conversation might want.
-        raise RuntimeError("no free Live slot — leaving them for the conversation")
+        raise RuntimeError("aucun créneau Live libre — je les laisse pour la conversation")
 
     box: dict = {}
 
@@ -698,7 +698,7 @@ def _provider_call(model: str, contents, config, timeout_ms: int):
     cfg = get_provider_config(pid)
     missing = registry.missing_fields(pid, cfg)
     if missing:
-        raise RuntimeError(f"404 not configured: {', '.join(missing)}")
+        raise RuntimeError(f"404 non configuré : {', '.join(missing)}")
 
     llm = registry.build(pid, cfg)
     messages, temperature = _to_openai_messages(contents, config)
@@ -707,7 +707,7 @@ def _provider_call(model: str, contents, config, timeout_ms: int):
         timeout=max(MIN_TIMEOUT_MS, int(timeout_ms)) / 1000.0,
         temperature=temperature)
     if not (text_out or "").strip():
-        raise RuntimeError("the provider returned an empty answer")
+        raise RuntimeError("le fournisseur a renvoyé une réponse vide")
     return _Reply(text_out)
 
 
@@ -764,7 +764,7 @@ def call(contents, tier: str = FAST, config=None,
         # meant every one-shot call in the app failed — which is exactly the
         # situation somebody configuring another provider is trying to leave.
         if not rungs:
-            print("[Gemini] no Gemini API key is configured")
+            print("[Gemini] aucune clé API Gemini n’est configurée")
             return None
         ladder = rungs
 
@@ -791,7 +791,7 @@ def call(contents, tier: str = FAST, config=None,
                 reply = _live_call(contents, config, timeout_ms, resolved_key)
                 if reply is not None:
                     return reply
-                raise RuntimeError("the Live turn came back empty")
+                raise RuntimeError("le tour Live est revenu vide")
             if model.startswith(PROVIDER_PREFIX):
                 return _provider_call(model, contents, config, timeout_ms)
             if cl is None:
@@ -896,4 +896,4 @@ def relay() -> None:
 def rest_request(path: str, **kwargs):
     """A request to the subscription server. Plugins call this only after
     relay() said there is one, which is never the case here."""
-    raise RuntimeError("no subscription server in Jarvis - this request needs one")
+    raise RuntimeError("aucun serveur d’abonnement dans Jarvis — cette demande en nécessite un")

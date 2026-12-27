@@ -120,7 +120,7 @@ if sys.platform == "win32":
         out = _Blob()
         if not fn(ctypes.byref(inp), *middle, ctypes.byref(ent), None, None, _UI_FORBIDDEN,
                   ctypes.byref(out)):
-            raise OSError(ctypes.get_last_error(), "DPAPI refused")
+            raise OSError(ctypes.get_last_error(), "DPAPI a refusé")
         try:
             return ctypes.string_at(out.pbData, out.cbData)
         finally:
@@ -137,7 +137,7 @@ else:
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
         k = _key()
         if k is None:
-            raise OSError("no key on this system")
+            raise OSError("aucune clé sur ce système")
         return AESGCM(k)
 
     def _protect(data: bytes, name: str) -> bytes:
@@ -148,11 +148,11 @@ else:
         """Raises OSError when it does not open here, as DPAPI does."""
         from cryptography.exceptions import InvalidTag
         if len(data) <= _NONCE:
-            raise OSError("too short to be a protected value")
+            raise OSError("trop court pour être une valeur protégée")
         try:
             return _aead().decrypt(data[:_NONCE], data[_NONCE:], _entropy(name, app_id))
         except InvalidTag:
-            raise OSError("does not open here (another key, another setting, or changed)") from None
+            raise OSError("ne s’ouvre pas ici (autre clé, autre réglage, ou modifié)") from None
 
 
 def protect(value: str, name: str) -> str:

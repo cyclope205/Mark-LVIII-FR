@@ -54,19 +54,19 @@ def check_url(url: str) -> str:
     url = str(url or "").strip()
     parts = urlparse(url)
     if parts.scheme not in ("http", "https"):
-        raise Refused("only http and https addresses can be read")
+        raise Refused("seules les adresses http et https peuvent être lues")
     host = parts.hostname
     if not host:
-        raise Refused("the address has no host")
+        raise Refused("l’adresse n’a pas d’hôte")
     try:
         infos = socket.getaddrinfo(host, parts.port or (443 if parts.scheme == "https" else 80))
     except socket.gaierror:
-        raise Refused(f"'{host}' does not resolve") from None
+        raise Refused(f"« {host} » ne se résout pas") from None
     for info in infos:
         ip = ipaddress.ip_address(info[4][0].split("%")[0])
         if (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved
                 or ip.is_multicast or ip.is_unspecified):
-            raise Refused(f"'{host}' points at a local or private network address")
+            raise Refused(f"« {host} » pointe vers une adresse réseau locale ou privée")
     return url
 
 
@@ -135,15 +135,15 @@ def fetch_document(url: str) -> dict:
                 continue
             break
         else:
-            raise FetchError("too many redirects")
+            raise FetchError("trop de redirections")
     except (Refused, FetchError):
         raise
     except Exception as e:
-        raise FetchError(f"could not load the page ({type(e).__name__})") from None
+        raise FetchError(f"impossible de charger la page ({type(e).__name__})") from None
 
     if resp.status_code >= 400:
         resp.close()
-        raise FetchError(f"the site answered {resp.status_code}")
+        raise FetchError(f"le site a répondu {resp.status_code}")
 
     ctype = (resp.headers.get("Content-Type") or "").lower()
     limit = _MAX_PDF_BYTES if "pdf" in ctype or current.lower().endswith(".pdf") else _MAX_BYTES
@@ -155,7 +155,7 @@ def fetch_document(url: str) -> dict:
                 break
             chunks.append(chunk)
     except Exception as e:
-        raise FetchError(f"the download broke off ({type(e).__name__})") from None
+        raise FetchError(f"le téléchargement s’est interrompu ({type(e).__name__})") from None
     finally:
         resp.close()
     data = b"".join(chunks)
@@ -168,24 +168,24 @@ def fetch_document(url: str) -> dict:
         elif ctype.startswith("text/") or "json" in ctype or "xml" in ctype:
             title, body = "", data.decode(resp.encoding or "utf-8", errors="replace")
         else:
-            raise FetchError(f"not a readable page ({ctype or 'unknown type'})")
+            raise FetchError(f"pas une page lisible ({ctype or 'type inconnu'})")
     except FetchError:
         raise
     except Exception as e:
-        raise FetchError(f"could not read the content ({type(e).__name__})") from None
+        raise FetchError(f"impossible de lire le contenu ({type(e).__name__})") from None
 
     body = body.strip()
     if not body:
-        raise FetchError("the page has no readable text (it may need a browser)")
+        raise FetchError("la page n’a aucun texte lisible (elle a peut-être besoin d’un navigateur)")
     return {"url": current, "title": title, "text": body}
 
 
 def format_page(doc: dict, max_chars: int = 15_000) -> str:
     max_chars = max(2_000, min(40_000, int(max_chars or 15_000)))
     body = doc["text"]
-    text = f"URL: {doc['url']}\nTITLE: {doc.get('title') or ''}\n\n{body[:max_chars]}"
+    text = f"URL : {doc['url']}\nTITRE : {doc.get('title') or ''}\n\n{body[:max_chars]}"
     if len(body) > max_chars:
-        text += f"\n\n[page truncated at {max_chars} of {len(body)} characters]"
+        text += f"\n\n[page tronquée à {max_chars} caractères sur {len(body)}]"
     return outcome.untrusted("web", text)
 
 

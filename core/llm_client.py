@@ -81,8 +81,8 @@ def ensure_ollama_running(timeout: int = 15) -> bool:
             return ok
         except Exception as e:
             print(
-                f"[LLM] Cannot reach OpenAI-compatible server at {url}.\n"
-                "      Make sure LM Studio / LocalAI / Jan is running and the server is started."
+                f"[LLM] Impossible de joindre le serveur compatible OpenAI à {url}.\n"
+                "      Assure-toi que LM Studio / LocalAI / Jan tourne et que le serveur est démarré."
             )
             return False
 
@@ -206,13 +206,13 @@ def check_model_available(log: Callable | None = None) -> bool:
         if not found:
             available = ", ".join(pulled) if pulled else "none"
             warn = (
-                f"WRN: Model '{model}' is not pulled in Ollama.\n"
-                f"     Available: {available}\n"
-                f"     Fix: ollama pull {model}"
+                f"WRN: Le modèle « {model} » n’est pas téléchargé dans Ollama.\n"
+                f"     Disponibles : {available}\n"
+                f"     Correction : ollama pull {model}"
             )
             print(warn)
             if log:
-                log(f"WRN: '{model}' not found — run: ollama pull {model}")
+                log(f"WRN: « {model} » introuvable — lance : ollama pull {model}")
         return found
     except Exception:
         return True   # Ollama might still be starting up; non-blocking
@@ -277,7 +277,7 @@ def call_llm(
                 "tool_calls": tc_list,
             }
         except Exception as e:
-            raise RuntimeError(f"OpenAI-compatible LLM call failed: {e}")
+            raise RuntimeError(f"Échec de l’appel LLM compatible OpenAI : {e}")
 
     # ── Ollama ──────────────────────────────────────────────────────────────
     endpoint = f"{url}/api/chat"
@@ -315,17 +315,17 @@ def call_llm(
             except Exception:
                 pass
         raise RuntimeError(
-            f"Cannot connect to Ollama at {url}. "
-            "Make sure Ollama is installed and run: ollama serve"
+            f"Impossible de se connecter à Ollama à {url}. "
+            "Assure-toi qu’Ollama est installé et lance : ollama serve"
         )
     except requests.exceptions.Timeout:
-        raise RuntimeError("Ollama request timed out after 120 s.")
+        raise RuntimeError("La requête Ollama a expiré après 120 s.")
     except requests.exceptions.HTTPError as e:
         print(f"[LLM] HTTPError: {e.response.status_code} — {e.response.text[:200]}")
-        raise RuntimeError(f"Ollama HTTP error: {e.response.status_code}")
+        raise RuntimeError(f"Erreur HTTP Ollama : {e.response.status_code}")
     except Exception as e:
         print(f"[LLM] Unexpected error: {type(e).__name__}: {e}")
-        raise RuntimeError(f"LLM call failed: {e}")
+        raise RuntimeError(f"Échec de l’appel LLM : {e}")
 
 
 def call_llm_text(
@@ -362,11 +362,11 @@ def call_llm_text(
             except Exception:
                 pass
         raise RuntimeError(
-            f"Cannot connect to Ollama at {url}. "
-            "Make sure Ollama is installed and run: ollama serve"
+            f"Impossible de se connecter à Ollama à {url}. "
+            "Assure-toi qu’Ollama est installé et lance : ollama serve"
         )
     except Exception as e:
-        raise RuntimeError(f"LLM text call failed: {e}")
+        raise RuntimeError(f"Échec de l’appel texte LLM : {e}")
 
 
 def _stream_openai(
@@ -474,15 +474,15 @@ def _stream_openai(
 
     except requests.exceptions.ConnectionError:
         raise RuntimeError(
-            f"Cannot reach OpenAI-compatible server at {url}.\n"
-            "Make sure LM Studio / LocalAI / Jan is running and the server is started."
+            f"Impossible de joindre le serveur compatible OpenAI à {url}.\n"
+            "Assure-toi que LM Studio / LocalAI / Jan tourne et que le serveur est démarré."
         )
     except requests.exceptions.Timeout:
-        raise RuntimeError("OpenAI-compatible stream timed out.")
+        raise RuntimeError("Le flux compatible OpenAI a expiré.")
     except requests.exceptions.HTTPError as e:
-        raise RuntimeError(f"OpenAI-compatible HTTP error: {e.response.status_code}")
+        raise RuntimeError(f"Erreur HTTP compatible OpenAI : {e.response.status_code}")
     except Exception as e:
-        raise RuntimeError(f"OpenAI-compatible stream failed: {e}")
+        raise RuntimeError(f"Échec du flux compatible OpenAI : {e}")
 
 
 def call_llm_stream(
@@ -574,13 +574,13 @@ def call_llm_stream(
             yield from _do_stream()
             return
         raise RuntimeError(
-            f"Cannot connect to Ollama at {url}. "
-            "Make sure Ollama is installed and run: ollama serve"
+            f"Impossible de se connecter à Ollama à {url}. "
+            "Assure-toi qu’Ollama est installé et lance : ollama serve"
         )
     except requests.exceptions.Timeout:
-        raise RuntimeError("Ollama stream timed out.")
+        raise RuntimeError("Le flux Ollama a expiré.")
     except requests.exceptions.HTTPError as e:
-        raise RuntimeError(f"Ollama HTTP error: {e.response.status_code}")
+        raise RuntimeError(f"Erreur HTTP Ollama : {e.response.status_code}")
     except Exception as e:
         print(f"[LLM] Stream error: {type(e).__name__}: {e}")
-        raise RuntimeError(f"LLM stream failed: {e}")
+        raise RuntimeError(f"Échec du flux LLM : {e}")

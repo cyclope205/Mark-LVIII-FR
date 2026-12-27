@@ -120,16 +120,16 @@ class PluginRegistry:
     def run(self, name: str, parameters: dict, player=None, session_memory=None) -> str:
         rec = self._plugins.get(name)
         if rec is None or not rec.valid:
-            return f"Plugin '{name}' is not available."
+            return f"Le plugin « {name} » n’est pas disponible."
         if not get_plugin_enabled(name):
-            return f"The '{name}' plugin is currently disabled."
+            return f"Le plugin « {name} » est actuellement désactivé."
         try:
-            return _call_run(rec.run, parameters, player, session_memory) or "Done."
+            return _call_run(rec.run, parameters, player, session_memory) or "Fait."
         except Exception as e:
             self._logger(f"Plugin '{name}' crashed during run(): {e}")
-            self._notify(f"Plugin '{name}' failed — see the console for details.")
+            self._notify(f"Le plugin « {name} » a échoué — voir la console pour les détails.")
             traceback.print_exc()
-            return f"Sir, the '{name}' plugin failed: {e}"
+            return f"Le plugin « {name} » a échoué : {e}"
 
     # -- called by ui.py's settings tab to render per-plugin config forms --
     def settings_schemas(self) -> list[dict]:
@@ -191,28 +191,28 @@ def _validate(module, filename: str) -> PluginRecord:
     plugin_meta = getattr(module, "PLUGIN", None)
     if not isinstance(plugin_meta, dict):
         return PluginRecord(name=Path(filename).stem, file=filename,
-                             error="Missing PLUGIN dict constant.")
+                             error="Constante PLUGIN (dict) manquante.")
 
     name = plugin_meta.get("name")
     if not isinstance(name, str) or not _NAME_RE.match(name):
         return PluginRecord(name=str(name or Path(filename).stem), file=filename,
-                             error="PLUGIN['name'] missing or not a valid identifier "
-                                   "(letters/digits/underscore, must start with letter/underscore).")
+                             error="PLUGIN['name'] absent ou identifiant invalide "
+                                   "(lettres/chiffres/underscore, doit commencer par une lettre ou un underscore).")
 
     description = plugin_meta.get("description")
     if not isinstance(description, str) or not description.strip():
         return PluginRecord(name=name, file=filename,
-                             error="PLUGIN['description'] missing or empty.")
+                             error="PLUGIN['description'] absente ou vide.")
 
     parameters = plugin_meta.get("parameters", _DEFAULT_PARAMS)
     if not isinstance(parameters, dict) or parameters.get("type") != "OBJECT":
         return PluginRecord(name=name, file=filename,
-                             error="PLUGIN['parameters'] must be a dict with \"type\": \"OBJECT\".")
+                             error="PLUGIN['parameters'] doit être un dict avec \"type\": \"OBJECT\".")
 
     run_fn = getattr(module, "run", None)
     if not callable(run_fn):
         return PluginRecord(name=name, file=filename,
-                             error="Missing callable run(parameters, ...) function.")
+                             error="Fonction run(parameters, ...) appelable manquante.")
 
     # Optional, self-describing settings schema (rendered by the settings UI).
     # A malformed schema is ignored, never fatal — the plugin still loads.
@@ -278,9 +278,9 @@ def _load_error(path: Path, plugins_dir: Path, exc: Exception) -> str:
         missing = (getattr(exc, "name", "") or "").split(".")
         if len(missing) == 2 and missing[0] == "plugins" and missing[1].startswith("_"):
             helper = missing[1] + ".py"
-            return (f"Needs the shared file '{helper}', which is not in "
-                    f"{plugins_dir.name}/. It comes with this plugin — download "
-                    f"'{helper}' into the same folder as {path.name} and restart.")
+            return (f"Il lui faut le fichier partagé « {helper} », qui n’est pas dans "
+                    f"{plugins_dir.name}/. Il est fourni avec ce plugin — télécharge "
+                    f"« {helper} » dans le même dossier que {path.name}, puis redémarre.")
         if missing and missing[0] not in ("plugins",):
             if _is_first_party(missing[0], plugins_dir):
                 # 'pip install core' is not merely unhelpful — it is dangerous
@@ -291,16 +291,16 @@ def _load_error(path: Path, plugins_dir: Path, exc: Exception) -> str:
                 # is that the app is behind the plugin, not that a package is
                 # absent.
                 needed = "/".join(missing) + ".py"
-                return (f"Needs '{needed}', which is part of this app rather than "
-                        f"something to install — your copy doesn't have it, so it "
-                        f"comes with a newer version. Update the app; there is "
-                        f"nothing to pip install.")
+                return (f"Il lui faut « {needed} », qui fait partie de cette application plutôt que "
+                        f"d’être quelque chose à installer — ta copie ne l’a pas, il vient donc "
+                        f"avec une version plus récente. Mets l’application à jour ; il n’y a "
+                        f"rien à installer avec pip.")
             # The name a package is imported by is not always the name it is
             # installed by: "pip install cv2" finds nothing (or a stranger).
             package = _PIP_NAMES.get(missing[0], missing[0])
-            return (f"Needs a package that is not installed: "
+            return (f"Il lui faut un paquet qui n’est pas installé : "
                     f"pip install {package}")
-    return f"Failed to load: {exc}"
+    return f"Échec du chargement : {exc}"
 
 
 def discover_plugins(plugins_dir: Path, core_tool_names: set[str],
@@ -325,7 +325,7 @@ def discover_plugins(plugins_dir: Path, core_tool_names: set[str],
             module_name = f"plugins.{path.stem}"
             spec = importlib.util.spec_from_file_location(module_name, path)
             if spec is None or spec.loader is None:
-                raise ImportError("could not build import spec")
+                raise ImportError("impossible de construire la spécification d’import")
             module = importlib.util.module_from_spec(spec)
             sys.modules[module_name] = module
             try:
@@ -338,12 +338,12 @@ def discover_plugins(plugins_dir: Path, core_tool_names: set[str],
 
             if rec.valid and rec.name in core_tool_names:
                 rec = PluginRecord(name=rec.name, file=path.name, builtin=True,
-                                    error=f"'{rec.name}' is built into JARVIS already — "
-                                          f"the plugin file is not needed.")
+                                    error=f"« {rec.name} » est déjà intégré à JARVIS — "
+                                          f"le fichier du plugin n’est pas nécessaire.")
             elif rec.valid and rec.name in valid:
                 other = valid[rec.name].file
                 rec = PluginRecord(name=rec.name, file=path.name,
-                                    error=f"Name '{rec.name}' already used by plugin '{other}' — rejected.")
+                                    error=f"Le nom « {rec.name} » est déjà utilisé par le plugin « {other} » — rejeté.")
 
         except Exception as e:
             rec = PluginRecord(name=path.stem, file=path.name,
@@ -369,5 +369,5 @@ def discover_plugins(plugins_dir: Path, core_tool_names: set[str],
     # plugin that loaded correctly is not news, so only a failure surfaces there
     # — and then as one line, because the per-plugin detail is on the console.
     if rejected:
-        notify(f"{rejected} plugin(s) could not be loaded — see the console.")
+        notify(f"{rejected} plugin(s) n’ont pas pu être chargés — voir la console.")
     return registry

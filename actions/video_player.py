@@ -122,12 +122,12 @@ def _open_youtube_in_browser(source: str) -> str:
     try:
         webbrowser.open(url, new=2)
     except Exception as e:                                   # noqa: BLE001
-        return outcome.failed("video_player", f"the browser could not be opened: {e}")
+        return outcome.failed("video_player", f"le navigateur n'a pas pu être ouvert : {e}")
     if kind == "video":
-        return ("status=opened where=browser kind=video - say in one short sentence that "
-                "it is playing in the browser (YouTube plays in its own player there)")
-    return ("status=opened where=browser kind=search - no single video was found, so "
-            "YouTube's search for it is open in the browser: say so in one short sentence")
+        return ("status=opened where=browser kind=video - dis en une phrase courte qu'elle "
+                "est en lecture dans le navigateur (YouTube y joue dans son propre lecteur)")
+    return ("status=opened where=browser kind=search - aucune vidéo unique n'a été trouvée, la "
+            "recherche YouTube correspondante est donc ouverte dans le navigateur : dis-le en une phrase courte")
 
 
 def _is_url(text: str) -> bool:
@@ -215,8 +215,8 @@ def _show_local(player, path: Path) -> str:
         shower = getattr(player, "show_image", None)
         if not callable(shower):
             return outcome.failed("video_player",
-                                  "this build of the display cannot show "
-                                  "pictures", file=path.name)
+                                  "cette version de l'affichage ne peut pas montrer d'"
+                                  "images", file=path.name)
         _begin_open()               # a YouTube open still resolving is abandoned
         shower(str(path), path.name)
         return f"status=showing image={path.name} where=display"
@@ -242,9 +242,9 @@ def _resolve_youtube(url_or_query: str) -> tuple[str, str, str, str]:
     try:
         import yt_dlp
     except Exception:
-        return "", "", "", ("yt-dlp is not installed, so a YouTube video "
-                            "cannot be played inside the HUD. "
-                            "Run: pip install yt-dlp")
+        return "", "", "", ("yt-dlp n'est pas installé, une vidéo YouTube ne peut donc pas "
+                            "être lue dans le HUD. "
+                            "Lance : pip install yt-dlp")
 
     query = url_or_query if _YT.search(url_or_query) else f"ytsearch1:{url_or_query}"
     # No "format" here on purpose: ask for everything and choose below, so a
@@ -257,9 +257,9 @@ def _resolve_youtube(url_or_query: str) -> tuple[str, str, str, str]:
         if info and info.get("entries"):
             info = info["entries"][0]
         if not info:
-            return "", "", "", "nothing was found for that."
+            return "", "", "", "rien n'a été trouvé pour ça."
     except Exception as e:
-        return "", "", "", f"the video could not be resolved: {e}"
+        return "", "", "", f"la vidéo n'a pas pu être résolue : {e}"
 
     formats = [f for f in (info.get("formats") or [])
                if str(f.get("protocol") or "").startswith("http") and f.get("url")]
@@ -311,7 +311,7 @@ def _resolve_youtube(url_or_query: str) -> tuple[str, str, str, str]:
                       if has(f, "acodec") and not has(f, "vcodec")])
 
     if not video:
-        return "", "", "", "no playable stream was offered for that video."
+        return "", "", "", "aucun flux lisible n'a été proposé pour cette vidéo."
     if audio and audio.get("language"):
         print(f"[Video] audio track: {audio.get('language')} "
               f"({audio.get('format_note') or audio.get('format_id')})")
@@ -330,7 +330,7 @@ def video_player(parameters: dict = None, response=None, player=None,
                  or params.get("query") or "").strip()
 
     if player is None:
-        return "There is no display to play a video on."
+        return "Il n'y a aucun affichage où lire une vidéo."
 
     # ---- stop -------------------------------------------------------------
     if action in ("stop", "close", "hide"):
@@ -340,16 +340,16 @@ def video_player(parameters: dict = None, response=None, player=None,
         _begin_open()
         player.stop_video()
         if was_opening:
-            return "Stopped it before it opened."
-        return "Closed what was on the display."
+            return "Arrêté avant son ouverture."
+        return "J'ai fermé ce qui était sur l'affichage."
 
     # ---- sound ------------------------------------------------------------
     if action in ("mute", "unmute", "sound_on", "sound_off"):
         if not player.video_is_playing():
-            return "Nothing is playing."
+            return "Rien n'est en lecture."
         muted = action in ("mute", "sound_off")
         player.set_video_muted(muted)
-        return "Muted the video." if muted else "Turned the video's sound on."
+        return "Son de la vidéo coupé." if muted else "Son de la vidéo activé."
 
     # ---- position and pause -----------------------------------------------
     # Exact, because the display's own player knows where it is. Checked after:
@@ -359,8 +359,8 @@ def video_player(parameters: dict = None, response=None, player=None,
         if state.get("kind") != "video":
             return outcome.failed(
                 "video_player",
-                "no video is playing on the assistant's display - for a video in another "
-                "app or the browser, use computer_settings (seek_forward, seek_backward, "
+                "aucune vidéo n'est en lecture sur l'affichage de l'assistant — pour une vidéo dans une autre "
+                "application ou le navigateur, utilise computer_settings (seek_forward, seek_backward, "
                 "media_play_pause)", wanted=action)
 
         if action in ("pause", "resume"):
@@ -370,7 +370,7 @@ def video_player(parameters: dict = None, response=None, player=None,
             if bool(after.get("paused")) == (action == "pause"):
                 return outcome.done("video_player", wanted=action,
                                     position=_clock(after.get("position") or 0), verified=True)
-            return outcome.unverified("video_player", "the player has not reported the change yet",
+            return outcome.unverified("video_player", "le lecteur n'a pas encore signalé le changement",
                                       wanted=action)
 
         amount = _seconds(params.get("seconds"))
@@ -379,7 +379,7 @@ def video_player(parameters: dict = None, response=None, player=None,
             if target is None:
                 target = amount
             if target is None:
-                return outcome.ask("video_player", "to which point in the video (minutes:seconds)?")
+                return outcome.ask("video_player", "à quel moment de la vidéo (minutes:secondes) ?")
             relative = False
         else:
             if amount is None:
@@ -403,12 +403,12 @@ def video_player(parameters: dict = None, response=None, player=None,
                                 duration=_clock(duration) if duration else None, verified=True)
         return outcome.unverified(
             "video_player",
-            "the jump was sent but the player has not reached that point yet - a stream "
-            "may still be buffering", wanted=action, position=_clock(now), asked=_clock(expected))
+            "le saut a été envoyé mais le lecteur n'a pas encore atteint ce point — un flux "
+            "est peut-être encore en mémoire tampon", wanted=action, position=_clock(now), asked=_clock(expected))
 
     # ---- play / show ------------------------------------------------------
     if not source:
-        return outcome.ask("video_player", "what should I play or show?")
+        return outcome.ask("video_player", "que dois-je lire ou montrer ?")
 
     # WHERE the user meant is the model's call, because it is a question about
     # what they SAID, in whatever language they said it in. This file only
@@ -423,16 +423,16 @@ def video_player(parameters: dict = None, response=None, player=None,
     if wants_file or _looks_like_file(source):
         return outcome.failed(
             "video_player",
-            f"there is no file at '{source}'. If the exact path is not known, "
-            f"find it with file_controller (action='find') and call again with "
-            f"the path it returns", asked=source)
+            f"il n'y a aucun fichier à '{source}'. Si le chemin exact n'est pas connu, "
+            f"trouve-le avec file_controller (action='find') et rappelle avec "
+            f"le chemin qu'il renvoie", asked=source)
 
     if _is_url(source) and not _YT.search(source):
         if Path(source.split("?")[0]).suffix.lower() in _IMAGE_EXTS:
             return outcome.failed(
                 "video_player",
-                "a picture on the web cannot be shown on the display, only a "
-                "file on this computer - offer to open it in the browser",
+                "une image sur le web ne peut pas être montrée sur l'affichage, seulement un "
+                "fichier sur cet ordinateur — propose de l'ouvrir dans le navigateur",
                 url=source)
         # A direct media URL can go straight to the player; a YouTube page cannot.
         _begin_open()
@@ -497,10 +497,10 @@ def _play_youtube(player, source: str, token: int) -> None:
     # out of the name of a file that was on the user's own disk. Whether to go
     # to the browser instead is the user's decision, so it is offered, not
     # taken — `browser_control` is one sentence away if they want it.
-    _say(player, "Tell the user, in one short sentence in their own language, "
-                 f"that '{source}' could not be played on the display ({err}). "
-                 "Offer to open it in the browser instead; do NOT open it "
-                 "unless they say yes.")
+    _say(player, "Dis à l'utilisateur, en une phrase courte dans sa propre langue, "
+                 f"que '{source}' n'a pas pu être lu sur l'affichage ({err}). "
+                 "Propose de l'ouvrir dans le navigateur à la place ; ne l'ouvre PAS "
+                 "sauf s'il dit oui.")
 
 
 def _say(player, instruction: str) -> None:
@@ -515,44 +515,44 @@ def _say(player, instruction: str) -> None:
 TOOL = {
     "name": "video_player",
     "description": (
-        "Puts a VIDEO or a PICTURE on the assistant's own display, where the "
-        "avatar normally is - and closes it, mutes it or unmutes it. Use it "
-        "whenever the user wants to watch a video or look at a picture or "
-        "photo, whatever words or language they use for it. Not for facts "
-        "shown as a panel - the weather, the computer's load: another tool "
-        "draws those. "
-        "'source' accepts the full path of a file on this computer, a direct "
-        "video URL, a YouTube link, or a description to search YouTube for. "
-        "For a file, copy its path exactly from the tool that produced it; if "
-        "you do not have the path, find the file with file_controller "
-        "action='find' first - never invent one. Pictures are shown; videos "
-        "play. "
-        "Set 'source_type' from what the user MEANT: 'file' when it is "
-        "something on their own computer, 'web' when they mean YouTube or "
-        "something online, 'auto' when they did not say. "
-        "Video always starts MUTED - only call action='unmute' when the user "
-        "actually asks to hear it. action='stop' closes a picture as well. "
-        "While a video is on the display: 'forward' / 'back' with seconds "
-        "('skip 30 seconds' -> forward, seconds=30; no amount = 10), 'seek_to' "
-        "with position ('go to 1:20' -> position='1:20'), 'pause', 'resume'. "
-        "When it answers 'status=opening', say in one short sentence that you "
-        "are putting it on the display, and do not wait or call it again. "
-        "THIS IS THE TOOL FOR PLAYING ANY VIDEO OR SONG, ON YOUTUBE TOO: never "
-        "browser_control or a web search for that - they leave a page of "
-        "results; this finds the video itself and plays it. Set 'where' to "
-        "'browser' when the user wants it in YouTube / their browser / Chrome, "
-        "'display' when they want it on the assistant's own display, and leave "
-        "it out when they did not say (their setting decides). "
-        "When it answers 'status=opened where=browser', the video was opened "
-        "in the web browser, playing: say so in one short sentence. "
-        "If it fails, report why; never open a browser instead unless the user "
-        "asks for that."
+        "Met une VIDÉO ou une IMAGE sur l'affichage propre de l'assistant, là où se trouve "
+        "normalement l'avatar — et la ferme, coupe son son ou le rétablit. Utilise-le "
+        "chaque fois que l'utilisateur veut regarder une vidéo ou voir une image ou une "
+        "photo, quels que soient les mots ou la langue qu'il emploie. Pas pour des faits "
+        "affichés en panneau — la météo, la charge de l'ordinateur : un autre outil "
+        "dessine ceux-là. "
+        "'source' accepte le chemin complet d'un fichier sur cet ordinateur, une URL vidéo "
+        "directe, un lien YouTube, ou une description à chercher sur YouTube. "
+        "Pour un fichier, copie son chemin exactement depuis l'outil qui l'a produit ; si "
+        "tu n'as pas le chemin, trouve le fichier avec file_controller "
+        "action='find' d'abord — n'en invente jamais un. Les images sont montrées ; les vidéos "
+        "sont lues. "
+        "Règle 'source_type' d'après ce que l'utilisateur VOULAIT DIRE : 'file' quand c'est "
+        "quelque chose sur son propre ordinateur, 'web' quand il veut dire YouTube ou "
+        "quelque chose en ligne, 'auto' quand il ne l'a pas dit. "
+        "La vidéo démarre toujours SANS SON — n'appelle action='unmute' que lorsque l'utilisateur "
+        "demande vraiment de l'entendre. action='stop' ferme aussi une image. "
+        "Pendant qu'une vidéo est sur l'affichage : 'forward' / 'back' avec seconds "
+        "(« avance de 30 secondes » -> forward, seconds=30 ; sans quantité = 10), 'seek_to' "
+        "avec position (« va à 1:20 » -> position='1:20'), 'pause', 'resume'. "
+        "Quand il répond 'status=opening', dis en une phrase courte que tu "
+        "es en train de la mettre sur l'affichage, et n'attends pas ni ne le rappelle. "
+        "C'EST L'OUTIL POUR LIRE TOUTE VIDÉO OU CHANSON, SUR YOUTUBE AUSSI : jamais "
+        "browser_control ni une recherche web pour ça — ils laissent une page de "
+        "résultats ; celui-ci trouve la vidéo elle-même et la lit. Mets 'where' à "
+        "'browser' quand l'utilisateur la veut dans YouTube / son navigateur / Chrome, "
+        "'display' quand il la veut sur l'affichage propre de l'assistant, et laisse-le "
+        "de côté quand il ne l'a pas dit (son réglage décide). "
+        "Quand il répond 'status=opened where=browser', la vidéo a été ouverte "
+        "dans le navigateur web, en lecture : dis-le en une phrase courte. "
+        "Si ça échoue, dis pourquoi ; n'ouvre jamais un navigateur à la place sauf si l'utilisateur "
+        "le demande."
     ),
     # Used in place of `description` only when a small model is on a tool
     # budget - Gemini still gets the full text. See providers/schema.py.
     "brief": (
-        "Shows a picture or plays a video on the HUD - a file path on this "
-        "computer, a URL, a YouTube link, or a description to search for. "
+        "Montre une image ou lit une vidéo sur le HUD — un chemin de fichier sur cet "
+        "ordinateur, une URL, un lien YouTube, ou une description à chercher. "
         "source_type: file | web | auto."
     ),
     "parameters": {
@@ -560,44 +560,44 @@ TOOL = {
         "properties": {
             "action": {
                 "type": "STRING",
-                "description": ("'play' (default; also shows pictures), 'stop' "
-                                "to close it, 'unmute' to turn the sound on, "
-                                "'mute' to silence it, 'forward' / 'back' by "
-                                "seconds, 'seek_to' a position, 'pause', 'resume'."),
+                "description": ("'play' (défaut ; montre aussi les images), 'stop' "
+                                "pour la fermer, 'unmute' pour activer le son, "
+                                "'mute' pour le couper, 'forward' / 'back' de "
+                                "secondes, 'seek_to' vers une position, 'pause', 'resume'."),
                 "enum": ["play", "stop", "mute", "unmute", "forward", "back",
                          "seek_to", "pause", "resume"],
             },
             "seconds": {
                 "type": "NUMBER",
-                "description": "For forward / back: how many seconds (default 10).",
+                "description": "Pour forward / back : combien de secondes (défaut 10).",
             },
             "position": {
                 "type": "STRING",
-                "description": "For seek_to: where to go, as minutes:seconds ('1:20') or seconds.",
+                "description": "Pour seek_to : où aller, en minutes:secondes ('1:20') ou en secondes.",
             },
             "source": {
                 "type": "STRING",
                 "description": (
-                    "For action='play': a file path on this computer, a direct "
-                    "video URL, a YouTube link, or what to search "
-                    "YouTube for. Pass what the user actually named, in their "
-                    "own words."
+                    "Pour action='play' : un chemin de fichier sur cet ordinateur, une URL vidéo "
+                    "directe, un lien YouTube, ou quoi chercher sur "
+                    "YouTube. Passe ce que l'utilisateur a réellement nommé, dans ses "
+                    "propres mots."
                 ),
             },
             "source_type": {
                 "type": "STRING",
                 "description": (
-                    "Where the user means it is: 'file' on this computer, "
-                    "'web' for YouTube or online, 'auto' if they did not say."
+                    "Où l'utilisateur veut dire que ça se trouve : 'file' sur cet ordinateur, "
+                    "'web' pour YouTube ou en ligne, 'auto' s'il ne l'a pas dit."
                 ),
                 "enum": ["auto", "file", "web"],
             },
             "where": {
                 "type": "STRING",
                 "description": (
-                    "Where a video from the web plays: 'browser' (YouTube in the "
-                    "user's own browser) or 'display' (the assistant's own "
-                    "display). Leave it out when the user did not say."
+                    "Où une vidéo du web est lue : 'browser' (YouTube dans le "
+                    "navigateur propre de l'utilisateur) ou 'display' (l'affichage propre de "
+                    "l'assistant). Laisse-le de côté quand l'utilisateur ne l'a pas dit."
                 ),
                 "enum": ["browser", "display"],
             },

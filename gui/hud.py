@@ -46,6 +46,20 @@ try:
 except Exception:      # pragma: no cover — the classic core still draws
     Reactor3D = None
 
+# State codes stay English everywhere they are compared; only the word drawn
+# on the state line is French.
+_STATE_LABELS = {
+    "INITIALISING": "INITIALISATION",
+    "LISTENING":    "ÉCOUTE",
+    "SPEAKING":     "PARLE",
+    "THINKING":     "RÉFLEXION",
+    "PROCESSING":   "TRAITEMENT",
+    "SLEEPING":     "EN VEILLE",
+    "STANDBY":      "EN ATTENTE",
+    "OFFLINE":      "HORS LIGNE",
+    "MUTED":        "MICRO COUPÉ",
+}
+
 
 class HudCanvas(QWidget):
     def __init__(self, face_path: str, assistant_name: str = "J.A.R.V.I.S", parent=None):
@@ -295,7 +309,7 @@ class HudCanvas(QWidget):
             p.drawLine(QLineF(x0, y0 + sy * cut, x0 + sx * cut, y0))
         p.setFont(px_font(10, QFont.Weight.DemiBold, spacing=2.2))
         p.setPen(QPen(blend(C.PRI, 0.55)))
-        p.drawText(QRectF(m + 24, m + 8, 260, 16), Qt.AlignmentFlag.AlignVCenter, "VOICE INTERFACE")
+        p.drawText(QRectF(m + 24, m + 8, 260, 16), Qt.AlignmentFlag.AlignVCenter, "INTERFACE VOCALE")
         p.end()
         return pm
 
@@ -634,7 +648,7 @@ class HudCanvas(QWidget):
         if b > 0:
             c = at(0.35)
             rr, wd = r * 0.80, max(5.0, r * 0.045)
-            for side, value, label in ((-1, cpu, "CPU"), (1, mem, "MEM")):
+            for side, value, label in ((-1, cpu, "CPU"), (1, mem, "RAM")):
                 centre = 180.0 if side < 0 else 0.0
                 start = centre - 55.0 if side < 0 else centre + 55.0
                 span = 110.0 if side < 0 else -110.0
@@ -660,7 +674,7 @@ class HudCanvas(QWidget):
             if net and r > 120 and b >= 1.0:
                 p.setFont(px_font(9, mono=True))
                 p.setPen(QPen(with_alpha(main, 0.65)))
-                p.drawText(QRectF(c[0] - 80, c[1] + r * 0.62, 160, 14), Qt.AlignmentFlag.AlignCenter, f"NET  {net}")
+                p.drawText(QRectF(c[0] - 80, c[1] + r * 0.62, 160, 14), Qt.AlignmentFlag.AlignCenter, f"RÉSEAU  {net}")
 
         # 4 · radar sweep
         b = self._boot(0.36)
@@ -1007,15 +1021,15 @@ class HudCanvas(QWidget):
 
         # state line
         if self.muted:
-            txt, col = "MUTED", qcol(C.MUTED_C)
+            txt, col = _STATE_LABELS["MUTED"], qcol(C.MUTED_C)
         elif self.speaking:
-            txt, col = "SPEAKING", qcol(C.AMB if self.hud_style == "deck" else C.ACC)
+            txt, col = _STATE_LABELS["SPEAKING"], qcol(C.AMB if self.hud_style == "deck" else C.ACC)
         elif self.state in ("THINKING", "PROCESSING"):
-            txt, col = self.state, qcol(C.ACC2)
+            txt, col = _STATE_LABELS[self.state], qcol(C.ACC2)
         elif self.state == "LISTENING":
-            txt, col = "LISTENING", qcol(C.GREEN)
+            txt, col = _STATE_LABELS["LISTENING"], qcol(C.GREEN)
         else:
-            txt, col = str(self.state), qcol(C.PRI)
+            txt, col = _STATE_LABELS.get(str(self.state), str(self.state)), qcol(C.PRI)
         p.setFont(px_font(13, QFont.Weight.DemiBold, spacing=5))
         tw = p.fontMetrics().horizontalAdvance(txt)
         p.setPen(QPen(col))

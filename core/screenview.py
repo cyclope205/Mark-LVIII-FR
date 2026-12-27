@@ -354,7 +354,7 @@ class PartialScan(TimeoutError):
     the agent guessed a checkbox's state from the picture and got it wrong."""
 
     def __init__(self, elements: list, title: str = ""):
-        super().__init__("accessibility scan exceeded its budget")
+        super().__init__("le balayage d’accessibilité a dépassé son budget")
         self.elements = elements
         self.title = title
 
@@ -706,7 +706,7 @@ class View:
         }
         if self.degraded:
             payload["degraded"] = True
-            payload["degraded_reason"] = self.reason or "no accessibility data"
+            payload["degraded_reason"] = self.reason or "aucune donnée d’accessibilité"
         if len(self.elements) > len(chosen):
             payload["elements_omitted"] = len(self.elements) - len(chosen)
         return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
@@ -733,16 +733,16 @@ class View:
         # console as often as to the HUD, and a dash that renders as a mojibake
         # box makes a diagnostic harder to read at the moment somebody needs it.
         if self.degraded:
-            return (f"{self.app or '?'} - degraded, {len(self.elements)} elements "
-                    f"({self.reason or 'unknown'})")
+            return (f"{self.app or '?'} - dégradé, {len(self.elements)} éléments "
+                    f"({self.reason or 'inconnu'})")
         kinds: dict[str, int] = {}
         for el in self.elements:
             if el.interactable:
                 kinds[el.role] = kinds.get(el.role, 0) + 1
         parts = ", ".join(f"{n} {k}" for k, n in sorted(kinds.items()))
-        return (f"{self.app or '?'} - {len(self.elements)} elements "
-                f"via {self.source} ({parts or 'nothing interactable'}) "
-                f"in {self.scan_ms:.0f} ms")
+        return (f"{self.app or '?'} - {len(self.elements)} éléments "
+                f"via {self.source} ({parts or 'rien d’interactif'}) "
+                f"en {self.scan_ms:.0f} ms")
 
 
 # ---------------------------------------------------------------------------
@@ -998,7 +998,7 @@ def _scan_windows(hwnd: Any, scale: float, deadline: float) -> list[Element]:
         if time.monotonic() > deadline:
             if out:
                 raise PartialScan(out)
-            raise TimeoutError("accessibility scan exceeded its budget")
+            raise TimeoutError("le balayage d’accessibilité a dépassé son budget")
 
         # Let everything else breathe, every so often.
         #
@@ -1272,13 +1272,13 @@ def _scan_mac(pid: int, deadline: float) -> tuple[list[Element], str]:
 
     if not AS.AXIsProcessTrusted():
         raise PermissionError(
-            "macOS has not granted Accessibility permission to this app; "
-            "grant it in System Settings > Privacy & Security > Accessibility"
+            "macOS n’a pas accordé l’autorisation Accessibilité à cette application ; "
+            "accorde-la dans Réglages Système > Confidentialité et sécurité > Accessibilité"
         )
 
     app = AS.AXUIElementCreateApplication(pid)
     if app is None:
-        raise RuntimeError("the frontmost application exposes no accessibility tree")
+        raise RuntimeError("l’application au premier plan n’expose aucun arbre d’accessibilité")
 
     out: list[Element] = []
     title = ""
@@ -1288,7 +1288,7 @@ def _scan_mac(pid: int, deadline: float) -> tuple[list[Element], str]:
         if time.monotonic() > deadline:
             if out:
                 raise PartialScan(out, title)
-            raise TimeoutError("accessibility scan exceeded its budget")
+            raise TimeoutError("le balayage d’accessibilité a dépassé son budget")
 
         node, depth = frontier.pop(0)
         el, node_title = _element_from_ax(AS, node, len(out), depth)
@@ -1404,7 +1404,7 @@ def _scan_linux(window: Any, deadline: float) -> list[Element]:
     import pyatspi
 
     if window is None:
-        raise RuntimeError("no active window is exposed through AT-SPI")
+        raise RuntimeError("aucune fenêtre active n’est exposée via AT-SPI")
 
     out: list[Element] = []
     frontier: list[tuple[Any, int]] = [(window, 0)]
@@ -1413,7 +1413,7 @@ def _scan_linux(window: Any, deadline: float) -> list[Element]:
         if time.monotonic() > deadline:
             if out:
                 raise PartialScan(out)
-            raise TimeoutError("accessibility scan exceeded its budget")
+            raise TimeoutError("le balayage d’accessibilité a dépassé son budget")
 
         node, depth = frontier.pop(0)
         el = _element_from_atspi(pyatspi, node, len(out), depth)
@@ -1538,18 +1538,18 @@ def _scan_ocr(monitor: dict, deadline: float) -> list[Element]:
     engine = _ocr_reader()
     if engine is None:
         raise RuntimeError(
-            "no OCR engine is installed; install rapidocr-onnxruntime to read "
-            "surfaces that expose no accessibility information"
+            "aucun moteur OCR n’est installé ; installe rapidocr-onnxruntime pour lire les "
+            "surfaces qui n’exposent aucune information d’accessibilité"
         )
     if not (_HAS_MSS and _HAS_PIL):
-        raise RuntimeError("screen capture needs mss and pillow")
+        raise RuntimeError("la capture d’écran a besoin de mss et pillow")
 
     import numpy as np
 
     image, monitor, px = capture(monitor)
 
     if time.monotonic() > deadline:
-        raise TimeoutError("OCR exceeded its budget before it started")
+        raise TimeoutError("l’OCR a dépassé son budget avant de commencer")
 
     result = engine(np.array(image))
     # RapidOCR returns (results, elapsed); PaddleOCR returns a nested list. The
@@ -2598,8 +2598,8 @@ def _thinness_reason(elements: list[Element],
         # A genuinely tiny window really can have nothing in it.
         return ""
 
-    return ("this window draws its own controls and exposes almost nothing to "
-            "the accessibility system; it has to be read visually")
+    return ("cette fenêtre dessine ses propres contrôles et n’expose presque rien au "
+            "système d’accessibilité ; elle doit être lue visuellement")
 
 
 def missing_packages() -> list[str]:
@@ -2666,9 +2666,9 @@ def look(*, budget_s: float = SCAN_BUDGET_S, allow_ocr: bool = True) -> View:
         # There is nothing to be gained by reading it either. The agent's job is
         # on somebody else's window; its own HUD is never the target, and no
         # plan should ever be written against it.
-        reason = ("the assistant's own window, or the terminal it runs in, is "
-                  "in front, so there is nothing here to work on; the task's "
-                  "own program has to be in front first")
+        reason = ("la fenêtre même de l’assistant, ou le terminal où il tourne, est "
+                  "devant, donc il n’y a rien ici sur quoi travailler ; le programme même de la tâche "
+                  "doit d’abord être devant")
         view.source = "self"
         view.degraded = True
         view.reason = reason
@@ -2677,7 +2677,7 @@ def look(*, budget_s: float = SCAN_BUDGET_S, allow_ocr: bool = True) -> View:
         return view
 
     if _is_slow(window_key):
-        reason = "this window's accessibility tree was too slow to read earlier"
+        reason = "l’arbre d’accessibilité de cette fenêtre était trop lent à lire plus tôt"
     else:
         try:
             elements: list[Element] = []
@@ -2699,8 +2699,8 @@ def look(*, budget_s: float = SCAN_BUDGET_S, allow_ocr: bool = True) -> View:
                 if cut.title and not view.title:
                     view.title = cut.title
             if not view.source or view.source == "none":
-                reason = ("no accessibility package is installed for this "
-                          "platform: " + ", ".join(missing_packages()))
+                reason = ("aucun paquet d’accessibilité n’est installé pour cette "
+                          "plateforme : " + ", ".join(missing_packages()))
 
             if elements and not view.window_rect[2]:
                 # The platform would not give the window's rectangle directly;
@@ -2719,8 +2719,8 @@ def look(*, budget_s: float = SCAN_BUDGET_S, allow_ocr: bool = True) -> View:
                     view.elements = elements
                     view.degraded = False
                     if partial:
-                        view.reason = ("the window is large: its controls were read only "
-                                       "part way, the biggest and most visible first")
+                        view.reason = ("la fenêtre est grande : ses contrôles n’ont été lus qu’en "
+                                       "partie, les plus grands et les plus visibles d’abord")
                     view.digest = _digest_elements(view.app, view.title, elements)
                     view.stable_digest = _digest_stable(view.app, view.title,
                                                         elements)
@@ -2731,16 +2731,16 @@ def look(*, budget_s: float = SCAN_BUDGET_S, allow_ocr: bool = True) -> View:
                 # rather know which application it is looking at than nothing.
                 salvage, reason = elements, thin
             if not reason:
-                reason = "this window exposes no accessibility information"
+                reason = "cette fenêtre n’expose aucune information d’accessibilité"
 
         except TimeoutError:
             _mark_slow(window_key)
-            reason = ("this window's accessibility tree took longer than the "
-                      "budget allows, so it will be read visually from now on")
+            reason = ("l’arbre d’accessibilité de cette fenêtre a pris plus de temps que le "
+                      "budget ne le permet, donc elle sera lue visuellement à partir de maintenant")
         except PermissionError as e:
             reason = str(e)
         except Exception as e:
-            reason = f"the accessibility tree could not be read: {e}"
+            reason = f"l’arbre d’accessibilité n’a pas pu être lu : {e}"
 
     # -- fall back to OCR ---------------------------------------------------
     if allow_ocr and _HAS_OCR:
@@ -2751,15 +2751,15 @@ def look(*, budget_s: float = SCAN_BUDGET_S, allow_ocr: bool = True) -> View:
                 view.source = "ocr"
                 view.elements = ocr_elements
                 view.degraded = True
-                view.reason = (reason or "no accessibility data") + \
-                    "; text was read from the picture, so roles are unknown"
+                view.reason = (reason or "aucune donnée d’accessibilité") + \
+                    " ; le texte a été lu depuis l’image, donc les rôles sont inconnus"
                 view.digest = _digest_elements(view.app, view.title, ocr_elements)
                 view.stable_digest = _digest_stable(view.app, view.title,
                                                     ocr_elements)
                 view.scan_ms = (time.monotonic() - started) * 1000.0
                 return view
         except Exception as e:
-            reason = f"{reason or 'no accessibility data'}; OCR also failed: {e}"
+            reason = f"{reason or 'aucune donnée d’accessibilité'} ; l’OCR a aussi échoué : {e}"
 
     # -- nothing better exists ---------------------------------------------
     if salvage:
@@ -2772,7 +2772,7 @@ def look(*, budget_s: float = SCAN_BUDGET_S, allow_ocr: bool = True) -> View:
     else:
         view.source = "none"
         view.degraded = True
-        view.reason = reason or "nothing could be read from this screen"
+        view.reason = reason or "rien n’a pu être lu sur cet écran"
         view.digest = _digest_pixels()
         view.stable_digest = view.digest
     view.scan_ms = (time.monotonic() - started) * 1000.0

@@ -161,8 +161,8 @@ def _import_kokoro_pipeline():
         if not any(marker in err_msg for marker in _KOKORO_COMPAT_ERRORS):
             # Unrelated error (kokoro not installed, etc.)
             raise RuntimeError(
-                f"Kokoro import failed: {first_err}\n"
-                "Run: pip install kokoro>=0.9 soundfile"
+                f"Échec de l’import de Kokoro : {first_err}\n"
+                "Lance : pip install kokoro>=0.9 soundfile"
             ) from first_err
 
         # ── Version mismatch: upgrade kokoro silently and retry ──────────
@@ -176,8 +176,8 @@ def _import_kokoro_pipeline():
         if result.returncode != 0:
             stderr = result.stderr.decode(errors="replace").strip()
             raise RuntimeError(
-                f"Kokoro auto-upgrade failed: {stderr[:200]}\n"
-                "Run manually: pip install kokoro>=0.9 soundfile"
+                f"Échec de la mise à niveau automatique de Kokoro : {stderr[:200]}\n"
+                "Lance manuellement : pip install kokoro>=0.9 soundfile"
             ) from first_err
 
         # Flush any stale kokoro submodules from the import cache
@@ -190,8 +190,8 @@ def _import_kokoro_pipeline():
             return _try_import()
         except Exception as retry_err:
             raise RuntimeError(
-                f"Kokoro still broken after upgrade: {retry_err}\n"
-                "Run manually: pip install --upgrade kokoro transformers"
+                f"Kokoro toujours cassé après la mise à niveau : {retry_err}\n"
+                "Lance manuellement : pip install --upgrade kokoro transformers"
             ) from retry_err
 
 
@@ -289,11 +289,11 @@ class KokoroTTSEngine:
                     self._pipeline = _create_pipeline()
                 except Exception as _dl_err:
                     raise RuntimeError(
-                        f"Kokoro model download failed.\n"
-                        f"Internet access is required the first time to download the voice model (~330 MB).\n"
-                        f"After the first download it runs fully offline.\n"
-                        f"Tip: Switch to EdgeTTS (free, no download) in the Configure panel if offline.\n"
-                        f"Details: {_dl_err}"
+                        f"Échec du téléchargement du modèle Kokoro.\n"
+                        f"Un accès Internet est nécessaire la première fois pour télécharger le modèle vocal (~330 Mo).\n"
+                        f"Après le premier téléchargement, il fonctionne entièrement hors ligne.\n"
+                        f"Astuce : passe à EdgeTTS (gratuit, sans téléchargement) dans le panneau de configuration si tu es hors ligne.\n"
+                        f"Détails : {_dl_err}"
                     ) from _dl_err
             else:
                 raise

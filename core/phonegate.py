@@ -67,9 +67,9 @@ def ask(chat, title: str, detail: str, run: Callable[[], str],
             on_cancel()
         except Exception:
             pass
-    return (f"[NOT_DONE] '{title}' needs a confirmation on the phone, and there is no "
-            f"phone connected, so it was NOT done. Tell the user in one short sentence "
-            f"to do it at the computer.")
+    return (f"[NOT_DONE] « {title} » nécessite une confirmation sur le téléphone, et aucun "
+            f"téléphone n’est connecté ; cela n’a donc PAS été fait. Dis à l’utilisateur, en une phrase courte, "
+            f"de le faire sur l’ordinateur.")
 
 
 def answer(chat, nonce: str, step: int, yes: bool) -> str:

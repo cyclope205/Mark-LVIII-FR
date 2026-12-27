@@ -1,61 +1,67 @@
 """
-Drop-in JARVIS plugin template.
+Modèle de plugin JARVIS prêt à l'emploi.
 
-Copy this file, rename it (no leading underscore), fill in PLUGIN and run().
-No other file needs to change — JARVIS discovers this automatically at startup.
+Copie ce fichier, renomme-le (sans tiret bas au début), remplis PLUGIN et run().
+Aucun autre fichier n'a besoin de changer — JARVIS le découvre automatiquement
+au démarrage.
 
-ONE RULE IF YOUR PLUGIN NEEDS TO ASK A MODEL SOMETHING
-    Go through `core.gemini`. Never build your own `genai.Client`.
+UNE RÈGLE SI TON PLUGIN DOIT DEMANDER QUELQUE CHOSE À UN MODÈLE
+    Passe par `core.gemini`. Ne construis jamais ton propre `genai.Client`.
 
         from core import gemini
-        answer = gemini.text(prompt, tier=gemini.FAST)          # short decisions
-        answer = gemini.text(prompt, tier=gemini.SMART,         # reasoning, code
+        answer = gemini.text(prompt, tier=gemini.FAST)          # décisions courtes
+        answer = gemini.text(prompt, tier=gemini.SMART,         # raisonnement, code
                              timeout_ms=60_000)
-        data   = gemini.as_json(prompt, tier=gemini.SMART)      # structured reply
-        resp   = gemini.call(contents, tier=gemini.SMART)       # the full object
+        data   = gemini.as_json(prompt, tier=gemini.SMART)      # réponse structurée
+        resp   = gemini.call(contents, tier=gemini.SMART)       # l'objet complet
 
-    You get three things that are impossible to add afterwards: a deadline on
-    every call, a ladder that steps to another model when one is out of quota or
-    not answering, and — since Mark LVI — whatever provider the user configured
-    in ⚙ → ENGINE & PROVIDERS, so your plugin keeps working on Ollama or another
-    API when Gemini's text quota is gone.
+    Tu obtiens trois choses impossibles à ajouter après coup : une échéance sur
+    chaque appel, une échelle qui passe à un autre modèle quand l'un est à court
+    de quota ou ne répond pas, et — depuis Mark LVI — le fournisseur que
+    l'utilisateur a configuré dans ⚙ → MOTEUR & FOURNISSEURS, pour que ton
+    plugin continue de fonctionner sur Ollama ou une autre API quand le quota
+    texte de Gemini est épuisé.
 
-    A hardcoded client gets none of that and hangs forever when its one model is
-    unwell, which is the exact fault the ladder was built to end.
+    Un client codé en dur n'obtient rien de tout cela et reste bloqué pour
+    toujours quand son seul modèle va mal, ce qui est exactement le défaut que
+    l'échelle a été construite pour éliminer.
 """
 
 PLUGIN = {
     "name": "my_plugin",                     # snake_case, unique, ^[a-zA-Z_][a-zA-Z0-9_]{0,63}$
     "description": (
-        "One or two sentences Gemini uses to decide when to call this tool. "
-        "Be explicit about trigger phrases and, if it could be confused with "
-        "another tool, say which tool NOT to use instead (see game_updater's "
-        "description in main.py for the pattern)."
+        "Une ou deux phrases que Gemini utilise pour décider quand appeler cet "
+        "outil. Sois explicite sur les phrases déclencheuses et, s'il peut être "
+        "confondu avec un autre outil, dis quel outil ne PAS utiliser à la place "
+        "(voir la description de game_updater dans main.py pour le modèle)."
     ),
     "parameters": {
         "type": "OBJECT",
         "properties": {
-            "example_arg": {"type": "STRING", "description": "What this argument means"},
+            "example_arg": {"type": "STRING", "description": "Ce que signifie cet argument"},
         },
-        "required": [],   # omit or leave empty for a zero-argument tool
+        "required": [],   # omettre ou laisser vide pour un outil sans argument
     },
 }
 
 def run(parameters: dict, player=None, session_memory=None) -> str:
     """
-    parameters: dict of the args Gemini extracted, matching PLUGIN['parameters'].
-    player: the JarvisUI instance — use player.write_log(f"JARVIS: ...") to log,
-            same as actions/*.py. May be None.
-    session_memory: reserved, usually None today (core tools mostly pass None too).
-    Return a short natural-language string — this is spoken back to the user.
-    Never raise: catch your own errors and return a spoken error string instead
-    (the loader also catches exceptions as a second safety net, but don't rely on it).
+    parameters : dict des arguments extraits par Gemini, correspondant à
+                 PLUGIN['parameters'].
+    player : l'instance JarvisUI — utilise player.write_log(f"JARVIS: ...") pour
+             journaliser, comme actions/*.py. Peut être None.
+    session_memory : réservé, généralement None aujourd'hui (les outils de base
+                     passent aussi None pour la plupart).
+    Renvoie une courte chaîne en langage naturel — elle est prononcée à
+    l'utilisateur. Ne lève jamais d'exception : attrape tes propres erreurs et
+    renvoie plutôt une chaîne d'erreur prononcée (le chargeur attrape aussi les
+    exceptions comme second filet de sécurité, mais ne compte pas dessus).
     """
     example_arg = parameters.get("example_arg", "")
     try:
-        result_text = f"Did the thing with {example_arg}."
+        result_text = f"C'est fait avec {example_arg}."
     except Exception as e:
-        return f"Sir, my_plugin failed: {e}"
+        return f"Monsieur, my_plugin a échoué : {e}"
     if player:
         try:
             player.write_log(f"JARVIS: {result_text}")

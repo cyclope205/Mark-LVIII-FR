@@ -120,18 +120,18 @@ class WhisperSTT:
                 return self._model
             if find_spec("faster_whisper") is None:
                 raise RuntimeError(
-                    "faster-whisper is not installed — install it from the "
-                    "providers panel, or with: pip install faster-whisper")
+                    "faster-whisper n'est pas installé — installe-le depuis le "
+                    "panneau des fournisseurs, ou avec : pip install faster-whisper")
             if log:
-                log(f"SYS: loading the {self.model_name} speech model "
-                    f"(the first time also downloads it)")
+                log(f"SYS: chargement du modèle vocal {self.model_name} "
+                    f"(la première fois, il est aussi téléchargé)")
             # Loading is slow the first time — it downloads the model — and
             # blocking, so it happens in a thread like the recognition itself.
             self._model, took = await asyncio.to_thread(self._load_blocking)
             if log:
-                log(f"SYS: speech model ready in {took:.1f}s "
+                log(f"SYS: modèle vocal prêt en {took:.1f}s "
                     f"({self.device}, {self._compute_type()}, "
-                    f"{_threads()} threads)")
+                    f"{_threads()} fils)")
             return self._model
 
     def _transcribe_blocking(self, samples) -> str:
@@ -194,12 +194,12 @@ class WhisperSTT:
         if code == self.detected_language:
             return
         if confidence >= self._LANG_MIN_CONFIDENCE and len(text) >= self._LANG_MIN_CHARS:
-            print(f"[STT] language {self.detected_language} -> {code} "
-                  f"({confidence:.0%}, {len(text)} chars)")
+            print(f"[STT] langue {self.detected_language} -> {code} "
+                  f"({confidence:.0%}, {len(text)} caractères)")
             self.detected_language = code
             return
-        print(f"[STT] ignoring language guess {code} ({confidence:.0%}, "
-              f"{len(text)} chars) - keeping {self.detected_language}")
+        print(f"[STT] langue devinée ignorée {code} ({confidence:.0%}, "
+              f"{len(text)} caractères) - conservation de {self.detected_language}")
 
     # ── hosted ───────────────────────────────────────────────────────────────
     def _api_blocking(self, pcm: bytes, sample_rate: int) -> str:
@@ -276,22 +276,22 @@ class WhisperSTT:
             silence = audio.to_float32(b"\x00" * 3200)   # 0.1s at 16 kHz
             await asyncio.to_thread(self._transcribe_blocking, silence)
             if log:
-                log(f"SYS: speech recognition warm "
-                    f"({time.monotonic() - t0:.1f}s, paid once)")
+                log(f"SYS: reconnaissance vocale prête "
+                    f"({time.monotonic() - t0:.1f}s, payé une fois)")
         except Exception as e:
             if log:
-                log(f"SYS: speech model not ready — {type(e).__name__}: "
+                log(f"SYS: modèle vocal pas prêt — {type(e).__name__} : "
                     f"{str(e)[:100]}")
 
     def probe(self) -> tuple[bool, str]:
         if self.backend == "api":
             if not self.base_url:
-                return False, "No address set."
-            return True, "Will be checked on first use."
+                return False, "Aucune adresse définie."
+            return True, "Sera vérifié à la première utilisation."
         if find_spec("faster_whisper") is None:
-            return False, "faster-whisper is not installed."
-        return True, (f"{self.model_name} on {self.device} "
-                      f"({self._compute_type()}, {_threads()} threads)")
+            return False, "faster-whisper n'est pas installé."
+        return True, (f"{self.model_name} sur {self.device} "
+                      f"({self._compute_type()}, {_threads()} fils)")
 
 
 def _make(cfg: dict) -> WhisperSTT:
@@ -302,7 +302,7 @@ PROVIDER = {
     "id": "whisper",
     "kind": "stt",
     "label": "Whisper",
-    "hint": "On this machine with faster-whisper, or through a transcription API",
+    "hint": "Sur cette machine avec faster-whisper, ou via une API de transcription",
     # Neither backend's dependency is required to LIST this provider — httpx is
     # always present, and faster-whisper is only needed once "local" is chosen.
     # Reporting it as unavailable would hide the API backend, which needs
@@ -312,37 +312,37 @@ PROVIDER = {
     # Hearing, named the way somebody choosing it would name it. The local entry
     # is first and is the one that needs no account, no key and no connection.
     "catalog": (
-        {"id": "local", "label": "Whisper on this computer",
-         "note": "free · private · runs on the CPU", "local": True,
+        {"id": "local", "label": "Whisper sur cet ordinateur",
+         "note": "gratuit · privé · tourne sur le CPU", "local": True,
          "values": {"backend": "local", "base_url": "", "api_key": ""}},
         {"id": "groq", "label": "Groq Whisper",
-         "note": "cloud · very fast · free tier", "local": False,
+         "note": "cloud · très rapide · offre gratuite", "local": False,
          "values": {"backend": "api", "model": "whisper-large-v3-turbo",
                     "base_url": "https://api.groq.com/openai/v1"}},
         {"id": "openai", "label": "OpenAI Whisper",
-         "note": "cloud · needs a key", "local": False,
+         "note": "cloud · clé requise", "local": False,
          "values": {"backend": "api", "model": "whisper-1",
                     "base_url": "https://api.openai.com/v1"}},
     ),
     "needs": (
-        Field("backend", "Where it runs", kind="choice",
+        Field("backend", "Où il tourne", kind="choice",
               choices=("local", "api"), default="local",
-              hint="local = on this machine, nothing leaves it"),
-        Field("model", "Model", kind="choice", choices=MODELS,
+              hint="local = sur cette machine, rien n'en sort"),
+        Field("model", "Modèle", kind="choice", choices=MODELS,
               default=DEFAULT_MODEL,
-              hint="base is the fast default; small is more accurate and slower"),
-        Field("device", "Processor", kind="choice", choices=("cpu", "cuda"),
+              hint="base est le choix rapide par défaut ; small est plus précis et plus lent"),
+        Field("device", "Processeur", kind="choice", choices=("cpu", "cuda"),
               default="cpu", required=False, advanced=True,
-              hint="CPU is the default and needs no graphics card"),
-        Field("language", "Language", default="", required=False, advanced=True,
-              hint="Leave empty to detect it every time — the right setting "
-                   "unless you only ever speak one language"),
-        Field("base_url", "API address", default="", required=False,
-              hint="Only for the api backend, e.g. https://api.groq.com/openai/v1"),
-        Field("api_key", "API key", kind="secret", default="", required=False),
-        Field("download_root", "Model folder", kind="path", default="",
+              hint="Le CPU est le choix par défaut et ne demande aucune carte graphique"),
+        Field("language", "Langue", default="", required=False, advanced=True,
+              hint="Laisse vide pour la détecter à chaque fois — le bon réglage "
+                   "sauf si tu ne parles jamais qu'une seule langue"),
+        Field("base_url", "Adresse de l'API", default="", required=False,
+              hint="Uniquement pour le backend api, par ex. https://api.groq.com/openai/v1"),
+        Field("api_key", "Clé API", kind="secret", default="", required=False),
+        Field("download_root", "Dossier du modèle", kind="path", default="",
               required=False, advanced=True,
-              hint="Leave empty for the usual cache in your home folder"),
+              hint="Laisse vide pour le cache habituel dans ton dossier personnel"),
     ),
     "caps": {},
     "factory": _make,

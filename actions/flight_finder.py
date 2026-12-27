@@ -53,7 +53,9 @@ def _parse_date(raw: str) -> str:
 
     relative = {
         "today": today,
+        "aujourd'hui": today,
         "tomorrow": today + timedelta(days=1),
+        "demain": today + timedelta(days=1),
     }
     for key, val in relative.items():
         if key in lower:
@@ -62,9 +64,9 @@ def _parse_date(raw: str) -> str:
     try:
         from core import gemini
         result = gemini.text(
-            f"Today is {today.strftime('%Y-%m-%d')}. "
-            f"Convert this date expression to YYYY-MM-DD: '{raw}'. "
-            f"Return ONLY the date string, nothing else.",
+            f"Nous sommes le {today.strftime('%Y-%m-%d')}. "
+            f"Convertis cette expression de date en AAAA-MM-JJ : '{raw}'. "
+            f"Renvoie UNIQUEMENT la date, rien d'autre.",
             tier=gemini.FAST,
         )
         if re.match(r"\d{4}-\d{2}-\d{2}", result):
@@ -152,12 +154,12 @@ def _parse_flights_with_gemini(
     from google.genai import types
 
     prompt  = (
-        f"Extract flight options from {origin} to {destination} on {date} "
-        f"from this Google Flights page text:\n\n{raw_text[:12000]}\n\n"
-        f"Return a JSON array of up to 5 flights:\n"
+        f"Extrais les options de vol de {origin} à {destination} le {date} "
+        f"à partir de ce texte de page Google Flights :\n\n{raw_text[:12000]}\n\n"
+        f"Renvoie un tableau JSON de 5 vols maximum :\n"
         f'[{{"airline":"...","departure":"HH:MM","arrival":"HH:MM",'
         f'"duration":"Xh Ym","stops":0,"price":"...","currency":"USD"}}]\n'
-        f"If no flights found, return: []"
+        f"Si aucun vol n'est trouvé, renvoie : []"
     )
 
     try:
@@ -168,9 +170,9 @@ def _parse_flights_with_gemini(
             timeout_ms=30_000,
             config=types.GenerateContentConfig(
                 system_instruction=(
-                    "You are a flight data extraction expert. "
-                    "Extract flight information from raw webpage text. "
-                    "Return ONLY valid JSON — no markdown, no explanation."
+                    "Tu es un expert en extraction de données de vols. "
+                    "Extrais les informations de vols du texte brut de la page web. "
+                    "Renvoie UNIQUEMENT du JSON valide — pas de markdown, pas d'explication."
                 )
             ),
         )
@@ -189,14 +191,14 @@ def _format_spoken(
 ) -> str:
     if not flights:
         return (
-            f"I couldn't find any flights from {origin} to {destination} "
-            f"on {date}, sir. The page may not have loaded correctly."
+            f"Je n'ai trouvé aucun vol de {origin} à {destination} "
+            f"le {date}, monsieur. La page ne s'est peut-être pas chargée correctement."
         )
 
-    lines = [f"Here are the top flights from {origin} to {destination} on {date}, sir."]
+    lines = [f"Voici les meilleurs vols de {origin} à {destination} le {date}, monsieur."]
 
     for i, f in enumerate(flights[:5], 1):
-        airline   = f.get("airline",   "Unknown airline")
+        airline   = f.get("airline",   "Compagnie inconnue")
         departure = f.get("departure", "--:--")
         arrival   = f.get("arrival",   "--:--")
         duration  = f.get("duration",  "")
@@ -204,13 +206,13 @@ def _format_spoken(
         price     = f.get("price",     "")
         currency  = f.get("currency",  "")
 
-        stop_str  = "non-stop" if stops == 0 else f"{stops} stop{'s' if stops > 1 else ''}"
-        price_str = f"{price} {currency}".strip() if price else "price unavailable"
+        stop_str  = "direct" if stops == 0 else f"{stops} escale{'s' if stops > 1 else ''}"
+        price_str = f"{price} {currency}".strip() if price else "prix indisponible"
         dur_str   = f", {duration}" if duration else ""
 
         lines.append(
-            f"Option {i}: {airline}, departing {departure}, "
-            f"arriving {arrival}{dur_str}, {stop_str}, {price_str}."
+            f"Option {i} : {airline}, départ {departure}, "
+            f"arrivée {arrival}{dur_str}, {stop_str}, {price_str}."
         )
 
     # Cheapest — strip non-digits for comparison
@@ -221,8 +223,8 @@ def _format_spoken(
             key=lambda x: int(re.sub(r"[^\d]", "", str(x["price"])) or "999999"),
         )
         lines.append(
-            f"The cheapest option is {cheapest.get('airline')} "
-            f"at {cheapest.get('price')} {cheapest.get('currency', '')}."
+            f"L'option la moins chère est {cheapest.get('airline')} "
+            f"à {cheapest.get('price')} {cheapest.get('currency', '')}."
         )
 
     return " ".join(lines)
@@ -237,34 +239,34 @@ def _format_text_report(
     page_url:    str,
 ) -> str:
     lines = [
-        "JARVIS — Flight Search Results",
+        "JARVIS — Résultats de recherche de vols",
         "─" * 50,
-        f"Route     : {origin} → {destination}",
+        f"Trajet    : {origin} → {destination}",
         f"Date      : {date}",
     ]
     if return_date:
-        lines.append(f"Return    : {return_date}")
+        lines.append(f"Retour    : {return_date}")
     lines += [
-        f"Searched  : {datetime.now().strftime('%Y-%m-%d %H:%M')}",
+        f"Recherché : {datetime.now().strftime('%Y-%m-%d %H:%M')}",
         f"Source    : {page_url}",
         "─" * 50,
         "",
     ]
 
     if not flights:
-        lines.append("No flights found.")
+        lines.append("Aucun vol trouvé.")
     else:
         for i, f in enumerate(flights, 1):
             stops    = f.get("stops", 0)
-            stop_str = "Non-stop" if stops == 0 else f"{stops} stop(s)"
+            stop_str = "Direct" if stops == 0 else f"{stops} escale(s)"
             lines += [
-                f"Flight {i}:",
-                f"  Airline   : {f.get('airline',   'N/A')}",
-                f"  Departure : {f.get('departure', 'N/A')}",
-                f"  Arrival   : {f.get('arrival',   'N/A')}",
-                f"  Duration  : {f.get('duration',  'N/A')}",
-                f"  Stops     : {stop_str}",
-                f"  Price     : {f.get('price', 'N/A')} {f.get('currency', '')}",
+                f"Vol {i} :",
+                f"  Compagnie : {f.get('airline',   'N/A')}",
+                f"  Départ    : {f.get('departure', 'N/A')}",
+                f"  Arrivée   : {f.get('arrival',   'N/A')}",
+                f"  Durée     : {f.get('duration',  'N/A')}",
+                f"  Escales   : {stop_str}",
+                f"  Prix      : {f.get('price', 'N/A')} {f.get('currency', '')}",
                 "",
             ]
 
@@ -305,9 +307,9 @@ def flight_finder(parameters: dict, player=None, speak=None) -> str:
     save        = bool(params.get("save", False))
 
     if not origin or not destination:
-        return "Please provide both origin and destination, sir."
+        return "Indique-moi l'origine et la destination, monsieur."
     if not date_raw:
-        return "Please provide a departure date, sir."
+        return "Indique-moi une date de départ, monsieur."
 
     # Normalise cabin value
     if cabin not in _CABIN_CODE:
@@ -317,10 +319,10 @@ def flight_finder(parameters: dict, player=None, speak=None) -> str:
     return_date = _parse_date(return_raw) if return_raw else None
 
     if player:
-        player.write_log(f"[FlightFinder] {origin} → {destination} on {date}")
+        player.write_log(f"[FlightFinder] {origin} → {destination} le {date}")
 
     if speak:
-        speak(f"Searching flights from {origin} to {destination} on {date}, sir.")
+        speak(f"Recherche de vols de {origin} à {destination} le {date}, monsieur.")
 
     print(
         f"[FlightFinder] ▶️ {origin} → {destination} | {date}"
@@ -334,10 +336,10 @@ def flight_finder(parameters: dict, player=None, speak=None) -> str:
         )
 
         if not raw_text:
-            return "Could not retrieve flight data, sir. The page may not have loaded."
+            return "Impossible de récupérer les données de vol, monsieur. La page ne s'est peut-être pas chargée."
 
         if speak:
-            speak("Analysing the results now, sir.")
+            speak("J'analyse les résultats, monsieur.")
 
         flights = _parse_flights_with_gemini(raw_text, origin, destination, date)
         spoken  = _format_spoken(flights, origin, destination, date)
@@ -350,41 +352,41 @@ def flight_finder(parameters: dict, player=None, speak=None) -> str:
         if save and flights:
             report     = _format_text_report(flights, origin, destination, date, return_date, page_url)
             saved_path = _save_to_desktop(report, origin, destination)
-            result    += f" Results saved to Desktop: {saved_path}"
+            result    += f" Résultats enregistrés sur le Bureau : {saved_path}"
 
         return result
 
     except Exception as e:
         print(f"[FlightFinder] ❌ {e}")
-        return f"Flight search failed, sir: {e}"
+        return f"La recherche de vols a échoué, monsieur : {e}"
 
 
 # ── Tool declaration (auto-discovered by core/action_loader.py) ──────────────
 TOOL = {
     "name": "flight_finder",
-    "description": "Searches Google Flights and speaks the best options.",
+    "description": "Cherche sur Google Flights et dit les meilleures options.",
     "parameters": {
         "type": "OBJECT",
         "properties": {
             "origin": {
                 "type": "STRING",
-                "description": "Departure city or airport code"
+                "description": "Ville de départ ou code d'aéroport"
             },
             "destination": {
                 "type": "STRING",
-                "description": "Arrival city or airport code"
+                "description": "Ville d'arrivée ou code d'aéroport"
             },
             "date": {
                 "type": "STRING",
-                "description": "Departure date (any format)"
+                "description": "Date de départ (n'importe quel format)"
             },
             "return_date": {
                 "type": "STRING",
-                "description": "Return date for round trips"
+                "description": "Date de retour pour les allers-retours"
             },
             "passengers": {
                 "type": "INTEGER",
-                "description": "Number of passengers (default: 1)"
+                "description": "Nombre de passagers (défaut : 1)"
             },
             "cabin": {
                 "type": "STRING",
@@ -392,7 +394,7 @@ TOOL = {
             },
             "save": {
                 "type": "BOOLEAN",
-                "description": "Save results to Notepad"
+                "description": "Enregistrer les résultats dans le Bloc-notes"
             }
         },
         "required": [

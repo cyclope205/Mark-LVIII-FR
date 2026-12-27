@@ -347,8 +347,8 @@ def _handle_install_dialog_pyautogui(game_name: str, best_drive: dict) -> str:
         import pyautogui
         import pygetwindow as gw
     except ImportError:
-        return (f"Install dialog opened for '{game_name}'. "
-                f"Please select '{best_drive['letter']}:' and click Install manually.")
+        return (f"Boîte d'installation ouverte pour '{game_name}'. "
+                f"Sélectionne '{best_drive['letter']}:' et clique sur Installer manuellement.")
 
     pyautogui.FAILSAFE = False
     drive_label = f"{best_drive['letter']}:"
@@ -357,7 +357,7 @@ def _handle_install_dialog_pyautogui(game_name: str, best_drive: dict) -> str:
     for _ in range(30):
         time.sleep(0.5)
         for w in gw.getAllWindows():
-            if ("install" in w.title.lower() or "steam" in w.title.lower()) \
+            if ("install" in w.title.lower() or "installer" in w.title.lower() or "steam" in w.title.lower()) \
                     and w.width > 300 and w.visible:
                 install_win = w
                 break
@@ -365,7 +365,7 @@ def _handle_install_dialog_pyautogui(game_name: str, best_drive: dict) -> str:
             break
 
     if not install_win:
-        return f"Please select '{drive_label}' and click Install in Steam for '{game_name}'."
+        return f"Sélectionne '{drive_label}' et clique sur Installer dans Steam pour '{game_name}'."
 
     try:
         install_win.activate()
@@ -380,13 +380,13 @@ def _handle_install_dialog_pyautogui(game_name: str, best_drive: dict) -> str:
     pyautogui.typewrite(best_drive["letter"], interval=0.05)
     time.sleep(0.2)
     pyautogui.click(wx + int(ww * 0.72), wy + int(wh * 0.88))
-    return f"Attempted drive {drive_label} selection and Install click for '{game_name}'."
+    return f"Tentative de sélection du lecteur {drive_label} et de clic sur Installer pour '{game_name}'."
 
 
 def _handle_install_dialog(game_name: str) -> str:
     best_drive = _find_best_drive()
     if not best_drive:
-        return f"Install dialog opened for '{game_name}'. Could not detect drives."
+        return f"Boîte d'installation ouverte pour '{game_name}'. Impossible de détecter les lecteurs."
 
     drive_letter = best_drive["letter"]
     drive_label  = f"{drive_letter}:"
@@ -405,7 +405,7 @@ def _handle_install_dialog(game_name: str) -> str:
             time.sleep(0.5)
             try:
                 for hwnd in findwindows.find_windows(
-                    title_re=r"(?i)(install|yükle|steam)", visible_only=True
+                    title_re=r"(?i)(install|installer|yükle|steam)", visible_only=True
                 ):
                     try:
                         app  = Application(backend="uia").connect(handle=hwnd)
@@ -417,7 +417,7 @@ def _handle_install_dialog(game_name: str) -> str:
                                 if c.window_text()
                             ).upper()
                             if any(x in all_text for x in
-                                   ("C:", "D:", "E:", "F:", "INSTALL", "YÜKLE")):
+                                   ("C:", "D:", "E:", "F:", "INSTALL", "INSTALLER", "YÜKLE")):
                                 dialog = win
                                 break
                     except Exception:
@@ -434,13 +434,13 @@ def _handle_install_dialog(game_name: str) -> str:
         time.sleep(0.4)
         drive_selected  = _select_drive_in_dialog(dialog, drive_letter)
         install_clicked = _click_button(
-            dialog, ["install", "yükle", "next", "ileri", "ok", "tamam"]
+            dialog, ["install", "installer", "yükle", "next", "suivant", "ileri", "ok", "tamam"]
         )
 
         if install_clicked:
-            suffix = f"Selected {drive_label} and" if drive_selected else "Default drive used, but"
-            return f"{suffix} clicked Install for '{game_name}'."
-        return f"Please click Install manually in Steam for '{game_name}'."
+            suffix = f"{drive_label} sélectionné et" if drive_selected else "Lecteur par défaut utilisé, mais"
+            return f"{suffix} clic sur Installer pour '{game_name}'."
+        return f"Clique sur Installer manuellement dans Steam pour '{game_name}'."
 
     except ImportError:
         return _handle_install_dialog_pyautogui(game_name, best_drive)
@@ -514,19 +514,19 @@ def _search_steam_appid(game_name: str) -> tuple[str | None, str | None]:
 
 def _update_steam_games(steam_path: Path, game_name: str = None) -> str:
     if not _ensure_steam_running(steam_path):
-        return "Could not start Steam."
+        return "Impossible de démarrer Steam."
 
     exe   = _steam_exe(steam_path)
     games = _get_steam_games(steam_path)
     if not games:
-        return "No Steam games found."
+        return "Aucun jeu Steam trouvé."
 
     if game_name:
         name_lower = game_name.lower()
         targets    = [g for g in games if name_lower in g["name"].lower()]
         if not targets:
             available = ", ".join(g["name"] for g in games[:5])
-            return f"Game '{game_name}' not found. Installed: {available}..."
+            return f"Jeu '{game_name}' introuvable. Installés : {available}..."
     else:
         targets = games
 
@@ -550,24 +550,24 @@ def _update_steam_games(steam_path: Path, game_name: str = None) -> str:
     parts = []
     if update_started:
         names  = ", ".join(update_started[:3])
-        suffix = f" and {len(update_started) - 3} more" if len(update_started) > 3 else ""
-        parts.append(f"Update started for: {names}{suffix}.")
+        suffix = f" et {len(update_started) - 3} de plus" if len(update_started) > 3 else ""
+        parts.append(f"Mise à jour démarrée pour : {names}{suffix}.")
     if already_running:
-        parts.append(f"Already updating: {', '.join(already_running)}.")
+        parts.append(f"Déjà en mise à jour : {', '.join(already_running)}.")
     if already_updated:
         parts.append(
-            f"{already_updated[0]} is already up to date."
+            f"{already_updated[0]} est déjà à jour."
             if game_name else
-            f"{len(already_updated)} game(s) already up to date."
+            f"{len(already_updated)} jeu(x) déjà à jour."
         )
     if errors:
-        parts.append(f"Errors: {'; '.join(errors)}.")
-    return " ".join(parts) if parts else "No games to update."
+        parts.append(f"Erreurs : {'; '.join(errors)}.")
+    return " ".join(parts) if parts else "Aucun jeu à mettre à jour."
 
 def _install_steam_game(steam_path: Path, game_name: str = None,
                         app_id: str = None) -> str:
     if not _ensure_steam_running(steam_path):
-        return "Could not start Steam."
+        return "Impossible de démarrer Steam."
 
     exe             = _steam_exe(steam_path)
     installed_games = _get_steam_games(steam_path)
@@ -580,25 +580,25 @@ def _install_steam_game(steam_path: Path, game_name: str = None,
         already    = next((g for g in installed_games
                            if name_lower in g["name"].lower()), None)
     else:
-        return "Please specify a game name or AppID."
+        return "Précise un nom de jeu ou un AppID."
 
     if already:
         state = already["state"]
         name  = already["name"]
         if state == 4:
-            return f"'{name}' is already installed and up to date."
+            return f"'{name}' est déjà installé et à jour."
         if state == 1026:
-            return f"'{name}' is currently downloading or updating."
+            return f"'{name}' est en cours de téléchargement ou de mise à jour."
         if state in (6, 516):
             _launch_steam_url(exe, f"steam://update/{already['id']}")
-            return f"'{name}' has a pending update. Update started."
-        return f"'{name}' is already installed."
+            return f"'{name}' a une mise à jour en attente. Mise à jour démarrée."
+        return f"'{name}' est déjà installé."
 
     if not app_id and game_name:
         found_id, found_name = _search_steam_appid(game_name)
         if not found_id:
-            return (f"Could not find '{game_name}' on Steam. "
-                    f"Try providing the AppID directly.")
+            return (f"Impossible de trouver '{game_name}' sur Steam. "
+                    f"Essaie de fournir l'AppID directement.")
         app_id    = found_id
         game_name = found_name or game_name
         print(f"[GameUpdater] 🔍 Kuruluyor: {game_name} (AppID: {app_id})")
@@ -612,9 +612,9 @@ def _install_steam_game(steam_path: Path, game_name: str = None,
                 args=(game_name or str(app_id),),
                 daemon=True
             ).start()
-        return f"Install started for '{game_name}'. Steam will open the download dialog."
+        return f"Installation démarrée pour '{game_name}'. Steam va ouvrir la boîte de téléchargement."
     except Exception as e:
-        return f"Install failed: {e}"
+        return f"L'installation a échoué : {e}"
 
 def _get_download_status(steam_path: Path) -> str:
     games   = _get_steam_games(steam_path)
@@ -622,12 +622,12 @@ def _get_download_status(steam_path: Path) -> str:
     pending = [g for g in games if g["state"] in (6, 516)]
     lines   = []
     if active:
-        lines.append(f"Downloading: {', '.join(g['name'] for g in active)}.")
+        lines.append(f"Téléchargement : {', '.join(g['name'] for g in active)}.")
     if pending:
         names  = ", ".join(g["name"] for g in pending[:5])
-        suffix = f" and {len(pending) - 5} more" if len(pending) > 5 else ""
-        lines.append(f"Pending updates: {names}{suffix}.")
-    return " ".join(lines) if lines else "No active downloads or pending updates."
+        suffix = f" et {len(pending) - 5} de plus" if len(pending) > 5 else ""
+        lines.append(f"Mises à jour en attente : {names}{suffix}.")
+    return " ".join(lines) if lines else "Aucun téléchargement actif ni mise à jour en attente."
 
 
 def _system_shutdown() -> None:
@@ -650,7 +650,7 @@ def _watch_and_shutdown(steam_path: Path, speak=None,
         if active:
             names = ", ".join(g["name"] for g in active)
             if speak:
-                speak(f"Download started for {names}. I'll shut down when done.")
+                speak(f"Téléchargement démarré pour {names}. Je m'éteindrai quand ce sera terminé.")
             break
     else:
         return  
@@ -659,13 +659,13 @@ def _watch_and_shutdown(steam_path: Path, speak=None,
         time.sleep(check_interval)
         if not any(g["state"] == 1026 for g in _get_steam_games(steam_path)):
             if speak:
-                speak("Download complete. Shutting down now.")
+                speak("Téléchargement terminé. Extinction maintenant.")
             time.sleep(5)
             _system_shutdown()
             return
 
     if speak:
-        speak("Download taking too long. Cancelling auto-shutdown.")
+        speak("Le téléchargement prend trop de temps. Annulation de l'extinction automatique.")
 
 
 def _find_epic_exe() -> Path | None:
@@ -765,7 +765,7 @@ def _update_epic_games(epic_exe: Path, game_name: str = None) -> str:
         name_lower = game_name.lower()
         matched    = [g for g in games if name_lower in g["name"].lower()]
         if not matched:
-            return f"'{game_name}' not found in Epic."
+            return f"'{game_name}' introuvable dans Epic."
         try:
             url = f"com.epicgames.launcher://apps/{matched[0]['id']}?action=launch&silent=true"
             if is_mac():
@@ -774,9 +774,9 @@ def _update_epic_games(epic_exe: Path, game_name: str = None) -> str:
                 subprocess.Popen([str(epic_exe), url] if epic_exe else ["xdg-open", url])
             else:
                 subprocess.Popen([str(epic_exe), url])
-            return f"Opened Epic for '{matched[0]['name']}'."
+            return f"Epic ouvert pour '{matched[0]['name']}'."
         except Exception as e:
-            return f"Epic update failed: {e}"
+            return f"La mise à jour Epic a échoué : {e}"
     else:
         try:
             if is_mac():
@@ -785,8 +785,8 @@ def _update_epic_games(epic_exe: Path, game_name: str = None) -> str:
                 if epic_exe:
                     subprocess.Popen([str(epic_exe)])
                 else:
-                    return ("Epic Games is not natively supported on Linux. "
-                            "Consider using Heroic Launcher.")
+                    return ("Epic Games n'est pas pris en charge nativement sous Linux. "
+                            "Envisage d'utiliser Heroic Launcher.")
             else:
 
                 if _is_epic_running():
@@ -794,14 +794,14 @@ def _update_epic_games(epic_exe: Path, game_name: str = None) -> str:
                         subprocess.Popen([str(epic_exe),
                             f"com.epicgames.launcher://apps/{g['id']}?action=launch&silent=true"])
                         time.sleep(0.5)
-                    return f"Triggered update check for {len(games)} Epic game(s)."
+                    return f"Vérification de mise à jour déclenchée pour {len(games)} jeu(x) Epic."
                 else:
                     subprocess.Popen([str(epic_exe)])
             count = len(games)
-            return (f"Epic Games Launcher opened. {count} game(s) will be checked."
-                    if count else "Epic Games Launcher opened.")
+            return (f"Epic Games Launcher ouvert. {count} jeu(x) seront vérifiés."
+                    if count else "Epic Games Launcher ouvert.")
         except Exception as e:
-            return f"Epic launch failed: {e}"
+            return f"Le lancement d'Epic a échoué : {e}"
 
 def _schedule_daily_update(hour: int = 3, minute: int = 0) -> str:
     if is_windows(): return _schedule_windows(hour, minute)
@@ -819,8 +819,8 @@ def _schedule_windows(hour: int, minute: int) -> str:
                   "/SC", "DAILY", "/ST", f"{hour:02d}:{minute:02d}", "/F", *extra]
         result = subprocess.run(cmd, capture_output=True, text=True, **_CNW)
         if result.returncode == 0:
-            return f"Daily game update scheduled at {hour:02d}:{minute:02d}."
-    return f"Scheduling failed: {result.stderr.strip()}"
+            return f"Mise à jour quotidienne des jeux programmée à {hour:02d}:{minute:02d}."
+    return f"La programmation a échoué : {result.stderr.strip()}"
 
 
 def _schedule_mac(hour: int, minute: int) -> str:
@@ -852,10 +852,10 @@ def _schedule_mac(hour: int, minute: int) -> str:
         result = subprocess.run(["launchctl", "load", str(plist_path)],
                                 capture_output=True, text=True)
         if result.returncode == 0:
-            return f"Daily game update scheduled at {hour:02d}:{minute:02d} via launchd."
-        return f"Scheduling failed: {result.stderr.strip()}"
+            return f"Mise à jour quotidienne des jeux programmée à {hour:02d}:{minute:02d} via launchd."
+        return f"La programmation a échoué : {result.stderr.strip()}"
     except Exception as e:
-        return f"Scheduling failed: {e}"
+        return f"La programmation a échoué : {e}"
 
 
 def _schedule_linux(hour: int, minute: int) -> str:
@@ -871,10 +871,10 @@ def _schedule_linux(hour: int, minute: int) -> str:
                               input="\n".join(lines) + "\n",
                               text=True, capture_output=True)
         if proc.returncode == 0:
-            return f"Daily game update scheduled at {hour:02d}:{minute:02d} via cron."
-        return f"Scheduling failed: {proc.stderr.strip()}"
+            return f"Mise à jour quotidienne des jeux programmée à {hour:02d}:{minute:02d} via cron."
+        return f"La programmation a échoué : {proc.stderr.strip()}"
     except Exception as e:
-        return f"Scheduling failed: {e}"
+        return f"La programmation a échoué : {e}"
 
 
 def _cancel_scheduled_update() -> str:
@@ -883,15 +883,15 @@ def _cancel_scheduled_update() -> str:
             ["schtasks", "/Delete", "/TN", "JARVIS_GameUpdater", "/F"],
             capture_output=True, text=True, **_CNW
         )
-        return ("Scheduled update cancelled."
-                if result.returncode == 0 else "No scheduled update found.")
+        return ("Mise à jour programmée annulée."
+                if result.returncode == 0 else "Aucune mise à jour programmée trouvée.")
     if is_mac():
         plist_path = Path.home() / "Library" / "LaunchAgents" / "com.jarvis.gameupdater.plist"
         if plist_path.exists():
             subprocess.run(["launchctl", "unload", str(plist_path)], capture_output=True)
             plist_path.unlink()
-            return "Scheduled update cancelled."
-        return "No scheduled update found."
+            return "Mise à jour programmée annulée."
+        return "Aucune mise à jour programmée trouvée."
 
     try:
         existing = subprocess.run(["crontab", "-l"], capture_output=True, text=True)
@@ -899,9 +899,9 @@ def _cancel_scheduled_update() -> str:
                     if "JARVIS_GameUpdater" not in l]
         subprocess.run(["crontab", "-"],
                        input="\n".join(lines) + "\n", text=True)
-        return "Scheduled update cancelled."
+        return "Mise à jour programmée annulée."
     except Exception as e:
-        return f"Cancel failed: {e}"
+        return f"L'annulation a échoué : {e}"
 
 
 def _get_schedule_status() -> str:
@@ -911,27 +911,27 @@ def _get_schedule_status() -> str:
             capture_output=True, text=True, **_CNW
         )
         if result.returncode != 0:
-            return "No scheduled game update found."
+            return "Aucune mise à jour de jeux programmée trouvée."
         for line in result.stdout.strip().splitlines():
             if any(k in line for k in
                    ("Next Run", "Sonraki", "Prochaine", "Próxima", "Nächste")):
-                return f"Game update scheduled. {line.strip()}"
-        return "Game update is scheduled."
+                return f"Mise à jour des jeux programmée. {line.strip()}"
+        return "La mise à jour des jeux est programmée."
     if is_mac():
         plist_path = (Path.home() / "Library" / "LaunchAgents"
                       / "com.jarvis.gameupdater.plist")
-        return ("Game update is scheduled via launchd."
-                if plist_path.exists() else "No scheduled game update found.")
+        return ("La mise à jour des jeux est programmée via launchd."
+                if plist_path.exists() else "Aucune mise à jour de jeux programmée trouvée.")
 
     try:
         result = subprocess.run(["crontab", "-l"], capture_output=True, text=True)
         if "JARVIS_GameUpdater" in result.stdout:
             for line in result.stdout.splitlines():
                 if "JARVIS_GameUpdater" in line:
-                    return f"Game update is scheduled: {line.split('#')[0].strip()}"
-        return "No scheduled game update found."
+                    return f"La mise à jour des jeux est programmée : {line.split('#')[0].strip()}"
+        return "Aucune mise à jour de jeux programmée trouvée."
     except Exception:
-        return "No scheduled game update found."
+        return "Aucune mise à jour de jeux programmée trouvée."
 
 
 def game_updater(parameters: dict, player=None, speak=None) -> str:
@@ -957,40 +957,40 @@ def game_updater(parameters: dict, player=None, speak=None) -> str:
                 games = _get_steam_games(steam_path)
                 if games:
                     names  = ", ".join(g["name"] for g in games[:8])
-                    suffix = f" and {len(games) - 8} more" if len(games) > 8 else ""
-                    results.append(f"Steam ({len(games)} games): {names}{suffix}.")
+                    suffix = f" et {len(games) - 8} de plus" if len(games) > 8 else ""
+                    results.append(f"Steam ({len(games)} jeux) : {names}{suffix}.")
                 else:
-                    results.append("Steam: No games found.")
+                    results.append("Steam : aucun jeu trouvé.")
             else:
-                results.append("Steam: Not installed.")
+                results.append("Steam : non installé.")
         if platform in ("epic", "both"):
             if is_linux():
-                results.append("Epic: Not natively supported on Linux.")
+                results.append("Epic : non pris en charge nativement sous Linux.")
             else:
                 games = _get_epic_games()
                 if games:
                     names  = ", ".join(g["name"] for g in games[:8])
-                    suffix = f" and {len(games) - 8} more" if len(games) > 8 else ""
-                    results.append(f"Epic ({len(games)} games): {names}{suffix}.")
+                    suffix = f" et {len(games) - 8} de plus" if len(games) > 8 else ""
+                    results.append(f"Epic ({len(games)} jeux) : {names}{suffix}.")
                 else:
-                    results.append("Epic: No games found.")
-        return " | ".join(results) or "No platforms found."
+                    results.append("Epic : aucun jeu trouvé.")
+        return " | ".join(results) or "Aucune plateforme trouvée."
 
     if action == "download_status":
         if platform in ("steam", "both"):
             steam_path = _find_steam_path()
             results.append(
-                _get_download_status(steam_path) if steam_path else "Steam: Not installed."
+                _get_download_status(steam_path) if steam_path else "Steam : non installé."
             )
         if platform in ("epic", "both"):
-            results.append("Epic download status not available directly.")
+            results.append("État des téléchargements Epic non disponible directement.")
         return " ".join(results)
 
     if action in ("install", "update"):
         if platform in ("steam", "both"):
             steam_path = _find_steam_path()
             if not steam_path:
-                results.append("Steam: Not installed.")
+                results.append("Steam : non installé.")
             else:
                 if game_name:
                     installed  = _get_steam_games(steam_path)
@@ -1008,7 +1008,7 @@ def game_updater(parameters: dict, player=None, speak=None) -> str:
                                 kwargs={"steam_path": steam_path, "speak": speak},
                                 daemon=True
                             ).start()
-                            msg += " Auto-shutdown enabled."
+                            msg += " Extinction automatique activée."
                         if player: player.write_log(f"[GameUpdater] {msg[:100]}")
                         if speak:  speak(msg)
                         return msg
@@ -1018,7 +1018,7 @@ def game_updater(parameters: dict, player=None, speak=None) -> str:
                         )
                 else:
                     if action == "install":
-                        results.append("Steam: Please specify a game name to install.")
+                        results.append("Steam : précise un nom de jeu à installer.")
                     else:
                         results.append(f"Steam: {_update_steam_games(steam_path)}")
 
@@ -1028,12 +1028,12 @@ def game_updater(parameters: dict, player=None, speak=None) -> str:
                         kwargs={"steam_path": steam_path, "speak": speak},
                         daemon=True
                     ).start()
-                    results.append("Auto-shutdown enabled.")
+                    results.append("Extinction automatique activée.")
 
         if platform in ("epic", "both"):
             if is_linux():
                 results.append(
-                    "Epic: Not natively supported on Linux. Use Heroic Launcher."
+                    "Epic : non pris en charge nativement sous Linux. Utilise Heroic Launcher."
                 )
             else:
                 epic_exe = _find_epic_exe()
@@ -1042,14 +1042,14 @@ def game_updater(parameters: dict, player=None, speak=None) -> str:
                         f"Epic: {_update_epic_games(epic_exe, game_name=game_name)}"
                     )
                 else:
-                    results.append("Epic: Not installed.")
+                    results.append("Epic : non installé.")
 
-        output = " | ".join(results) or "Nothing to do."
+        output = " | ".join(results) or "Rien à faire."
         if player: player.write_log(f"[GameUpdater] {output[:100]}")
         if speak:  speak(output)
         return output
 
-    return f"Unknown action: '{action}'."
+    return f"Action inconnue : '{action}'."
 
 
 if __name__ == "__main__":
@@ -1062,37 +1062,37 @@ if __name__ == "__main__":
 # ── Tool declaration (auto-discovered by core/action_loader.py) ──────────────
 TOOL = {
     "name": "game_updater",
-    "description": "THE ONLY tool for ANY Steam or Epic Games request. Use for: installing, downloading, updating games, listing installed games, checking download status, scheduling updates. ALWAYS call directly for any Steam/Epic/game request. NEVER use browser_control or web_search for Steam/Epic.",
+    "description": "LE SEUL outil pour TOUTE demande Steam ou Epic Games. À utiliser pour : installer, télécharger, mettre à jour des jeux, lister les jeux installés, vérifier l'état des téléchargements, programmer des mises à jour. Appelle-le TOUJOURS directement pour toute demande Steam/Epic/jeu. N'utilise JAMAIS browser_control ni web_search pour Steam/Epic.",
     "parameters": {
         "type": "OBJECT",
         "properties": {
             "action": {
                 "type": "STRING",
-                "description": "update | install | list | download_status | schedule | cancel_schedule | schedule_status (default: update)"
+                "description": "update | install | list | download_status | schedule | cancel_schedule | schedule_status (défaut : update)"
             },
             "platform": {
                 "type": "STRING",
-                "description": "steam | epic | both (default: both)"
+                "description": "steam | epic | both (défaut : both)"
             },
             "game_name": {
                 "type": "STRING",
-                "description": "Game name (partial match supported)"
+                "description": "Nom du jeu (correspondance partielle prise en charge)"
             },
             "app_id": {
                 "type": "STRING",
-                "description": "Steam AppID for install (optional)"
+                "description": "AppID Steam pour l'installation (optionnel)"
             },
             "hour": {
                 "type": "INTEGER",
-                "description": "Hour for scheduled update 0-23 (default: 3)"
+                "description": "Heure de la mise à jour programmée 0-23 (défaut : 3)"
             },
             "minute": {
                 "type": "INTEGER",
-                "description": "Minute for scheduled update 0-59 (default: 0)"
+                "description": "Minute de la mise à jour programmée 0-59 (défaut : 0)"
             },
             "shutdown_when_done": {
                 "type": "BOOLEAN",
-                "description": "Shut down PC when download finishes"
+                "description": "Éteindre le PC quand le téléchargement se termine"
             }
         },
         "required": []

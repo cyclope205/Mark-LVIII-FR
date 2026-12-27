@@ -204,12 +204,12 @@ def to_prompt(decls: Iterable[Any]) -> str:
     through `caps["tool_format"] == "prompt"` rather than pretending otherwise.
     """
     lines = [
-        "You can call tools. To call one, reply with ONE JSON object and "
-        "nothing else:",
+        "Tu peux appeler des outils. Pour en appeler un, réponds avec UN seul "
+        "objet JSON et rien d'autre :",
         '  {"tool": "<name>", "args": {<arguments>}}',
-        "To answer the user instead, reply with ordinary text and no JSON.",
+        "Pour répondre à l'utilisateur à la place, réponds en texte ordinaire, sans JSON.",
         "",
-        "Available tools:",
+        "Outils disponibles :",
     ]
     for d in decls:
         name, desc, params = _parts(d)
@@ -221,7 +221,7 @@ def to_prompt(decls: Iterable[Any]) -> str:
             f"{k}{'' if k in required else '?'}: "
             f"{str((v or {}).get('type', 'string')).lower()}"
             for k, v in props.items()
-        ) or "no arguments"
+        ) or "aucun argument"
         one_line = " ".join(str(desc).split())
         if len(one_line) > 160:
             one_line = one_line[:157].rstrip() + "..."
@@ -244,8 +244,8 @@ def convert(decls: Iterable[Any], fmt: str | None):
         return None
     conv = CONVERTERS.get(fmt)
     if conv is None:
-        raise ValueError(f"unknown tool_format {fmt!r}; "
-                         f"expected one of {tuple(CONVERTERS)}")
+        raise ValueError(f"tool_format inconnu {fmt!r} ; "
+                         f"attendu : l'un de {tuple(CONVERTERS)}")
     return conv(decls)
 
 
@@ -422,9 +422,9 @@ if __name__ == "__main__":
         reg = discover_actions(root / "actions", logger=lambda m: None)
         decls.extend(reg.get_tool_declarations())
     except Exception as e:
-        print(f"(actions not loaded: {type(e).__name__}: {e})")
+        print(f"(actions non chargées : {type(e).__name__} : {e})")
 
-    print(f"\n{len(decls)} declarations, {payload_size(decls):,} characters\n")
+    print(f"\n{len(decls)} déclarations, {payload_size(decls):,} caractères\n")
 
     openai = to_openai(decls)
     anthropic = to_anthropic(decls)
@@ -434,25 +434,25 @@ if __name__ == "__main__":
     blob = json.dumps(openai) + json.dumps(anthropic)
     import re
     bad = sorted(set(re.findall(r'"type":\s*"([A-Z_]+)"', blob)))
-    print(f"OpenAI     {len(openai)} tools, {len(json.dumps(openai)):,} chars")
-    print(f"Anthropic  {len(anthropic)} tools, {len(json.dumps(anthropic)):,} chars")
-    print(f"upper-case types left behind: {bad or 'none'}")
+    print(f"OpenAI     {len(openai)} outils, {len(json.dumps(openai)):,} caractères")
+    print(f"Anthropic  {len(anthropic)} outils, {len(json.dumps(anthropic)):,} caractères")
+    print(f"types en majuscules restants : {bad or 'aucun'}")
 
     names = [d.get('name') for d in decls if isinstance(d, dict)]
-    print(f"\nnames preserved: {names == [t['function']['name'] for t in openai]}")
+    print(f"\nnoms préservés : {names == [t['function']['name'] for t in openai]}")
 
     for cap in (None, 12, 8):
         kept = budget(decls, cap)
         core = [d.get('name') for d in kept if _tier_of(d, CORE_TOOLS) == 0]
         print(f"\nmax_tools={str(cap):<5} -> {len(kept):>2} tools, "
-              f"{payload_size(kept):>6,} chars   core kept: {len(core)}")
+              f"{payload_size(kept):>6,} caractères   outils de base gardés : {len(core)}")
         if cap:
             print(f"   {', '.join(d.get('name', '?') for d in kept)}")
 
-    print("\n--- one converted declaration, in full ---")
+    print("\n--- une déclaration convertie, en entier ---")
     sample = next((t for t in openai
                    if t["function"]["name"] == "screen_process"), openai[0])
     print(json.dumps(sample, indent=2)[:1200])
 
-    print("\n--- prompt-mode fallback, first 6 lines ---")
+    print("\n--- repli mode prompt, 6 premières lignes ---")
     print("\n".join(to_prompt(budget(decls, 12)).splitlines()[:10]))

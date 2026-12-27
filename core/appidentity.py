@@ -794,44 +794,44 @@ def request_close(match: Match, timeout: float = 6.0) -> tuple[bool, str]:
     # be tidied away later. A false negative here closes the assistant, or the
     # user's editor, and there is no undo for that.
     if match.is_self or match.pid == os.getpid():
-        return False, ("that is the assistant's own process, so nothing was "
-                       "closed")
+        return False, ("c’est le processus même de l’assistant, donc rien n’a été "
+                       "fermé")
     if match.pid in own_pids():
-        return False, ("that process belongs to the assistant, so nothing was "
-                       "closed")
+        return False, ("ce processus appartient à l’assistant, donc rien n’a été "
+                       "fermé")
     try:
         target_exe = psutil.Process(match.pid).exe()
         if target_exe and os.path.normcase(target_exe) in own_exes():
-            return False, ("that is running the same program as the assistant "
-                           "itself, so nothing was closed")
+            return False, ("il exécute le même programme que l’assistant "
+                           "lui-même, donc rien n’a été fermé")
     except psutil.NoSuchProcess:
         # Gone before we could look at it. That is NOT the same as this
         # function having closed it, and reporting it as closed is how a
         # transient process turned into `status=done closed=python` — a
         # sentence that reads as the self-protection having failed.
-        return False, ("that process had already exited before it could be "
-                       "closed, so nothing was done to it")
+        return False, ("ce processus s’était déjà terminé avant de pouvoir être "
+                       "fermé, donc rien ne lui a été fait")
     except Exception:
         # Cannot read the executable. Refuse: an unknown target is not a
         # target, and the cost of being wrong is one sentence rather than a
         # process nobody meant to end.
-        return False, ("this process cannot be inspected, so it was left "
-                       "alone rather than closed on a guess")
+        return False, ("ce processus ne peut pas être inspecté ; il a donc été laissé "
+                       "tranquille plutôt que fermé au hasard")
     if not _PSUTIL:
-        return False, ("psutil is not installed, so applications cannot be "
-                       "found or closed - run: pip install psutil")
+        return False, ("psutil n’est pas installé, donc les applications ne peuvent être "
+                       "ni trouvées ni fermées — lance : pip install psutil")
 
     asked = _post_close_windows(match.pid)
     if asked == 0:
         try:
             psutil.Process(match.pid).terminate()
         except psutil.NoSuchProcess:
-            return True, "it had already exited"
+            return True, "il s’était déjà terminé"
         except psutil.AccessDenied:
-            return False, ("the system refused - it is running with higher "
-                           "privileges than the assistant")
+            return False, ("le système a refusé — il tourne avec des "
+                           "privilèges supérieurs à ceux de l’assistant")
         except Exception as exc:
-            return False, f"the close request failed ({exc})"
+            return False, f"la demande de fermeture a échoué ({exc})"
 
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -843,8 +843,8 @@ def request_close(match: Match, timeout: float = 6.0) -> tuple[bool, str]:
     # is waiting on screen, which is worth saying because the user can answer
     # it — telling them "could not close" and nothing else sends them looking
     # for a fault that is really a prompt.
-    return False, ("it is still running after being asked to close - it may be "
-                   "showing a dialog, such as asking whether to save changes")
+    return False, ("il tourne encore après la demande de fermeture — il affiche peut-être "
+                   "une boîte de dialogue, par exemple pour demander d’enregistrer les modifications")
 
 
 def _hwnds_for(pid: int) -> list[int]:

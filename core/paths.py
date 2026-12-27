@@ -75,8 +75,8 @@ def pip_install_argv(*packages: str) -> list[str] | None:
 def missing_hint(package: str) -> str:
     """One sentence on how to get a missing package."""
     if is_compiled():
-        return f"This version of the app does not include '{package}'."
-    return f"Install it with: pip install {package}"
+        return f"Cette version de l’application n’inclut pas « {package} »."
+    return f"Installe-le avec : pip install {package}"
 
 
 def user_python() -> str | None:

@@ -165,7 +165,7 @@ class Act:
         return self.ok
 
     def __str__(self) -> str:
-        head = self.action if self.ok else f"{self.action} FAILED"
+        head = self.action if self.ok else f"{self.action} ÉCHOUÉ"
         bits = [head]
         if self.target:
             bits.append(repr(self.target[:48]))
@@ -208,14 +208,14 @@ def _permitted() -> tuple[bool, str]:
     if getattr(_support, "can_control_input", True):
         return True, ""
     notes = "; ".join(getattr(_support, "notes", []) or [])
-    return False, (notes or "this session does not permit programs to drive "
-                            "the keyboard and mouse")
+    return False, (notes or "cette session ne permet pas aux programmes de piloter "
+                            "le clavier et la souris")
 
 
 def available() -> tuple[bool, str]:
     """Is actuation possible here at all? ((True, "") when it is.)"""
     if not _HAS_PYAUTOGUI:
-        return False, "pyautogui is not installed. Run: pip install pyautogui"
+        return False, "pyautogui n’est pas installé. Lance : pip install pyautogui"
     return _permitted()
 
 
@@ -255,17 +255,17 @@ def _on_screen(x: int, y: int) -> bool:
 #
 # The agent's HUD sits on the same desktop it works on, shows the goal and a log
 # of every step, and is very often the window in front when a task starts. A
-# click that lands on it, or keystrokes delivered while it has the keyboard, do
+# click that lands on it, or keystrokes delivered while it has le clavier, do
 # something to the assistant instead of to the task — and a vision model shown
 # the HUD is shown exactly the words it is looking for. So these two checks run
 # before input is delivered, on every platform, and refuse rather than warn.
 # ---------------------------------------------------------------------------
-SELF_POINT = ("that spot is on the assistant's own window, which you cannot click, move or "
-              "minimise; reach what is under it another way (the file manager's folder, or "
-              "focus/open the program you need)")
-SELF_FOCUS = ("the assistant's own window has the keyboard, so keys would go to "
-              "the assistant; bring the program the task is in to the front "
-              "first")
+SELF_POINT = ("cet endroit est sur la fenêtre même de l’assistant, que tu ne peux ni cliquer, ni déplacer ni "
+              "réduire ; atteins ce qui est dessous autrement (le dossier du gestionnaire de fichiers, ou "
+              "mets au premier plan/ouvre le programme qu’il te faut)")
+SELF_FOCUS = ("la fenêtre même de l’assistant a le clavier, donc les touches iraient à "
+              "l’assistant ; mets d’abord au premier plan le programme où se trouve la tâche "
+              "")
 
 
 def _lands_on_self(x: int, y: int) -> bool:
@@ -298,35 +298,35 @@ def _resolve(target: Target, action: str, *, for_typing: bool = False
         # A bare point has already skipped every check an element allows, which
         # is precisely why its origin is recorded and surfaced.
         if not _on_screen(target.x, target.y):
-            return None, _fail(action, "that point is off the screen",
+            return None, _fail(action, "ce point est hors de l’écran",
                                origin=target.origin, point=(target.x, target.y))
         return target, None
 
     el = target
     if el.width < 2 or el.height < 2:
-        return None, _fail(action, "that control has no clickable area",
+        return None, _fail(action, "ce contrôle n’a aucune zone cliquable",
                            target=el.label, origin="element")
 
     if not el.enabled:
         return None, _fail(
             action,
-            "that control is disabled, so clicking it would do nothing",
+            "ce contrôle est désactivé, donc le cliquer ne ferait rien",
             target=el.label, origin="element")
 
     if for_typing and el.protected:
         # The one refusal with no override. See the module docstring.
         return None, _fail(
             action,
-            "that is a password or other secret field; the user has to type "
-            "in it themselves",
+            "c’est un champ de mot de passe ou autre champ secret ; l’utilisateur doit y taper "
+            "lui-même",
             target=el.label, origin="element")
 
     cx, cy = el.center
     if not _on_screen(cx, cy):
         return None, _fail(
             action,
-            "that control is outside the visible screen; scroll it into view "
-            "first",
+            "ce contrôle est hors de l’écran visible ; fais-le défiler jusqu’à le voir "
+            "d’abord",
             target=el.label, origin="element", point=(cx, cy))
 
     return Point.from_element(el), None
@@ -347,8 +347,8 @@ def _aim_warnings(target: Target) -> list[str]:
     if not (width and height):
         return []
     if target.area >= OVERSIZED_FRACTION * width * height:
-        return ["that control covers most of the screen, so its centre is not "
-                "a precise place to click"]
+        return ["ce contrôle couvre la majeure partie de l’écran, donc son centre n’est pas "
+                "un endroit précis où cliquer"]
     return []
 
 
@@ -386,7 +386,7 @@ LANDING_SLACK_PX = 3
 
 # The error every action reports when pyautogui's corner stop fired. Callers
 # test for it (a run must end, not retry) - one string, one place.
-FAILSAFE = "aborted by the mouse-corner failsafe"
+FAILSAFE = "interrompu par la sécurité du coin de la souris"
 
 
 def _off_the_stop(x: int, y: int) -> tuple[int, int]:
@@ -436,9 +436,9 @@ def _place(x: int, y: int, duration: float = MOVE_S) -> None:
     except Exception:
         return                       # the platform will not say; nothing to check
     if abs(int(at_x) - int(x)) > LANDING_SLACK_PX or abs(int(at_y) - int(y)) > LANDING_SLACK_PX:
-        raise OffTarget(f"the cursor was sent to {x},{y} but landed at {at_x},{at_y}; "
-                        f"the screen's scaling or a locked cursor is in the way, so "
-                        f"nothing was pressed")
+        raise OffTarget(f"le curseur a été envoyé en {x},{y} mais a atterri en {at_x},{at_y} ; "
+                        f"la mise à l’échelle de l’écran ou un curseur verrouillé gêne, donc "
+                        f"rien n’a été pressé")
 
 
 def _move_to(point: Point) -> None:
@@ -484,8 +484,8 @@ def click(target: Target, *, button: str = "left", clicks: int = 1,
             actual = _occluding_process(point)
             if actual and _differs(actual, expect_process):
                 warnings.append(
-                    f"the window at that point belongs to {actual}, not "
-                    f"{expect_process}; something may be covering it")
+                    f"la fenêtre à cet endroit appartient à {actual}, pas à "
+                    f"{expect_process} ; quelque chose la recouvre peut-être")
 
         held = _hold_keys(hold)
         try:
@@ -499,13 +499,13 @@ def click(target: Target, *, button: str = "left", clicks: int = 1,
             return _fail(action, FAILSAFE,
                          target=point.label, origin=point.origin,
                          point=(point.x, point.y))
-        return _fail(action, f"the click could not be delivered: {e}",
+        return _fail(action, f"le clic n’a pas pu être délivré : {e}",
                      target=point.label, origin=point.origin,
                      point=(point.x, point.y))
 
     return Act(ok=True, action=action, target=point.label, origin=point.origin,
                point=(point.x, point.y), warnings=warnings,
-               detail=f"at {point.x},{point.y}")
+               detail=f"en {point.x},{point.y}")
 
 
 def double_click(target: Target, **kw) -> Act:
@@ -631,7 +631,7 @@ def set_value(target: Target, value: float) -> Act:
         to assistive technology - the same way a screen reader user sets it -
         and it takes effect like a person's change (measured: the setting the
         slider controls changed with it). Windows (UI Automation RangeValue)
-        today; elsewhere the answer says to use the keyboard.
+        today; elsewhere the answer says to use le clavier.
     """
     ok, why = available()
     if not ok:
@@ -641,8 +641,8 @@ def set_value(target: Target, value: float) -> Act:
         return refusal
     assert point is not None
     if _OS != "windows":
-        return _fail("set_value", "not available on this system: click the control, then "
-                     "use the arrow keys", target=point.label)
+        return _fail("set_value", "non disponible sur ce système : clique le contrôle, puis "
+                     "utilise les flèches du clavier", target=point.label)
     try:
         from ctypes import wintypes
         from pywinauto.uia_defines import IUIA
@@ -650,15 +650,15 @@ def set_value(target: Target, value: float) -> Act:
         element = IUIA().iuia.ElementFromPoint(wintypes.POINT(int(point.x), int(point.y)))
         raw = element.GetCurrentPattern(UIA.UIA_RangeValuePatternId) if element else None
         if not raw:
-            return _fail("set_value", "that control has no number to set; use the keyboard "
-                         "or the mouse", target=point.label, point=(point.x, point.y))
+            return _fail("set_value", "ce contrôle n’a aucun nombre à régler ; utilise le clavier "
+                         "ou la souris", target=point.label, point=(point.x, point.y))
         ranged = raw.QueryInterface(UIA.IUIAutomationRangeValuePattern)
         low, high = ranged.CurrentMinimum, ranged.CurrentMaximum
         if not low <= value <= high:
-            return _fail("set_value", f"{value:g} is outside this control's range "
-                         f"({low:g} to {high:g})", target=point.label, point=(point.x, point.y))
+            return _fail("set_value", f"{value:g} est hors de la plage de ce contrôle "
+                         f"({low:g} à {high:g})", target=point.label, point=(point.x, point.y))
         if ranged.CurrentIsReadOnly:
-            return _fail("set_value", "this control is read-only", target=point.label)
+            return _fail("set_value", "ce contrôle est en lecture seule", target=point.label)
         framework = str(getattr(element, "CurrentFrameworkId", "") or "").lower()
         if framework in ("win32", "winform"):
             # A classic slider takes the value through accessibility but does
@@ -668,7 +668,7 @@ def set_value(target: Target, value: float) -> Act:
             step = float(ranged.CurrentSmallChange or 1) or 1.0
             presses = int(round((value - low) / step))
             if presses > 400:
-                return _fail("set_value", "too many steps for this slider; use its arrow keys",
+                return _fail("set_value", "trop de pas pour ce curseur ; utilise ses flèches",
                              target=point.label)
             element.SetFocus()
             time.sleep(0.1)
@@ -680,12 +680,12 @@ def set_value(target: Target, value: float) -> Act:
         time.sleep(0.3)
         now = ranged.CurrentValue
         if abs(now - value) > max(1e-6, (high - low) * 0.001):
-            return _fail("set_value", f"asked for {value:g}, the control now says {now:g}",
+            return _fail("set_value", f"demandé {value:g}, le contrôle indique maintenant {now:g}",
                          target=point.label, point=(point.x, point.y))
         return Act(ok=True, action="set_value", target=point.label, origin=point.origin,
-                   point=(point.x, point.y), detail=f"set to {now:g} (range {low:g}-{high:g}), read back")
+                   point=(point.x, point.y), detail=f"réglé à {now:g} (plage {low:g}-{high:g}), relu")
     except Exception as e:
-        return _fail("set_value", f"the value could not be set: {e}", target=point.label)
+        return _fail("set_value", f"la valeur n’a pas pu être réglée : {e}", target=point.label)
 
 
 def hover(target: Target) -> Act:
@@ -706,7 +706,7 @@ def hover(target: Target) -> Act:
     try:
         _move_to(point)
     except Exception as e:
-        return _fail("hover", f"the cursor could not be moved: {e}",
+        return _fail("hover", f"le curseur n’a pas pu être déplacé : {e}",
                      target=point.label, origin=point.origin)
     return Act(ok=True, action="hover", target=point.label, origin=point.origin,
                point=(point.x, point.y))
@@ -752,7 +752,7 @@ def drag(start: Target, end: Target, *, duration: float = 0.45) -> Act:
     except Exception as e:
         if type(e).__name__ == "FailSafeException":
             return _fail("drag", FAILSAFE)
-        return _fail("drag", f"the drag could not be delivered: {e}",
+        return _fail("drag", f"le glisser n’a pas pu être délivré : {e}",
                      target=a.label, origin=a.origin)
     return Act(ok=True, action="drag", target=a.label, origin=a.origin,
                point=(b.x, b.y), detail=f"{a.x},{a.y} -> {b.x},{b.y}")
@@ -813,7 +813,7 @@ def scroll(direction: str = "down", amount: int = 3, *,
         try:
             _place(point.x, point.y)
         except Exception as e:
-            return _fail("scroll", f"the cursor could not be moved: {e}")
+            return _fail("scroll", f"le curseur n’a pas pu être déplacé : {e}")
         if _lands_on_self(point.x, point.y):
             return _fail("scroll", SELF_POINT, target=label, origin=origin)
 
@@ -822,7 +822,7 @@ def scroll(direction: str = "down", amount: int = 3, *,
         _wheel(str(direction or "down"), clicks)
         time.sleep(AFTER_KEY_S)
     except Exception as e:
-        return _fail("scroll", f"the scroll could not be delivered: {e}")
+        return _fail("scroll", f"le défilement n’a pas pu être délivré : {e}")
 
     return Act(ok=True, action="scroll", target=label, origin=origin,
                detail=f"{direction} x{clicks}")
@@ -958,7 +958,7 @@ def _chord_windows(parts: list) -> bool:
 
     WHY (beta 2026-10-12): Shift+A did not open Blender's Add menu; the user
     holding the same keys did. pyautogui sends each key with scan code 0 and no
-    pause, so a program reading the keyboard itself (raw input: 3-D tools,
+    pause, so a program reading le clavier itself (raw input: 3-D tools,
     games) cannot tell which Shift that was and sees a bare "a". Here every key
     carries its scan code, modifiers go down first with a short gap, the last
     key is held a moment, and all come up in reverse order. The key is still
@@ -997,7 +997,7 @@ def press(keys: str, *, presses: int = 1) -> Act:
 
     parts = [normalise_key(k) for k in re.split(r"[+\s]+", str(keys or "")) if k.strip()]
     if not parts:
-        return _fail("press", "no key was given")
+        return _fail("press", "aucune touche n’a été donnée")
     if _self_has_keyboard():
         return _fail("press", SELF_FOCUS, target="+".join(parts))
 
@@ -1013,7 +1013,7 @@ def press(keys: str, *, presses: int = 1) -> Act:
     except Exception as e:
         if type(e).__name__ == "FailSafeException":
             return _fail("press", FAILSAFE)
-        return _fail("press", f"the keystroke could not be delivered: {e}")
+        return _fail("press", f"la frappe n’a pas pu être délivrée : {e}")
 
     shown = "+".join(parts)
     return Act(ok=True, action="press", target=shown,
@@ -1079,7 +1079,7 @@ def type_text(text: str, *, target: Optional[Target] = None,
         label, origin = point.label, point.origin
         clicked = click(target)
         if not clicked.ok:
-            return _fail("type", f"the field could not be focused: {clicked.error}",
+            return _fail("type", f"le champ n’a pas pu recevoir le focus : {clicked.error}",
                          target=label, origin=origin)
         time.sleep(HOVER_S)
     elif _self_has_keyboard():
@@ -1087,9 +1087,9 @@ def type_text(text: str, *, target: Optional[Target] = None,
 
     if clear_first:
         if target is None:
-            warnings.append("nothing was cleared first, because no field was "
-                            "named and select-all would have hit whatever has "
-                            "the keyboard")
+            warnings.append("rien n’a été effacé d’abord, car aucun champ n’a été "
+                            "nommé et tout sélectionner aurait touché ce qui a "
+                            "le clavier")
         else:
             cleared = press("ctrl+a")
             if cleared.ok:
@@ -1102,19 +1102,19 @@ def type_text(text: str, *, target: Optional[Target] = None,
             return _fail("type", FAILSAFE)
         how, error = "", str(e)
     if error:
-        return _fail("type", f"the text could not be typed: {error}",
+        return _fail("type", f"le texte n’a pas pu être tapé : {error}",
                      target=label, origin=origin)
 
     shown = text if len(text) <= 40 else text[:40] + "..."
     return Act(ok=True, action="type", target=label, origin=origin,
                warnings=warnings,
-               detail=f"typed {shown!r} ({len(text)} chars, {how})")
+               detail=f"tapé {shown!r} ({len(text)} caractères, {how})")
 
 
 def _deliver_text(text: str) -> tuple[str, str]:
     """(how it was delivered, "") or ("", why it could not be)."""
     if not text:
-        return "nothing to type", ""
+        return "rien à taper", ""
     reasons: list[str] = []
     native = {"windows": _type_windows, "mac": _type_mac,
               "linux": _type_linux}.get(_OS)
@@ -1124,24 +1124,24 @@ def _deliver_text(text: str) -> tuple[str, str]:
         except Exception as e:
             problem = str(e)
         if problem is None:
-            return "unicode input", ""
+            return "saisie Unicode", ""
         reasons.append(problem)
 
     problem = _paste(text)
     if problem is None:
-        return "clipboard", ""
+        return "presse-papiers", ""
     reasons.append(problem)
 
     # The last resort, and only for plain ASCII: key presses, which are right
     # on a US layout and may alter symbols on others. Said in the result.
     if _is_ascii(text):
         pyautogui.write(text, interval=ASCII_INTERVAL)
-        return "key presses (symbols may differ on non-US keyboard layouts)", ""
+        return "frappes de touches (les symboles peuvent différer sur les dispositions de clavier non américaines)", ""
     return "", "; ".join(reasons)
 
 
 def _layout_keys():
-    """ch -> (virtual key, scan code, needs Shift) on the keyboard layout of the
+    """ch -> (virtual key, scan code, needs Shift) on le clavier layout of the
     window in front, or None when the character is better sent as Unicode:
     not on this layout, needs AltGr/Ctrl/Alt (those combinations are shortcuts
     in many programs), is a dead key (it would wait for the next character),
@@ -1262,8 +1262,8 @@ def _type_windows(text: str) -> Optional[str]:
         array = (INPUT * len(chunk))(*chunk)
         sent = user32.SendInput(len(chunk), array, ctypes.sizeof(INPUT))
         if sent != len(chunk):
-            return (f"Windows accepted {sent} of {len(chunk)} input records "
-                    f"(error {ctypes.get_last_error()})")
+            return (f"Windows a accepté {sent} enregistrements d’entrée sur {len(chunk)} "
+                    f"(erreur {ctypes.get_last_error()})")
         time.sleep(0.01)
     return None
 
@@ -1313,16 +1313,16 @@ def _type_linux(text: str) -> Optional[str]:
     import subprocess
 
     if os.environ.get("WAYLAND_DISPLAY") and not os.environ.get("DISPLAY"):
-        return "a Wayland session does not accept typed input from programs"
+        return "une session Wayland n’accepte pas la saisie tapée par des programmes"
     tool = shutil.which("xdotool")
     if not tool:
-        return "xdotool is not installed"
+        return "xdotool n’est pas installé"
     result = subprocess.run(
         [tool, "type", "--clearmodifiers", "--delay", "8", "--", text],
         capture_output=True, timeout=max(10.0, len(text) * 0.05))
     if result.returncode != 0:
         return (result.stderr or b"").decode("utf-8", "replace").strip() \
-            or f"xdotool exited with {result.returncode}"
+            or f"xdotool s’est terminé avec {result.returncode}"
     return None
 
 
@@ -1332,7 +1332,7 @@ def field_text() -> Optional[str]:
     be read — a canvas program (a 3-D editor, a game) has no text to copy.
 
     WHY
-        "I typed it" was the keyboard's word, not the field's: in a beta log the
+        "I typed it" was le clavier's word, not the field's: in a beta log the
         agent typed into a search box, the text never arrived, and it went on as
         if it had. Select-all-and-copy works in every program and every
         language, needs no picture of the screen and no model, so a weak
@@ -1378,7 +1378,7 @@ def text_landed(wanted: str, field: str) -> bool:
 def _paste(text: str) -> Optional[str]:
     """Put `text` in the field through the clipboard. None on success, else why not."""
     if not _HAS_PYPERCLIP:
-        return "pyperclip is not installed. Run: pip install pyperclip"
+        return "pyperclip n’est pas installé. Lance : pip install pyperclip"
     # A real import statement, so the build compiles the library in: it
     # bundles only what an import names (tools/build/build_msvc.ps1), and the
     # LazyModule above names none. The plugin whose import had carried it
@@ -1395,7 +1395,7 @@ def _paste(text: str) -> Optional[str]:
     try:
         pyperclip.copy(text)
     except Exception as e:
-        return f"the clipboard could not be written: {e}"
+        return f"le presse-papiers n’a pas pu être écrit : {e}"
 
     time.sleep(CLIPBOARD_S)
     try:
@@ -1538,10 +1538,10 @@ def _from_taskbar(name: str) -> Optional[Act]:
                 # In front by every API and still not drawn: a suspended
                 # store app's frame (measured: "focused", and not one pixel
                 # of the screen changed). Starting it wakes it.
-                return _fail("focus_app", "its window is kept hidden by the system "
-                             "(a suspended app); start it instead", target=name)
+                return _fail("focus_app", "sa fenêtre est gardée cachée par le système "
+                             "(une application suspendue) ; démarre-la plutôt", target=name)
             return Act(ok=True, action="focus_app", target=name,
-                       detail="its window on the taskbar was brought to the front and checked")
+                       detail="sa fenêtre dans la barre des tâches a été mise au premier plan et vérifiée")
     return None
 
 
@@ -1644,16 +1644,16 @@ def focus_app(name: str) -> Act:
                 return raised
         matches = appidentity.running(name)
         if not matches:
-            return _fail("focus_app", f"nothing called {name!r} appears to be running",
+            return _fail("focus_app", f"rien nommé {name!r} ne semble tourner",
                          target=name)
         on_screen = [w for w in screenview.front_windows(30)
                      if _wanted(name, w[1], w[2])]
         if not on_screen:
             return _fail(
                 "focus_app",
-                f"{name!r} is running but has no window on this desktop - it is "
-                f"suspended, minimised to the tray, or on another desktop. "
-                f"Start it instead of focusing it", target=name)
+                f"{name!r} tourne mais n’a aucune fenêtre sur ce bureau — il est "
+                f"suspendu, réduit dans la zone de notification, ou sur un autre bureau. "
+                f"Démarre-le plutôt que de le mettre au premier plan", target=name)
         raised = False
         # The processes that own the windows just seen come first. A browser,
         # an Electron app or a game launcher runs as many processes (one
@@ -1667,17 +1667,17 @@ def focus_app(name: str) -> Act:
             raised = bool(appidentity.focus(match)) or raised
             if _until(lambda: _came_forward(name)):
                 return Act(ok=True, action="focus_app", target=name,
-                           detail="window raised and checked")
+                           detail="fenêtre mise au premier plan et vérifiée")
         if raised:
             return _fail("focus_app",
-                         "the window was asked to come forward and did not; it "
-                         "may be suspended or on another desktop. Start it "
-                         "instead of focusing it", target=name)
+                         "on a demandé à la fenêtre de passer devant et elle ne l’a pas fait ; elle "
+                         "est peut-être suspendue ou sur un autre bureau. Démarre-la "
+                         "plutôt que de la mettre au premier plan", target=name)
         return _fail("focus_app",
-                     "the window could not be raised; the system refused the "
-                     "request", target=name)
+                     "la fenêtre n’a pas pu être mise au premier plan ; le système a refusé la "
+                     "demande", target=name)
     except Exception as e:
-        return _fail("focus_app", f"the window could not be raised: {e}", target=name)
+        return _fail("focus_app", f"la fenêtre n’a pas pu être mise au premier plan : {e}", target=name)
 
 
 def focus_window(pid: int, name: str = "", title: str = "") -> Act:
@@ -1693,7 +1693,7 @@ def focus_window(pid: int, name: str = "", title: str = "") -> Act:
     try:
         from core import appidentity, screenview
         if not pid or screenview.is_own_pid(int(pid)):
-            return _fail("focus_window", "that window belongs to the assistant",
+            return _fail("focus_window", "cette fenêtre appartient à l’assistant",
                          target=name or title)
         match = appidentity.Match(pid=int(pid), name=name or "", score=0,
                                   is_self=False, titles=[title] if title else [])
@@ -1702,14 +1702,14 @@ def focus_window(pid: int, name: str = "", title: str = "") -> Act:
             time.sleep(0.35)
             if _came_forward(name or title):
                 return Act(ok=True, action="focus_window", target=name or title,
-                           detail="window raised and checked")
+                           detail="fenêtre mise au premier plan et vérifiée")
             return _fail("focus_window",
-                         "the window was asked to come forward and did not",
+                         "on a demandé à la fenêtre de passer devant et elle ne l’a pas fait",
                          target=name or title)
-        return _fail("focus_window", "the system refused to raise the window",
+        return _fail("focus_window", "le système a refusé de mettre la fenêtre au premier plan",
                      target=name or title)
     except Exception as e:
-        return _fail("focus_window", f"the window could not be raised: {e}",
+        return _fail("focus_window", f"la fenêtre n’a pas pu être mise au premier plan : {e}",
                      target=name or title)
 
 

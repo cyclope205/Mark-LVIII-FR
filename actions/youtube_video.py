@@ -116,7 +116,7 @@ def _is_valid_youtube_url(url: str) -> bool:
     return bool(re.search(r"(youtube\.com|youtu\.be)", url or ""))
 
 
-def _ask_for_url(prompt_text: str = "YouTube video URL:") -> str | None:
+def _ask_for_url(prompt_text: str = "URL de la vidéo YouTube :") -> str | None:
     try:
         import tkinter as tk
         from tkinter import simpledialog
@@ -175,21 +175,21 @@ def _summarize_with_gemini(transcript: str, video_url: str) -> str:
     # A whole transcript can be 80k characters, hence the long deadline — but a
     # deadline there is, and the ladder in core/gemini.py picks the model.
     response = gemini.call(
-        f"Please summarize this YouTube video transcript:\n\n{truncated}",
+        f"Résume cette transcription de vidéo YouTube, en français :\n\n{truncated}",
         tier=gemini.SMART,
         timeout_ms=60_000,
         config=types.GenerateContentConfig(
             system_instruction=(
-                "You are JARVIS, an AI assistant. "
-                "Summarize YouTube video transcripts clearly and concisely. "
-                "Structure: 1-sentence overview, then 3-5 key points. "
-                "Be direct. Address the user as 'sir'. "
-                "Match the language of the transcript."
+                "Tu es JARVIS, un assistant IA. "
+                "Résume les transcriptions de vidéos YouTube clairement et de façon concise. "
+                "Structure : un aperçu en 1 phrase, puis 3 à 5 points clés. "
+                "Sois direct. Adresse-toi à l'utilisateur en l'appelant « monsieur ». "
+                "Réponds en français."
             )
         )
     )
     if response is None:
-        return "I couldn't reach Gemini to summarise that transcript, sir."
+        return "Je n'ai pas pu joindre Gemini pour résumer cette transcription, monsieur."
     return (response.text or "").strip()
 
 
@@ -201,7 +201,7 @@ def _save_summary(content: str, video_url: str) -> str:
     filepath = desktop / filename
 
     header = (
-        f"JARVIS — YouTube Summary\n"
+        f"JARVIS — Résumé YouTube\n"
         f"{'─' * 50}\n"
         f"URL    : {video_url}\n"
         f"Date   : {datetime.now().strftime('%Y-%m-%d %H:%M')}\n"
@@ -284,10 +284,10 @@ def _scrape_trending(region: str = "TR", max_results: int = 8) -> list[dict]:
 def _handle_play(parameters: dict, player) -> str:
     query = parameters.get("query", "").strip()
     if not query:
-        return "Please tell me what you'd like to watch, sir."
+        return "Dis-moi ce que tu aimerais regarder, monsieur."
 
     if player:
-        player.write_log(f"[YouTube] Searching: {query}")
+        player.write_log(f"[YouTube] Recherche : {query}")
 
     print(f"[YouTube] 🔍 Scraping first non-Shorts video for: {query}")
 
@@ -296,7 +296,7 @@ def _handle_play(parameters: dict, player) -> str:
     if video_url:
         print(f"[YouTube] ▶️ Opening: {video_url}")
         _open_url(video_url)
-        return f"Playing: {query}"
+        return f"Lecture : {query}"
 
     print(f"[YouTube] ⚠️ Scrape failed, opening filtered search page")
     fallback_url = (
@@ -305,46 +305,46 @@ def _handle_play(parameters: dict, player) -> str:
         f"&sp={_YT_VIDEO_FILTER}"
     )
     _open_url(fallback_url)
-    return f"Opened YouTube search for: {query} (manual selection required)"
+    return f"Recherche YouTube ouverte pour : {query} (sélection manuelle requise)"
 
 
 def _handle_summarize(parameters: dict, player, speak) -> str:
     if not _TRANSCRIPT_OK:
-        return "youtube-transcript-api is not installed. Run: pip install youtube-transcript-api"
+        return "youtube-transcript-api n'est pas installé. Lance : pip install youtube-transcript-api"
 
-    url = _ask_for_url("Please paste the YouTube video URL:")
+    url = _ask_for_url("Colle l'URL de la vidéo YouTube :")
     if not url:
-        return "No URL provided, sir. Summary cancelled."
+        return "Aucune URL fournie, monsieur. Résumé annulé."
     if not _is_valid_youtube_url(url):
-        return "That doesn't appear to be a valid YouTube URL, sir."
+        return "Cela ne semble pas être une URL YouTube valide, monsieur."
 
     video_id = _extract_video_id(url)
     if not video_id:
-        return "Could not extract video ID from that URL, sir."
+        return "Impossible d'extraire l'identifiant de la vidéo de cette URL, monsieur."
 
     if player:
-        player.write_log(f"[YouTube] Summarizing: {url}")
+        player.write_log(f"[YouTube] Résumé : {url}")
     if speak:
-        speak("Fetching the transcript now, sir. One moment.")
+        speak("Je récupère la transcription, monsieur. Un instant.")
 
     transcript = _get_transcript(video_id)
     if not transcript:
-        return "I couldn't retrieve a transcript for that video, sir."
+        return "Je n'ai pas pu récupérer de transcription pour cette vidéo, monsieur."
 
     if speak:
-        speak("Transcript retrieved. Generating summary now.")
+        speak("Transcription récupérée. Je génère le résumé.")
 
     try:
         summary = _summarize_with_gemini(transcript, url)
     except Exception as e:
-        return f"Summary generation failed, sir: {e}"
+        return f"La génération du résumé a échoué, monsieur : {e}"
 
     if speak:
         speak(summary)
 
     if parameters.get("save", False):
         saved_path = _save_summary(summary, url)
-        return f"Summary complete and saved to Desktop: {saved_path}"
+        return f"Résumé terminé et enregistré sur le Bureau : {saved_path}"
 
     return summary
 
@@ -352,30 +352,32 @@ def _handle_summarize(parameters: dict, player, speak) -> str:
 def _handle_get_info(parameters: dict, player, speak) -> str:
     url = parameters.get("url", "").strip()
     if not url:
-        url = _ask_for_url("Please paste the YouTube video URL:")
+        url = _ask_for_url("Colle l'URL de la vidéo YouTube :")
     if not url or not _is_valid_youtube_url(url):
-        return "Please provide a valid YouTube URL, sir."
+        return "Fournis une URL YouTube valide, monsieur."
 
     video_id = _extract_video_id(url)
     if not video_id:
-        return "Could not extract video ID, sir."
+        return "Impossible d'extraire l'identifiant de la vidéo, monsieur."
 
     if player:
-        player.write_log(f"[YouTube] Getting info: {url}")
+        player.write_log(f"[YouTube] Récupération des infos : {url}")
 
     info = _scrape_video_info(video_id)
     if not info:
-        return "Could not retrieve video information, sir."
+        return "Impossible de récupérer les informations de la vidéo, monsieur."
 
+    _labels = {"title": "Titre", "channel": "Chaîne", "views": "Vues",
+               "duration": "Durée", "likes": "J'aime"}
     lines = [
-        f"{key.capitalize()}: {info[key]}"
+        f"{_labels[key]} : {info[key]}"
         for key in ("title", "channel", "views", "duration", "likes")
         if key in info
     ]
     result = "\n".join(lines)
 
     if speak:
-        speak(f"Here's the video info, sir. {result.replace(chr(10), '. ')}")
+        speak(f"Voici les infos de la vidéo, monsieur. {result.replace(chr(10), '. ')}")
 
     return result
 
@@ -384,20 +386,20 @@ def _handle_trending(parameters: dict, player, speak) -> str:
     region = parameters.get("region", "TR").upper()
 
     if player:
-        player.write_log(f"[YouTube] Trending: {region}")
+        player.write_log(f"[YouTube] Tendances : {region}")
 
     trending = _scrape_trending(region=region, max_results=8)
     if not trending:
-        return f"Could not fetch trending videos for region {region}, sir."
+        return f"Impossible de récupérer les vidéos tendance pour la région {region}, monsieur."
 
-    lines  = [f"Top trending videos in {region}:"]
+    lines  = [f"Vidéos tendance en {region} :"]
     lines += [f"{v['rank']}. {v['title']} — {v['channel']}" for v in trending]
     result = "\n".join(lines)
 
     if speak:
         top3   = trending[:3]
-        spoken = "Here are the top trending videos, sir. " + ". ".join(
-            f"Number {v['rank']}: {v['title']} by {v['channel']}" for v in top3
+        spoken = "Voici les vidéos tendance, monsieur. " + ". ".join(
+            f"Numéro {v['rank']} : {v['title']} par {v['channel']}" for v in top3
         )
         speak(spoken)
 
@@ -428,45 +430,45 @@ def youtube_video(
     handler = _ACTION_MAP.get(action)
     if handler is None:
         return (
-            f"Unknown YouTube action: '{action}'. "
-            "Available: play, summarize, get_info, trending."
+            f"Action YouTube inconnue : '{action}'. "
+            "Disponibles : play, summarize, get_info, trending."
         )
 
     try:
         if action == "play":
-            return handler(params, player) or "Done."
-        return handler(params, player, speak) or "Done."
+            return handler(params, player) or "Terminé."
+        return handler(params, player, speak) or "Terminé."
     except Exception as e:
         print(f"[YouTube] ❌ Error in {action}: {e}")
-        return f"YouTube {action} failed, sir: {e}"
+        return f"YouTube {action} a échoué, monsieur : {e}"
 
 
 # ── Tool declaration (auto-discovered by core/action_loader.py) ──────────────
 TOOL = {
     "name": "youtube_video",
-    "description": "Controls YouTube. Use for: playing videos, summarizing a video's content, getting video info, or showing trending videos.",
+    "description": "Contrôle YouTube. À utiliser pour : lire des vidéos, résumer le contenu d'une vidéo, obtenir les infos d'une vidéo ou montrer les vidéos tendance.",
     "parameters": {
         "type": "OBJECT",
         "properties": {
             "action": {
                 "type": "STRING",
-                "description": "play | summarize | get_info | trending (default: play)"
+                "description": "play | summarize | get_info | trending (défaut : play)"
             },
             "query": {
                 "type": "STRING",
-                "description": "Search query for play action"
+                "description": "Requête de recherche pour l'action play"
             },
             "save": {
                 "type": "BOOLEAN",
-                "description": "Save summary to Notepad (summarize only)"
+                "description": "Enregistrer le résumé dans le Bloc-notes (summarize uniquement)"
             },
             "region": {
                 "type": "STRING",
-                "description": "Country code for trending e.g. TR, US"
+                "description": "Code pays pour trending, ex. FR, US"
             },
             "url": {
                 "type": "STRING",
-                "description": "Video URL for get_info action"
+                "description": "URL de la vidéo pour l'action get_info"
             }
         },
         "required": []

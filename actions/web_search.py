@@ -80,7 +80,7 @@ def _get_api_key() -> str:
 
 def _gemini_search(query: str) -> str:
     if not _gemini_available():
-        raise _QuotaCooldown("Gemini grounding is in quota cooldown")
+        raise _QuotaCooldown("L'ancrage Gemini est en pause quota")
 
     from core import gemini
 
@@ -91,7 +91,7 @@ def _gemini_search(query: str) -> str:
                                config={"tools": [{"google_search": {}}]},
                                timeout_ms=30_000)
         if response is None:
-            raise RuntimeError("every Gemini model on the ladder failed")
+            raise RuntimeError("tous les modèles Gemini de l'échelle ont échoué")
     except Exception as e:
         _note_gemini_error(e)
         raise
@@ -103,7 +103,7 @@ def _gemini_search(query: str) -> str:
 
     text = text.strip()
     if not text:
-        raise ValueError("Gemini returned an empty response.")
+        raise ValueError("Gemini a renvoyé une réponse vide.")
     return text
 
 
@@ -204,9 +204,9 @@ def image_results(query: str, max_results: int = 12) -> list[dict]:
 
 def _format_ddg(query: str, results: list[dict]) -> str:
     if not results:
-        return f"No results found for: {query}"
+        return f"Aucun résultat trouvé pour : {query}"
 
-    lines = [f"Search results for: {query}\n"]
+    lines = [f"Résultats de recherche pour : {query}\n"]
     for i, r in enumerate(results, 1):
         if r.get("title"):   lines.append(f"{i}. {r['title']}")
         if r.get("snippet"): lines.append(f"   {r['snippet']}")
@@ -217,9 +217,9 @@ def _format_ddg(query: str, results: list[dict]) -> str:
 
 def _format_news(query: str, results: list[dict]) -> str:
     if not results:
-        return f"No news found for: {query}"
+        return f"Aucune actualité trouvée pour : {query}"
 
-    lines = [f"Latest news: {query}\n"]
+    lines = [f"Dernières actualités : {query}\n"]
     for i, r in enumerate(results, 1):
         title = r.get("title", "")
         if not title:
@@ -246,7 +246,7 @@ def _gemini_headlines(n: int = 5) -> tuple[list[str], str]:
     from core import gemini
 
     response = gemini.call(
-        f"Current world news: {n} headlines. Numbered list, titles only.",
+        f"Actualités mondiales du moment : {n} titres. Liste numérotée, titres uniquement, en français.",
         tier=gemini.SEARCH,
         config={"tools": [{"google_search": {}}]},
         timeout_ms=30_000,
@@ -302,14 +302,14 @@ def _news(query: str) -> str:
     exactly what the briefing wants, so it goes first and Gemini is only touched
     when DDG comes back empty.
     """
-    gemini_query = f"latest news today: {query}" if query else "top world news today"
-    ddg_query    = query if query else "world news today"
+    gemini_query = f"dernières actualités aujourd'hui : {query}" if query else "principales actualités mondiales aujourd'hui"
+    ddg_query    = query if query else "actualités mondiales aujourd'hui"
 
     def _ddg_attempt() -> str:
         return _format_news(ddg_query, _ddg_news(ddg_query, max_results=8))
 
     text = _run_bounded(_ddg_attempt, timeout=5.0, label="DDG news")
-    if text and len(text) > 60 and not text.startswith("No news found"):
+    if text and len(text) > 60 and not text.startswith("Aucune actualité trouvée"):
         return text
 
     text = _run_bounded(
@@ -318,7 +318,7 @@ def _news(query: str) -> str:
     if text and len(text) > 60:
         return text
 
-    return f"No news found for: {query}"
+    return f"Aucune actualité trouvée pour : {query}"
 
 
 def _research(query: str) -> str:
@@ -327,8 +327,8 @@ def _research(query: str) -> str:
     Falls back to a wider DDG fetch.
     """
     research_query = (
-        f"Comprehensive, detailed explanation of: {query}. "
-        "Include background context, key facts, current state, and important nuances."
+        f"Explication complète et détaillée de : {query}. Réponds en français. "
+        "Inclus le contexte, les faits clés, l'état actuel et les nuances importantes."
     )
     try:
         return _gemini_search(research_query)
@@ -340,19 +340,19 @@ def _research(query: str) -> str:
 
 def _price(query: str) -> str:
     """Product price lookup — searches for current market prices."""
-    price_query = f"current price of {query} — how much does it cost today"
+    price_query = f"prix actuel de {query} — combien ça coûte aujourd'hui ; réponds en français"
     try:
         return _gemini_search(price_query)
     except Exception as e:
         _log_gemini_failure("Gemini price", e)
-        results = _ddg_search(f"{query} price buy", max_results=6)
+        results = _ddg_search(f"{query} prix acheter", max_results=6)
         return _format_ddg(query, results)
 
 
 def _compare(items: list[str], aspect: str) -> str:
     query = (
-        f"Compare {', '.join(items)} in terms of {aspect}. "
-        "Give specific facts and data."
+        f"Compare {', '.join(items)} du point de vue {aspect}. Réponds en français. "
+        "Donne des faits et des données précis."
     )
     try:
         return _gemini_search(query)
@@ -366,7 +366,7 @@ def _compare(items: list[str], aspect: str) -> str:
         except Exception:
             all_results[item] = []
 
-    lines = [f"Comparison — {aspect.upper()}", "─" * 40]
+    lines = [f"Comparaison — {aspect.upper()}", "─" * 40]
     for item in items:
         lines.append(f"\n▸ {item}")
         for r in all_results.get(item, [])[:2]:
@@ -395,7 +395,7 @@ def web_search(
     aspect = params.get("aspect", "general").strip() or "general"
 
     if not query and not items:
-        return "Please provide a search query."
+        return "Donne-moi une requête de recherche."
 
     if items and mode not in ("compare",):
         mode = "compare"
@@ -419,7 +419,7 @@ def web_search(
 
     except Exception as e:
         print(f"[WebSearch] ❌ All backends failed: {e}")
-        return outcome.failed("web_search", f"the search failed: {e}",
+        return outcome.failed("web_search", f"la recherche a échoué : {e}",
                               query=query or ", ".join(items))
 
     # EVERYTHING BELOW THIS LINE WAS WRITTEN BY STRANGERS.
@@ -439,13 +439,13 @@ def web_search(
 # ── Tool declaration (auto-discovered by core/action_loader.py) ──────────────
 TOOL = {
     "name": "web_search",
-    "description": "Searches the web. Use for anything that changes or that you are not sure of — news, events, results, prices, schedules, anything recent — always prefer this over guessing. Not for settled general knowledge you are sure of (a country's capital, a definition, history, arithmetic, a translation): answer that directly. Modes: 'search' (default), 'news' (latest headlines on a topic), 'research' (deep comprehensive answer), 'price' (product cost lookup), 'compare' (side-by-side comparison of items).",
+    "description": "Cherche sur le web. À utiliser pour tout ce qui change ou dont tu n'es pas sûr — actualités, événements, résultats, prix, horaires, tout ce qui est récent — préfère toujours cela à deviner. Pas pour les connaissances générales établies dont tu es sûr (la capitale d'un pays, une définition, l'histoire, l'arithmétique, une traduction) : réponds directement. Modes : 'search' (défaut), 'news' (derniers titres sur un sujet), 'research' (réponse approfondie et complète), 'price' (recherche du prix d'un produit), 'compare' (comparaison côte à côte d'éléments).",
     "parameters": {
         "type": "OBJECT",
         "properties": {
             "query": {
                 "type": "STRING",
-                "description": "Search query or topic"
+                "description": "Requête de recherche ou sujet"
             },
             "mode": {
                 "type": "STRING",
@@ -456,11 +456,11 @@ TOOL = {
                 "items": {
                     "type": "STRING"
                 },
-                "description": "Items to compare (compare mode)"
+                "description": "Éléments à comparer (mode compare)"
             },
             "aspect": {
                 "type": "STRING",
-                "description": "Comparison aspect: price | specs | reviews | features"
+                "description": "Aspect de comparaison : price | specs | reviews | features"
             }
         },
         "required": [

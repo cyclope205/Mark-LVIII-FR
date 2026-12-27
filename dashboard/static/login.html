@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -135,20 +135,20 @@
 <body>
   <div class="card" id="card">
     <div class="logo"><em>J</em>ARVIS</div>
-    <div class="sub">Remote Access</div>
-    <p id="reconnecting">Reconnecting…</p>
-    <p class="hint">Press <strong style="color:var(--text)">Remote Control</strong> in the JARVIS desktop app to get a QR code or session key.</p>
+    <div class="sub">Accès à distance</div>
+    <p id="reconnecting">Reconnexion…</p>
+    <p class="hint">Appuyez sur <strong style="color:var(--text)">Remote Control</strong> dans l'application JARVIS sur l'ordinateur pour obtenir un code QR ou une clé de session.</p>
     <div class="key-wrap">
       <input class="key-input" id="key" type="text" maxlength="6"
              autocomplete="off" autocorrect="off" spellcheck="false"
              placeholder="· · · · · ·">
     </div>
     <div class="err" id="err"></div>
-    <button class="btn" onclick="doLogin()">CONNECT</button>
+    <button class="btn" onclick="doLogin()">SE CONNECTER</button>
     <p class="voice-note">
-      🎤 <strong style="color:var(--text)">Voice commands:</strong> open
-      <code>chrome://flags</code> on your phone, search
-      <code>Insecure origins treated as secure</code>, add your JARVIS URL, tap Relaunch.
+      🎤 <strong style="color:var(--text)">Commandes vocales :</strong> ouvrez
+      <code>chrome://flags</code> sur votre téléphone, recherchez
+      <code>Insecure origins treated as secure</code>, ajoutez l'URL de JARVIS, touchez Relaunch.
     </p>
   </div>
 
@@ -198,7 +198,7 @@
         });
         data = await r.json();
       } catch (e) {
-        document.getElementById('err').textContent = 'Connection error';
+        document.getElementById('err').textContent = 'Erreur de connexion';
         shake(); return;
       }
       if (data.ok && data.token) {
@@ -208,7 +208,7 @@
       } else {
         inp.value = '';
         inp.focus();
-        document.getElementById('err').textContent = 'Invalid or expired key';
+        document.getElementById('err').textContent = 'Clé invalide ou expirée';
         shake();
       }
     }

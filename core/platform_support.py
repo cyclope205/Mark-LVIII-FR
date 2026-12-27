@@ -95,11 +95,11 @@ def detect() -> Support:
         # a native extension, so this cannot be a hard answer — it is a warning
         # attached to the thing people actually get wrong.
         support.notes.append(
-            "macOS asks for two permissions before an assistant can drive the "
-            "computer: Accessibility (to type and click) and Screen Recording "
-            "(to see the screen), both under System Settings > Privacy & "
-            "Security. Until they are granted, those actions appear to succeed "
-            "and do nothing."
+            "macOS demande deux autorisations avant qu’un assistant puisse piloter l’"
+            "ordinateur : Accessibilité (pour taper et cliquer) et Enregistrement de l’écran "
+            "(pour voir l’écran), toutes deux dans Réglages Système > Confidentialité et "
+            "sécurité. Tant qu’elles ne sont pas accordées, ces actions semblent réussir "
+            "et ne font rien."
         )
         return support
 
@@ -112,9 +112,9 @@ def detect() -> Support:
         support.can_capture_screen = False
         support.can_focus_windows = False
         support.notes.append(
-            "No graphical session was found, so nothing on this machine can be "
-            "typed, clicked, captured or focused. Voice, memory, files and the "
-            "web still work."
+            "Aucune session graphique n’a été trouvée, donc rien sur cette machine ne peut être "
+            "tapé, cliqué, capturé ni mis au premier plan. La voix, la mémoire, les fichiers et le "
+            "Web fonctionnent toujours."
         )
         return support
 
@@ -126,12 +126,12 @@ def detect() -> Support:
         support.can_capture_screen = False
         support.can_focus_windows = False
         support.notes.append(
-            "This is a Wayland session, which does not let one program type, "
-            "click, capture the screen or raise another program's window — by "
-            "design, not by fault. Opening applications, files, the web, "
-            "memory and the whole voice pipeline are unaffected. Logging out "
-            "and choosing an Xorg session at the login screen restores the "
-            "rest."
+            "C’est une session Wayland, qui ne laisse pas un programme taper, "
+            "cliquer, capturer l’écran ni mettre la fenêtre d’un autre programme au premier plan — par "
+            "conception, pas par défaut. L’ouverture d’applications, les fichiers, le Web, "
+            "la mémoire et toute la chaîne vocale ne sont pas affectés. Se déconnecter "
+            "et choisir une session Xorg à l’écran de connexion rétablit le "
+            "reste."
         )
         return support
 
@@ -139,9 +139,9 @@ def detect() -> Support:
     if not (shutil.which("xdotool") or shutil.which("wmctrl")):
         support.can_focus_windows = False
         support.notes.append(
-            "Neither xdotool nor wmctrl is installed, so an application that "
-            "is already running cannot be brought to the front — it will be "
-            "launched again instead. Install either one to fix that."
+            "Ni xdotool ni wmctrl n’est installé, donc une application qui "
+            "tourne déjà ne peut pas être mise au premier plan — elle sera "
+            "relancée à la place. Installe l’un des deux pour corriger cela."
         )
     return support
 
@@ -156,18 +156,18 @@ def describe_for_model(support: Support) -> list[str]:
     lines: list[str] = []
     if not support.can_control_input:
         lines.append(
-            "- You CANNOT type, click, press keys or move the mouse in this "
-            "session: this operating system does not permit one program to "
-            "drive another. Do not attempt it and do not report having done "
-            "it — say plainly that this machine does not allow it.")
+            "- Tu NE PEUX PAS taper, cliquer, appuyer sur des touches ni déplacer la souris dans cette "
+            "session : ce système d’exploitation ne permet pas à un programme d’en "
+            "piloter un autre. N’essaie pas et ne prétends pas l’avoir fait "
+            "— dis simplement que cette machine ne le permet pas.")
     if not support.can_capture_screen:
         lines.append(
-            "- You CANNOT see the screen in this session, for the same reason. "
-            "Say so rather than describing anything.")
+            "- Tu NE PEUX PAS voir l’écran dans cette session, pour la même raison. "
+            "Dis-le plutôt que de décrire quoi que ce soit.")
     if not support.can_focus_windows and support.can_control_input:
         lines.append(
-            "- You cannot bring an already-running application to the front "
-            "here; opening it starts another window instead.")
+            "- Tu ne peux pas mettre au premier plan une application déjà en cours d’exécution "
+            "ici ; l’ouvrir démarre une autre fenêtre à la place.")
     return lines
 
 

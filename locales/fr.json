@@ -1,0 +1,18 @@
+{
+  "_comment": "Phrases que les plugins demandent par clé (core/i18n.t). Les mêmes clés que locales/en.json de Torvis ; ajoute une clé ici quand un plugin commence à en utiliser une.",
+  "confirm.build_code": "Écrire du code et l'exécuter sur cet ordinateur",
+  "confirm.call": "Appeler {to} sur WhatsApp",
+  "confirm.dev_project": "Créer un projet et l'exécuter sur cet ordinateur (des paquets peuvent être installés)",
+  "confirm.run_code": "Exécuter du code sur cet ordinateur : {name}",
+  "confirm.screen_step_irreversible": "Une étape à l'écran qui ne peut pas être annulée",
+  "confirm.send_email": "Envoyer un e-mail à {to}",
+  "ui.log.online": "{name} en ligne.",
+  "ui.log.online_sleeping": "{name} en ligne — en veille. Dis « {phrase} » pour me réveiller.",
+  "confirm.screen_step": "Étape suivante à l'écran",
+  "ui.lock.locked": "VERROUILLÉ",
+  "ui.lock.other_way": "Déverrouiller autrement",
+  "ui.lock.licence_hint": "Ton code PIN de déverrouillage",
+  "ui.lock.unlock": "DÉVERROUILLER",
+  "ui.lock.wrong": "Ce n'est pas le code PIN de déverrouillage.",
+  "ui.lock.wait": "Trop de tentatives. Réessaie dans {seconds} s."
+}

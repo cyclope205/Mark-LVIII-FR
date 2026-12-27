@@ -41,10 +41,10 @@ class WhisperSTT:
                     self._model = WhisperModel(model_name, device=device, compute_type=compute)
                 except Exception as _dl_err:
                     raise RuntimeError(
-                        f"Whisper '{model_name}' model download failed.\n"
-                        f"Internet access is required the first time to download the speech model (~75–290 MB).\n"
-                        f"After the first download it runs fully offline.\n"
-                        f"Details: {_dl_err}"
+                        f"Échec du téléchargement du modèle Whisper « {model_name} ».\n"
+                        f"Un accès Internet est nécessaire la première fois pour télécharger le modèle de parole (~75–290 Mo).\n"
+                        f"Après le premier téléchargement, il fonctionne entièrement hors ligne.\n"
+                        f"Détails : {_dl_err}"
                     ) from _dl_err
             else:
                 raise

@@ -114,8 +114,8 @@ def unverified(action: str, reason: str, /, **facts: Any) -> str:
     happening, which is why the sentence spells out what may not be said.
     """
     return _line(UNVERIFIED, action, {**facts, "reason": reason}) + (
-        " -- NOT confirmed. Tell the user plainly that you asked and cannot "
-        "confirm it worked, and say what they can check. Do NOT say it is done."
+        " -- NON confirmé. Dis clairement à l’utilisateur que tu l’as demandé et que tu ne peux pas "
+        "confirmer que cela a fonctionné, et dis-lui ce qu’il peut vérifier. Ne dis PAS que c’est fait."
     )
 
 
@@ -127,8 +127,8 @@ def failed(action: str, reason: str, /, **facts: Any) -> str:
     "returncode 1".
     """
     return _line(FAILED, action, {**facts, "reason": reason}) + (
-        " -- This did NOT happen. Tell the user so in their own language, with "
-        "the reason. Do not claim any part of it succeeded."
+        " -- Cela n’a PAS eu lieu. Dis-le à l’utilisateur dans sa propre langue, avec "
+        "la raison. Ne prétends pas qu’une partie a réussi."
     )
 
 
@@ -157,9 +157,9 @@ def started(action: str, /, **facts: Any) -> str:
         the user can see it, and a second announcement is noise.
     """
     return _line(STARTED, action, facts) + (
-        " -- UNDER WAY, not finished. Say in one short sentence, in the user's "
-        "own language, that it is being done. Do not say it is complete, and "
-        "do not call this tool again to check."
+        " -- EN COURS, pas terminé. Dis en une phrase courte, dans la langue de l’utilisateur, "
+        "que c’est en train de se faire. Ne dis pas que c’est terminé, et "
+        "ne rappelle pas cet outil pour vérifier."
     )
 
 
@@ -173,8 +173,8 @@ def ask(action: str, question: str, /, **facts: Any) -> str:
     Closing the wrong window loses somebody's unsaved work in the same way.
     """
     return _line(ASK, action, {**facts, "question": question}) + (
-        " -- NOTHING was done yet. Put this question to the user in their own "
-        "language and wait for their answer before calling again."
+        " -- RIEN n’a encore été fait. Pose cette question à l’utilisateur dans sa propre "
+        "langue et attends sa réponse avant de rappeler."
     )
 
 

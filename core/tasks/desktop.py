@@ -76,9 +76,9 @@ def _notify(event: str, task: dict | None, text: str) -> None:
     title = task.get("title") or ""
     deliver = task.get("deliver") or "voice"
     if event == "started":
-        _call("write_log", f"SYS: Background task started — {title}")
+        _call("write_log", f"SYS: Tâche d’arrière-plan démarrée — {title}")
     elif event == "done":
-        _call("write_log", f"SYS: Background task finished — {title}")
+        _call("write_log", f"SYS: Tâche d’arrière-plan terminée — {title}")
         if deliver == "silent":
             return
         report = task.get("report") or ""
@@ -86,25 +86,25 @@ def _notify(event: str, task: dict | None, text: str) -> None:
         # user's words and goes in the body, where it is not upper-cased.
         body = f"{title}\n\n{(task.get('result') or '').strip()}"
         if report:
-            body += f"\n\n— Full report: {report}"
-        _call("show_content", "BACKGROUND TASK", body[:4000])
+            body += f"\n\n— Rapport complet : {report}"
+        _call("show_content", "TÂCHE D’ARRIÈRE-PLAN", body[:4000])
         if deliver == "voice":
             from core import outcome
             _call("request_say",
-                  "[BACKGROUND TASK FINISHED] A task the user gave you earlier is done: "
+                  "[BACKGROUND TASK FINISHED] Une tâche que l’utilisateur t’a donnée plus tôt est terminée : "
                   f"'{(task.get('task') or '')[:200]}'. Tell the user in one or two sentences "
-                  "what came of it — the headline, not the whole result — and that the full "
-                  "result is on the screen and saved as a report. Speak in the user's language. "
-                  "Do not call any tool for this.\n"
+                  "ce qu’il en est ressorti — l’essentiel, pas tout le résultat — et que le résultat complet "
+                  "est à l’écran et enregistré comme rapport. Parle dans la langue de l’utilisateur. "
+                  "N’appelle aucun outil pour cela.\n"
                   + outcome.untrusted("task-result", (task.get("result") or "")[:3000]))
     elif event == "failed":
-        _call("write_log", f"ERR: Background task failed — {title}: {(task.get('error') or '')[:160]}")
+        _call("write_log", f"ERR: Tâche d’arrière-plan échouée — {title} : {(task.get('error') or '')[:160]}")
         if deliver != "silent":
             _call("request_say",
-                  f"[BACKGROUND TASK FAILED] The background task '{title[:120]}' could not finish: "
-                  f"{(task.get('error') or 'unknown reason')[:200]}. Tell the user in one short "
-                  f"sentence, in their language. Do not call any tool for this.")
+                  f"[BACKGROUND TASK FAILED] La tâche d’arrière-plan « {title[:120]} » n’a pas pu se terminer : "
+                  f"{(task.get('error') or 'raison inconnue')[:200]}. Dis-le à l’utilisateur en une phrase courte, "
+                  f"dans sa langue. N’appelle aucun outil pour cela.")
     elif event == "waiting":
-        _call("write_log", f"SYS: Background task waiting for a model (quota) — {title}")
+        _call("write_log", f"SYS: Tâche d’arrière-plan en attente d’un modèle (quota) — {title}")
     elif event == "cancelled":
-        _call("write_log", f"SYS: Background task cancelled — {title}")
+        _call("write_log", f"SYS: Tâche d’arrière-plan annulée — {title}")

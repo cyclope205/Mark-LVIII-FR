@@ -65,12 +65,12 @@ MIN_WRITE_SECONDS = 45
 
 FINDING_DECL = {
     "name": "record_finding",
-    "description": ("Record one finding for the report. claim = the fact in your own words; "
-                    "source_url = the page it came from; quote = a short passage copied EXACTLY from "
-                    "that page which supports it (it is checked against the page's text); stance = "
-                    "supports | contradicts | context; date = when the source says it happened or was "
-                    "published, if given. Record contradicting evidence too. Only recorded findings "
-                    "reach the report."),
+    "description": ("Enregistre un résultat pour le rapport. claim = le fait dans tes propres mots ; "
+                    "source_url = la page d’où il vient ; quote = un court passage copié EXACTEMENT de "
+                    "cette page qui l’appuie (il est vérifié contre le texte de la page) ; stance = "
+                    "supports | contradicts | context ; date = quand la source dit que c’est arrivé ou a été "
+                    "publié, si c’est donné. Enregistre aussi les preuves contraires. Seuls les résultats enregistrés "
+                    "atteignent le rapport."),
     "parameters": {"type": "OBJECT", "properties": {
         "claim": {"type": "STRING"},
         "source_url": {"type": "STRING"},
@@ -83,17 +83,17 @@ FINDING_DECL = {
 
 DONE_DECL = {
     "name": "subquestion_done",
-    "description": ("Close the current question: summary = at most two plain sentences on what the "
-                    "evidence says, in the language of the task; confidence = low | medium | high."),
+    "description": ("Ferme la question actuelle : summary = au plus deux phrases simples sur ce que les "
+                    "preuves disent, dans la langue de la tâche ; confidence = low | medium | high."),
     "parameters": {"type": "OBJECT", "properties": {
         "summary": {"type": "STRING"},
         "confidence": {"type": "STRING", "enum": ["low", "medium", "high"]}},
         "required": ["summary"]},
 }
 
-_CHECK_LABEL = {"exact": "quote verified", "partial": "quote partly verified",
-                "missing": "QUOTE NOT FOUND ON THE PAGE — unverified",
-                "unread": "page could not be read — unverified", "no-quote": "no quote — unverified"}
+_CHECK_LABEL = {"exact": "citation vérifiée", "partial": "citation partiellement vérifiée",
+                "missing": "CITATION INTROUVABLE SUR LA PAGE — non vérifiée",
+                "unread": "page illisible — non vérifiée", "no-quote": "aucune citation — non vérifiée"}
 
 
 class _Stop(Exception):
@@ -218,17 +218,17 @@ class ResearchRunner:
             t.setdefault("research", {}).setdefault("user_updates", []).extend(notes),
             t.update(notes_in=[])))
         if turns is not None:
-            turns.append({"role": "user", "text": "[UPDATE FROM THE USER, while you work]\n"
+            turns.append({"role": "user", "text": "[MISE À JOUR DE L’UTILISATEUR, pendant que tu travailles]\n"
                                                   + "\n".join(f"- {n}" for n in notes)})
 
     def _updates_block(self) -> str:
         ups = self._state().get("user_updates") or []
-        return ("\n[UPDATES FROM THE USER]\n" + "\n".join(f"- {u}" for u in ups)) if ups else ""
+        return ("\n[MISES À JOUR DE L’UTILISATEUR]\n" + "\n".join(f"- {u}" for u in ups)) if ups else ""
 
     # ── model calls ──────────────────────────────────────────────────────────
     def _system(self, phase: str, body: str) -> str:
         base = self.e._system_prompt(self._task(), self.profile, True)
-        return f"{base}\n\n[PHASE: {phase}]\n{body.strip()}"
+        return f"{base}\n\n[PHASE : {phase}]\n{body.strip()}"
 
     def _call(self, system: str, turns: list, decls) -> dict:
         began = self.e._clock()
@@ -239,7 +239,7 @@ class ResearchRunner:
             if err.transient:
                 self.store.update(self.tid, status="waiting_quota",
                                   quota_until=self.e._clock() + QUOTA_WAIT)
-                self.e._event(self.tid, "state", "waiting for a model: " + str(err)[:160])
+                self.e._event(self.tid, "state", "en attente d’un modèle : " + str(err)[:160])
                 self.e._notify("waiting", self.tid, str(err))
             else:
                 self.e._finish(self.tid, "failed", error=str(err))
@@ -252,7 +252,7 @@ class ResearchRunner:
         try:
             return self.ask(system, trim_turns(turns), None)
         except NoModel as err:
-            self.e._event(self.tid, "state", "verification skipped: " + str(err)[:120])
+            self.e._event(self.tid, "state", "vérification ignorée : " + str(err)[:120])
             return None
         finally:
             self._spend(self.e._clock() - began)
@@ -322,13 +322,13 @@ class ResearchRunner:
         claim = " ".join(str(args.get("claim") or "").split())[:700]
         url = str(args.get("source_url") or "").strip()
         if not claim or not url.startswith(("http://", "https://")):
-            return outcome.failed("record_finding", "needs the claim and the http(s) source_url it came from")
+            return outcome.failed("record_finding", "il faut le claim et la source_url http(s) d’où il vient")
         page = self._page_text(url)
         if not page and "fetch_page" in self.tools.names and _url_key(url) not in self._auto_tried:
             # Recorded from a page never opened: open it now, so the quote is
             # checked against the page rather than taken on trust.
             self._auto_tried.add(_url_key(url))
-            self.e._event(self.tid, "tool", f"fetch_page {url[:120]} (to check a quote)")
+            self.e._event(self.tid, "tool", f"fetch_page {url[:120]} (pour vérifier une citation)")
             self.tools.execute("fetch_page", {"url": url})
             page = self._page_text(url)
         src = self._source(url, title=args.get("source_title") or "")
@@ -346,12 +346,12 @@ class ResearchRunner:
         self.e._event(self.tid, "finding", f"[{src['n']}] {claim}")
         reply = outcome.done("record_finding", source=src["n"], quote_check=support)
         if support == "unread":
-            reply += " -- The page could not be read, so this finding counts as unverified."
+            reply += " -- La page n’a pas pu être lue, donc ce résultat compte comme non vérifié."
         elif support == "missing":
-            reply += (" -- That quote is not on the page. Copy the exact words from the page, or this "
-                      "finding counts as unverified.")
+            reply += (" -- Cette citation n’est pas sur la page. Copie les mots exacts de la page, ou ce "
+                      "résultat compte comme non vérifié.")
         elif support == "no-quote":
-            reply += " -- Without a quote this finding counts as unverified; add the exact words."
+            reply += " -- Sans citation, ce résultat compte comme non vérifié ; ajoute les mots exacts."
         return reply
 
     # ── the stages ───────────────────────────────────────────────────────────
@@ -385,19 +385,19 @@ class ResearchRunner:
         task = self._task()
         minutes = task["budget"]["minutes"]
         n = 2 if minutes <= 3 else 4 if minutes <= 12 else 6 if minutes <= 40 else MAX_SUBQ
-        system = self._system("PLAN", f"""
-Plan the research. Do not answer the question yet.
-Split it into at most {n} sub-questions that together make a complete answer, most
-important first. For each, give 2-4 search queries — in the language the topic is
-best documented in, plus the task's language where that helps.
-Return ONLY a JSON object:
-{{"goal": "the question in one sentence",
-  "report_language": "the language the task is written in",
-  "complete_answer": "what a complete answer must contain",
+        system = self._system("PLANIFIER", f"""
+Planifie la recherche. Ne réponds pas encore à la question.
+Découpe-la en au plus {n} sous-questions qui forment ensemble une réponse complète, les plus
+importantes d’abord. Pour chacune, donne 2 à 4 requêtes de recherche — dans la langue où le sujet est
+le mieux documenté, plus la langue de la tâche quand cela aide.
+Renvoie UNIQUEMENT un objet JSON :
+{{"goal": "la question en une phrase",
+  "report_language": "la langue dans laquelle la tâche est écrite",
+  "complete_answer": "ce qu’une réponse complète doit contenir",
   "subquestions": [{{"q": "...", "queries": ["...", "..."]}}]}}""")
         began = self.e._clock()
         self._pull_steering()
-        reply = self._call(system, [{"role": "user", "text": f"[TASK]\n{task['task']}"
+        reply = self._call(system, [{"role": "user", "text": f"[TÂCHE]\n{task['task']}"
                                                               f"{self._updates_block()}"}], None)
         self._spend(self.e._clock() - began, 1)
         data = parse_json(reply.get("text")) or {}
@@ -416,7 +416,7 @@ Return ONLY a JSON object:
         from core.tasks.store import write_json
         write_json(self.wd / "plan.json", plan)
         self._set_state(phase="investigate", plan=plan, cycle=0)
-        self._progress(f"Plan: {len(plan['subqs'])} questions — " + " | ".join(s["q"] for s in plan["subqs"]))
+        self._progress(f"Plan : {len(plan['subqs'])} questions — " + " | ".join(s["q"] for s in plan["subqs"]))
 
     def _mark(self, sid: int, **fields) -> None:
         if "summary" in fields:
@@ -442,7 +442,7 @@ Return ONLY a JSON object:
         pending = [s for s in self._state()["plan"]["subqs"] if s["status"] != "done"]
         for s in pending:
             self._mark(s["id"], status="done", confidence=s.get("confidence") or "low",
-                       summary=s.get("summary") or "not investigated: out of time")
+                       summary=s.get("summary") or "non étudiée : plus de temps")
         self._set_state(phase="write" if (self._wrap() or self._left() <= self._reserve()) else "review")
 
     def _subquestion(self, sid: int) -> None:
@@ -457,28 +457,27 @@ Return ONLY a JSON object:
         key = f"sq{sid}"
         turns = self.store.load_turns(self.tid, key)
         if not turns:
-            others = "\n".join(f"  {s['id']}. {s['q']}" + ("  (done)" if s["status"] == "done" else "")
+            others = "\n".join(f"  {s['id']}. {s['q']}" + ("  (terminée)" if s["status"] == "done" else "")
                                for s in plan["subqs"])
             turns = [{"role": "user", "text": (
-                f"[RESEARCH GOAL] {plan['goal']}\n[THE PLAN]\n{others}\n\n"
-                f"[NOW: QUESTION {sid}] {sq['q']}\n"
-                f"Suggested searches: {'; '.join(sq['queries']) or 'your own'}\n"
-                f"Time for this question: about {allot_s / 60:.1f} minutes, {allot_r} rounds."
+                f"[OBJECTIF DE RECHERCHE] {plan['goal']}\n[LE PLAN]\n{others}\n\n"
+                f"[MAINTENANT : QUESTION {sid}] {sq['q']}\n"
+                f"Recherches suggérées : {'; '.join(sq['queries']) or 'les tiennes'}\n"
+                f"Temps pour cette question : environ {allot_s / 60:.1f} minutes, {allot_r} tours."
                 f"{self._updates_block()}")}]
             self.store.save_turns(self.tid, turns, key)
         self.e._event(self.tid, "progress", f"Question {sid}: {sq['q']}")
 
-        system = self._system("INVESTIGATE", f"""
-Investigate ONE question from the plan.
-- Find sources with search_web (several phrasings, other languages where useful), then OPEN
-  the best results with fetch_page before recording anything from them. Prefer primary
-  sources — the study, the official page, the original announcement — and check how recent
-  they are.
-- Record every useful fact with record_finding: the claim, the source_url, and a short quote
-  copied EXACTLY from the page. Record evidence that contradicts, too.
-- The question is done when at least {MIN_SOURCES}-3 independent sources have been read and
-  recorded, or when searching only repeats what you have. Then call subquestion_done.
-- Only recorded findings reach the report. Do not write the report here.""")
+        system = self._system("ENQUÊTER", f"""
+Enquête sur UNE question du plan.
+- Trouve des sources avec search_web (plusieurs formulations, d’autres langues quand c’est utile), puis OUVRE
+  les meilleurs résultats avec fetch_page avant d’en enregistrer quoi que ce soit. Préfère les sources primaires
+  — l’étude, la page officielle, l’annonce d’origine — et vérifie à quel point elles sont récentes.
+- Enregistre chaque fait utile avec record_finding : le claim, la source_url et une courte citation
+  copiée EXACTEMENT de la page. Enregistre aussi les preuves contraires.
+- La question est terminée quand au moins {MIN_SOURCES} à 3 sources indépendantes ont été lues et
+  enregistrées, ou quand la recherche ne fait que répéter ce que tu as. Appelle alors subquestion_done.
+- Seuls les résultats enregistrés atteignent le rapport. N’écris pas le rapport ici.""")
         decls = self.tools.declarations() + [FINDING_DECL, DONE_DECL]
         seen: dict[str, str] = {}
         wrap_rounds = 0
@@ -494,10 +493,10 @@ Investigate ONE question from the plan.
                 wrap_rounds += 1
                 if wrap_rounds > 2:
                     self._mark(sid, status="done", confidence="low",
-                               summary="closed for time before a summary was written")
+                               summary="fermée faute de temps avant qu’un résumé soit écrit")
                     return
-                turns.append({"role": "user", "text": "[WRAP UP THIS QUESTION] Time for it is spent. "
-                                                      "Record any findings not yet recorded, then call "
+                turns.append({"role": "user", "text": "[CONCLUS CETTE QUESTION] Son temps est écoulé. "
+                                                      "Enregistre tout résultat pas encore enregistré, puis appelle "
                                                       "subquestion_done."})
                 now_decls = [FINDING_DECL, DONE_DECL]
 
@@ -547,10 +546,10 @@ Investigate ONE question from the plan.
         if not wrapping and not sq.get("nudged") and len(mine) < MIN_SOURCES and used_fraction < 0.6:
             self._mark(sid, nudged=True)
             return (outcome.failed("subquestion_done",
-                                   f"not yet: findings for this question come from {len(mine)} page(s) read "
-                                   f"in full. Read at least {MIN_SOURCES - len(mine)} more independent "
-                                   f"source(s) with fetch_page and record what they say — unless you have "
-                                   f"searched and there are none; then call this again and say so."), False)
+                                   f"pas encore : les résultats pour cette question viennent de {len(mine)} page(s) lue(s) "
+                                   f"en entier. Lis au moins {MIN_SOURCES - len(mine)} source(s) indépendante(s) de plus "
+                                   f"avec fetch_page et enregistre ce qu’elles disent — sauf si tu as "
+                                   f"cherché et qu’il n’y en a aucune ; rappelle alors ceci et dis-le."), False)
         self._mark(sid, status="done", summary=str(args.get("summary") or ""),
                    confidence=str(args.get("confidence") or "")[:8])
         return outcome.done("subquestion_done", question=sid), True
@@ -560,7 +559,7 @@ Investigate ONE question from the plan.
         lines = []
         for sq in plan["subqs"]:
             lines.append(f"\n## Question {sq['id']}: {sq['q']}"
-                         + (f"\n(summary: {sq['summary']}; confidence: {sq['confidence'] or '?'})"
+                         + (f"\n(résumé : {sq['summary']} ; confiance : {sq['confidence'] or '?'})"
                             if sq.get("summary") else ""))
             for f in (x for x in findings if x["subq"] == sq["id"]):
                 n = renumber.get(f["n"], f["n"]) if renumber else f["n"]
@@ -570,7 +569,7 @@ Investigate ONE question from the plan.
                 lines.append(f"[{n}]{stance} {f['claim']}{quote}{date} · "
                              f"{_CHECK_LABEL.get(f['support'], f['support'])}")
         text = "\n".join(lines).strip()
-        return text if len(text) <= limit else text[:limit] + "\n[findings list truncated]"
+        return text if len(text) <= limit else text[:limit] + "\n[liste des résultats tronquée]"
 
     def _review(self) -> None:
         state = self._state()
@@ -580,15 +579,15 @@ Investigate ONE question from the plan.
             return
         self._pull_steering()
         plan = state["plan"]
-        system = self._system("REVIEW", f"""
-Review the evidence against the goal. Look for: questions with weak or no evidence, claims
-that rest on one source or on unverified findings, contradictions not yet resolved, and
-anything a complete answer needs that is missing ({plan.get('complete') or 'use judgement'}).
-Return ONLY a JSON object: {{"gaps": [{{"q": "a new, specific question", "queries": ["..."],
-"why": "..."}}]}} — at most {MAX_GAPS} gaps, and an empty list when the evidence is enough.""")
+        system = self._system("RELIRE", f"""
+Relis les preuves par rapport à l’objectif. Cherche : les questions avec des preuves faibles ou absentes, les affirmations
+qui reposent sur une seule source ou sur des résultats non vérifiés, les contradictions pas encore résolues, et
+tout ce dont une réponse complète a besoin et qui manque ({plan.get('complete') or 'utilise ton jugement'}).
+Renvoie UNIQUEMENT un objet JSON : {{"gaps": [{{"q": "une nouvelle question précise", "queries": ["..."],
+"why": "..."}}]}} — au plus {MAX_GAPS} lacunes, et une liste vide quand les preuves suffisent.""")
         began = self.e._clock()
-        reply = self._call(system, [{"role": "user", "text": f"[GOAL] {plan['goal']}{self._updates_block()}\n\n"
-                                                              f"[FINDINGS]\n{self._digest(self._findings())}"}],
+        reply = self._call(system, [{"role": "user", "text": f"[OBJECTIF] {plan['goal']}{self._updates_block()}\n\n"
+                                                              f"[RÉSULTATS]\n{self._digest(self._findings())}"}],
                            None)
         self._spend(self.e._clock() - began, 1)
         gaps = [g for g in ((parse_json(reply.get("text")) or {}).get("gaps") or [])
@@ -600,20 +599,20 @@ Return ONLY a JSON object: {{"gaps": [{{"q": "a new, specific question", "querie
             self._set_state(deepened=True)
             began = self.e._clock()
             reply = self._call(system, [{"role": "user", "text": (
-                f"[GOAL] {plan['goal']}{self._updates_block()}\n\n"
-                f"[FINDINGS]\n{self._digest(self._findings())}\n\n"
-                f"[TIME] About {self._left() / 60:.0f} minutes of the budget left. Before the "
-                f"report is written, name up to {MAX_GAPS} follow-up questions that would most "
-                f"improve it: independent confirmation of claims that rest on one source, evidence "
-                f"that could contradict the findings, recent changes, and what a careful reader "
-                f"would ask next. Return the same JSON; an empty list only if nothing would add "
-                f"value.")}], None)
+                f"[OBJECTIF] {plan['goal']}{self._updates_block()}\n\n"
+                f"[RÉSULTATS]\n{self._digest(self._findings())}\n\n"
+                f"[TEMPS] Il reste environ {self._left() / 60:.0f} minutes de budget. Avant que le "
+                f"rapport soit écrit, nomme jusqu’à {MAX_GAPS} questions de suivi qui amélioreraient le plus "
+                f"le rapport : confirmation indépendante d’affirmations reposant sur une seule source, preuves "
+                f"qui pourraient contredire les résultats, changements récents, et ce qu’un lecteur attentif "
+                f"demanderait ensuite. Renvoie le même JSON ; une liste vide seulement si rien n’ajouterait "
+                f"de valeur.")}], None)
             self._spend(self.e._clock() - began, 1)
             gaps = [g for g in ((parse_json(reply.get("text")) or {}).get("gaps") or [])
                     if isinstance(g, dict) and str(g.get("q") or "").strip()][:MAX_GAPS]
         if not gaps:
             self._set_state(phase="write", cycle=cycle + 1)
-            self._progress("Review: the evidence covers the question")
+            self._progress("Relecture : les preuves couvrent la question")
             return
         next_id = 1 + max(s["id"] for s in plan["subqs"])
         new = [{"id": next_id + i, "q": _plain(g["q"], 300),
@@ -622,7 +621,7 @@ Return ONLY a JSON object: {{"gaps": [{{"q": "a new, specific question", "querie
                 "nudged": False, "gap": True} for i, g in enumerate(gaps)]
         self.store.mutate(self.tid, lambda t: (t["research"]["plan"]["subqs"].extend(new),
                                                 t["research"].update(phase="investigate", cycle=cycle + 1)))
-        self._progress(f"Review: {len(new)} gap(s) to close — " + " | ".join(s["q"] for s in new))
+        self._progress(f"Relecture : {len(new)} lacune(s) à combler — " + " | ".join(s["q"] for s in new))
 
     def _write(self) -> None:
         task, state = self._task(), self._state()
@@ -638,70 +637,70 @@ Return ONLY a JSON object: {{"gaps": [{{"q": "a new, specific question", "querie
                 used.append(f["n"])
         renumber = {old: i + 1 for i, old in enumerate(used)}
         valid = set(renumber.values())
-        language = plan.get("language") or "the language the task is written in"
+        language = plan.get("language") or "la langue dans laquelle la tâche est écrite"
 
-        system = self._system("WRITE", f"""
-Write the research report from the FINDINGS below — and only from them. Write all of it in
-{language}, including any note that something could not be verified.
-Structure, with Markdown headings:
-- a short summary that answers the question first;
-- the findings, organised by theme rather than by the order they were found;
-- where sources disagree, and what remains uncertain.
-Cite findings with their numbers in square brackets, like [3] or [3, 5]. Use only numbers from
-the list. A finding marked unverified may be used, with a brief note in {language} that it
-could not be confirmed. Do not add a title, and do not write a list of sources — both are
-added for you.""")
+        system = self._system("ÉCRIRE", f"""
+Écris le rapport de recherche à partir des RÉSULTATS ci-dessous — et uniquement d’eux. Écris-le entièrement en
+{language}, y compris toute note disant que quelque chose n’a pas pu être vérifié.
+Structure, avec des titres Markdown :
+- un court résumé qui répond d’abord à la question ;
+- les résultats, organisés par thème plutôt que dans l’ordre où ils ont été trouvés ;
+- là où les sources sont en désaccord, et ce qui reste incertain.
+Cite les résultats avec leurs numéros entre crochets, comme [3] ou [3, 5]. N’utilise que les numéros de
+la liste. Un résultat marqué non vérifié peut être utilisé, avec une brève note en {language} disant qu’il
+n’a pas pu être confirmé. N’ajoute pas de titre, et n’écris pas de liste de sources — les deux sont
+ajoutés pour toi.""")
         began = self.e._clock()
         reply = self._call(system, [{"role": "user", "text": (
-            f"[TASK]\n{task['task']}{self._updates_block()}\n\n[GOAL] {plan['goal']}\n\n"
-            f"[FINDINGS]\n{self._digest(findings, renumber) or '(nothing was recorded)'}")}], None)
+            f"[TÂCHE]\n{task['task']}{self._updates_block()}\n\n[OBJECTIF] {plan['goal']}\n\n"
+            f"[RÉSULTATS]\n{self._digest(findings, renumber) or '(rien n’a été enregistré)'}")}], None)
         self._spend(self.e._clock() - began, 1)
-        body = fix_citations((reply.get("text") or "").strip() or "No report could be written.", valid)
+        body = fix_citations((reply.get("text") or "").strip() or "Aucun rapport n’a pu être écrit.", valid)
 
         # One verification pass while the budget and a model allow it: the model
         # names statements that go beyond the findings, then fixes only those.
         # Both calls are soft — the report already exists, and losing it because
         # the quota ran out during a check would be the worst trade available.
         if findings and self._left() > 20:
-            check = self._soft_call(self._system("VERIFY", """
-Compare the REPORT with the FINDINGS. List only statements that the findings contradict, or
-that claim more than any finding says (a number, a date, a comparison no finding gives). Do not
-list a statement just because its finding is marked unverified when the report already says so.
-Return ONLY JSON: {"unsupported": [{"statement": "...", "why": "..."}]} — an empty list when
-the report stays within its findings."""),
-                [{"role": "user", "text": f"[REPORT]\n{body}\n\n[FINDINGS]\n{self._digest(findings, renumber)}"}])
+            check = self._soft_call(self._system("VÉRIFIER", """
+Compare le RAPPORT avec les RÉSULTATS. Liste uniquement les affirmations que les résultats contredisent, ou
+qui affirment plus que ce qu’un résultat dit (un nombre, une date, une comparaison qu’aucun résultat ne donne). Ne
+liste pas une affirmation juste parce que son résultat est marqué non vérifié quand le rapport le dit déjà.
+Renvoie UNIQUEMENT du JSON : {"unsupported": [{"statement": "...", "why": "..."}]} — une liste vide quand
+le rapport reste dans les limites de ses résultats."""),
+                [{"role": "user", "text": f"[RAPPORT]\n{body}\n\n[RÉSULTATS]\n{self._digest(findings, renumber)}"}])
             problems = [p for p in ((parse_json((check or {}).get("text")) or {}).get("unsupported") or [])
                         if isinstance(p, dict) and p.get("statement")][:8]
             if problems:
-                fixed = self._soft_call(self._system("REVISE", f"""
-Revise the report: for each listed statement, bring it back to what the findings say, or remove
-it. Change nothing else. Keep {language} throughout, the headings and the [n] citations.
-Return the whole revised report and nothing else."""),
-                    [{"role": "user", "text": f"[REPORT]\n{body}\n\n[UNSUPPORTED]\n"
+                fixed = self._soft_call(self._system("RÉVISER", f"""
+Révise le rapport : pour chaque affirmation listée, ramène-la à ce que disent les résultats, ou retire-
+la. Ne change rien d’autre. Garde {language} partout, les titres et les citations [n].
+Renvoie tout le rapport révisé et rien d’autre."""),
+                    [{"role": "user", "text": f"[RAPPORT]\n{body}\n\n[NON APPUYÉ]\n"
                                               + "\n".join(f"- {p['statement']} ({p.get('why', '')})"
                                                           for p in problems)
-                                              + f"\n\n[FINDINGS]\n{self._digest(findings, renumber)}"}])
+                                              + f"\n\n[RÉSULTATS]\n{self._digest(findings, renumber)}"}])
                 text = ((fixed or {}).get("text") or "").strip()
                 if len(text) > len(body) * 0.5:
                     body = fix_citations(text, valid)
-                    self._progress(f"Verified: {len(problems)} statement(s) corrected")
+                    self._progress(f"Vérifié : {len(problems)} affirmation(s) corrigée(s)")
             elif check is not None:
-                self._progress("Verified: the report stays within its findings")
+                self._progress("Vérifié : le rapport reste dans les limites de ses résultats")
 
         read = sum(1 for n in used if by_n[n].get("read"))
         verified = sum(1 for f in findings if f["support"] in ("exact", "partial"))
         src_lines = [f"{renumber[n]}. {by_n[n].get('title') or by_n[n]['url']} — {by_n[n]['url']}"
-                     + ("" if by_n[n].get("read") else "  *(search result only)*") for n in used]
+                     + ("" if by_n[n].get("read") else "  *(résultat de recherche uniquement)*") for n in used]
         # Questions and confidence only: the summaries were written mid-investigation
         # and not always in the report's language; the report itself carries them.
         method = [f"- {s['q']}" + (f" · {s['confidence']}" if s.get("confidence") else "")
                   for s in plan["subqs"]]
         result = "\n".join([
-            body, "", "## Sources", "", "\n".join(src_lines) or "_No sources were recorded._", "",
-            "## Method", "",
-            f"{len(findings)} findings from {len(used)} sources ({read} read in full); "
-            f"{verified} of {len(findings)} quotes verified against the page; "
-            f"{int(state.get('cycle') or 0)} review cycle(s).",
+            body, "", "## Sources", "", "\n".join(src_lines) or "_Aucune source n’a été enregistrée._", "",
+            "## Méthode", "",
+            f"{len(findings)} résultats de {len(used)} sources ({read} lues en entier) ; "
+            f"{verified} citations sur {len(findings)} vérifiées contre la page ; "
+            f"{int(state.get('cycle') or 0)} cycle(s) de relecture.",
             "", "\n".join(method)])
         self._set_state(phase="done")
         self.e._complete(self.tid, result)

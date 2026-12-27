@@ -126,9 +126,9 @@ class Protection:
     def reason(self, rel: str) -> str:
         rel = rel.replace("\\", "/").lstrip("/")
         if _SECRET_RE.search(rel):
-            return "it looks like a file of secrets (keys, tokens, passwords)"
+            return "on dirait un fichier de secrets (clés, jetons, mots de passe)"
         if rel != ".gitignore" and _ignored(rel, self.patterns):
-            return "the project's .gitignore keeps it out of the code (local settings, data or output)"
+            return "le .gitignore du projet le tient hors du code (réglages locaux, données ou sorties)"
         return ""
 
 
@@ -265,7 +265,7 @@ def detect_stack(folder: Path) -> dict:
         py = _project_python(folder)
         stack["python"] = py
         if py != sys.executable:
-            stack["notes"].append(f"Uses its own virtual environment ({Path(py).parent.parent.name}).")
+            stack["notes"].append(f"Utilise son propre environnement virtuel ({Path(py).parent.parent.name}).")
         if tests_py or (folder / "tests").is_dir():
             if _has_module(py, "pytest"):
                 stack["test_cmd"] = [py, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
@@ -285,8 +285,8 @@ def detect_stack(folder: Path) -> dict:
             stack["test_cmd"] = [npm, "test", "--silent"]
             stack["test_name"] = "npm test"
         elif script and not (folder / "node_modules").is_dir():
-            stack["notes"].append("Has an npm test script, but dependencies are not "
-                                  "installed (no node_modules), so it cannot be run.")
+            stack["notes"].append("Il a un script de test npm, mais les dépendances ne sont pas "
+                                  "installées (pas de node_modules), donc il ne peut pas être lancé.")
 
     for prof in _PROFILES:
         if prof.detect(folder):
@@ -296,25 +296,25 @@ def detect_stack(folder: Path) -> dict:
 
 def describe_stack(stack: dict) -> str:
     """One line for the activity log."""
-    bits = [", ".join(stack["languages"][:3]) or "unknown language"]
+    bits = [", ".join(stack["languages"][:3]) or "langage inconnu"]
     if stack["frameworks"]:
         bits.append(", ".join(stack["frameworks"][:4]))
-    bits.append(f"tests: {stack['test_name']}" if stack["test_cmd"] else "no runnable tests")
+    bits.append(f"tests : {stack['test_name']}" if stack["test_cmd"] else "aucun test exécutable")
     bits += stack["profiles"]
     return " · ".join(bits)
 
 
 def _facts(stack: dict) -> str:
-    lines = ["## What this project is (detected from its files)",
-             f"- Languages: {', '.join(stack['languages']) or 'unknown'}"]
+    lines = ["## Ce qu’est ce projet (détecté à partir de ses fichiers)",
+             f"- Langages : {', '.join(stack['languages']) or 'inconnu'}"]
     if stack["frameworks"]:
-        lines.append(f"- Dependencies: {', '.join(stack['frameworks'])} — use these; "
-                     f"do not add new libraries unless the request needs one.")
+        lines.append(f"- Dépendances : {', '.join(stack['frameworks'])} — utilise celles-ci ; "
+                     f"n’ajoute pas de nouvelles bibliothèques sauf si la demande en nécessite une.")
     if stack["entry_points"]:
-        lines.append(f"- Entry points: {', '.join(stack['entry_points'])}")
+        lines.append(f"- Points d’entrée : {', '.join(stack['entry_points'])}")
     if stack["test_cmd"]:
-        lines.append(f"- Tests run with {stack['test_name']}; the change must keep them "
-                     f"passing, and new behaviour should get a test in the same style.")
+        lines.append(f"- Les tests tournent avec {stack['test_name']} ; le changement doit les garder "
+                     f"verts, et tout nouveau comportement devrait recevoir un test dans le même style.")
     for n in stack["notes"]:
         lines.append(f"- {n}")
     return "\n".join(lines)
@@ -337,7 +337,7 @@ def project_guide(folder: Path, stack: dict | None = None) -> str:
     rf = rules_file(folder)
     if rf is not None:
         try:
-            parts.append(f"## The project's own rules ({rf.name})\n\n"
+            parts.append(f"## Les règles propres du projet ({rf.name})\n\n"
                          + rf.read_text(encoding="utf-8")[:_GUIDE_CHARS])
         except OSError:
             pass
@@ -390,9 +390,9 @@ def syntax_problems(folder: Path, written: dict[str, str]) -> dict[str, str]:
                                    capture_output=True, text=True, timeout=30,
                                    encoding="utf-8", errors="replace")
                 if r.returncode != 0:
-                    out[rel] = "JavaScript syntax error: " + (r.stderr or r.stdout).strip()[-600:]
+                    out[rel] = "Erreur de syntaxe JavaScript : " + (r.stderr or r.stdout).strip()[-600:]
         except SyntaxError as e:
-            out[rel] = f"{type(e).__name__}: {e.msg} (line {e.lineno})"
+            out[rel] = f"{type(e).__name__}: {e.msg} (ligne {e.lineno})"
         except Exception as e:                      # JSON, TOML and YAML errors
             out[rel] = f"{type(e).__name__}: {str(e)[:300]}"
     return out
@@ -466,8 +466,8 @@ def runtime_problems(folder: Path, written: dict[str, str], originals: dict[str,
         else:
             skipped.append(rel)
     if skipped and log:
-        log("Not importing " + ", ".join(skipped[:5]) + " — it runs code when "
-            "loaded, so it was checked by reading only.")
+        log("Import ignoré pour " + ", ".join(skipped[:5]) + " — il exécute du code au "
+            "chargement, donc il n’a été vérifié qu’en lecture.")
     if not imports and not plugin_runs:
         return {}
 
@@ -488,7 +488,7 @@ def runtime_problems(folder: Path, written: dict[str, str], originals: dict[str,
         report = json.loads(raw)
     except ValueError:
         tail = (r.stderr or r.stdout or "").strip()[-800:]
-        return {(plugin_runs or py)[0]: f"The test process crashed before reporting:\n{tail}"}
+        return {(plugin_runs or py)[0]: f"Le processus de test a planté avant de rendre compte :\n{tail}"}
 
     out: dict[str, str] = {}
     by_module = {_module_name(x): x for x in py}
@@ -504,11 +504,11 @@ def runtime_problems(folder: Path, written: dict[str, str], originals: dict[str,
             before = originals.get(rel, "")
             if re.search(rf"^\s*(import|from)\s+{re.escape(missing)}\b", before, re.M):
                 continue
-            out[rel] = (f"It imports '{missing}', which is not installed for this "
-                        f"project. Use a library the project already depends on, "
-                        f"or the standard library.")
+            out[rel] = (f"Il importe « {missing} », qui n’est pas installé pour ce "
+                        f"projet. Utilise une bibliothèque dont le projet dépend déjà, "
+                        f"ou la bibliothèque standard.")
         else:
-            out[rel] = f"Importing it fails:\n{err}"
+            out[rel] = f"Son import échoue :\n{err}"
     for prof in _PROFILES:
         if prof.name in stack["profiles"]:
             for rel, p in prof.read_report(report).items():
@@ -529,17 +529,17 @@ def _froze(exc: subprocess.TimeoutExpired, candidates: list[str], limit: float) 
         elif line.startswith("@@QT@@ "):
             qt.append(line[7:].strip())
     if running:
-        msg = (f"Calling run() FROZE the whole process (killed after {limit:.0f}s), "
-               f"called from a worker thread as the app calls it.")
+        msg = (f"L’appel de run() a FIGÉ tout le processus (tué après {limit:.0f} s), "
+               f"appelé depuis un thread de travail comme l’application l’appelle.")
         if qt:
-            msg += " Qt reported: " + " | ".join(qt[:3]) + "."
+            msg += " Qt a signalé : " + " | ".join(qt[:3]) + "."
         if any("thread" in q.lower() or "parent" in q.lower() for q in qt) or not qt:
-            msg += (" This is what building Qt widgets off the Qt thread does. Remove "
-                    "every PyQt6 widget from this file and use the thread-safe player "
-                    "methods (AGENTS.md).")
+            msg += (" C’est ce que fait la construction de widgets Qt hors du thread Qt. Retire "
+                    "tous les widgets PyQt6 de ce fichier et utilise les méthodes player thread-safe "
+                    "(AGENTS.md).")
         return {running: msg}
-    return {rel: f"Loading it hung for {limit:.0f}s — something runs at import time "
-                 f"and never returns." for rel in candidates}
+    return {rel: f"Son chargement est resté bloqué {limit:.0f} s — quelque chose tourne à l’import "
+                 f"et ne revient jamais." for rel in candidates}
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -561,11 +561,11 @@ def run_tests(folder: Path, stack: dict) -> dict | None:
         r = subprocess.run(cmd, cwd=str(folder), env=env, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=_TEST_TIMEOUT)
     except subprocess.TimeoutExpired:
-        return {"ok": False, "failed": ["(the test run timed out)"],
-                "output": f"Tests did not finish within {_TEST_TIMEOUT}s."}
+        return {"ok": False, "failed": ["(l’exécution des tests a expiré)"],
+                "output": f"Les tests ne se sont pas terminés en {_TEST_TIMEOUT} s."}
     except OSError as e:
         return None if "not found" in str(e).lower() else \
-            {"ok": False, "failed": ["(could not start)"], "output": str(e)}
+            {"ok": False, "failed": ["(démarrage impossible)"], "output": str(e)}
     output = (r.stdout or "") + "\n" + (r.stderr or "")
     failed = sorted({m for rx in _FAIL_RE for m in rx.findall(output)})
     # "no tests ran" (pytest 5, unittest "Ran 0 tests") is not a failure.
@@ -582,9 +582,9 @@ def test_regressions(before: dict | None, after: dict | None) -> str:
         new = sorted(set(after["failed"]) - set(before["failed"]))
         if not new:
             return ""                     # it was failing the same way already
-        return ("These tests passed before the change and fail now: "
+        return ("Ces tests passaient avant le changement et échouent maintenant : "
                 + ", ".join(new[:10]) + "\n\n" + after["output"][-2000:])
-    return "The project's tests fail after the change:\n" + after["output"][-2000:]
+    return "Les tests du projet échouent après le changement :\n" + after["output"][-2000:]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -612,7 +612,7 @@ class _JarvisProfile:
 
     def guide(self, folder: Path) -> str:
         api = self._player_api(folder / "ui.py")
-        return ("## Thread-safe `player` methods (generated from ui.py)\n\n```\n"
+        return ("## Méthodes `player` thread-safe (générées depuis ui.py)\n\n```\n"
                 + api + "\n```") if api else ""
 
     @staticmethod
@@ -633,7 +633,7 @@ class _JarvisProfile:
                     continue
                 args = ast.unparse(f.args).replace("self, ", "").replace("self", "")
                 lines.append(f"player.{f.name}({args})")
-                for d in (doc or "Thread-safe: append a line to the activity log.").splitlines():
+                for d in (doc or "Thread-safe : ajoute une ligne au journal d’activité.").splitlines():
                     lines.append(f"    {d}")
         return "\n".join(lines)
 
@@ -656,24 +656,24 @@ class _JarvisProfile:
                     mod = (node.module or "") if isinstance(node, ast.ImportFrom) else \
                         ",".join(a.name for a in node.names)
                     if any(w in mod for w in self._WIDGETS):
-                        add(rel, "It imports PyQt6 widgets, but files in plugins/ and "
-                                 "actions/ run on worker threads, where creating a widget "
-                                 "fails with 'Cannot set parent, new parent is in a "
-                                 "different thread' and nothing appears. Remove every "
-                                 "PyQt6 import and show things through the thread-safe "
-                                 "player methods instead (for a quiz: player.show_quiz). "
-                                 "See AGENTS.md.")
+                        add(rel, "Il importe des widgets PyQt6, mais les fichiers dans plugins/ et "
+                                 "actions/ tournent sur des threads de travail, où créer un widget "
+                                 "échoue avec « Cannot set parent, new parent is in a "
+                                 "different thread » et rien n’apparaît. Retire tout "
+                                 "import PyQt6 et affiche les choses via les méthodes player thread-safe "
+                                 "à la place (pour un quiz : player.show_quiz). "
+                                 "Voir AGENTS.md.")
                         break
                 if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
                         and node.func.id == "QApplication" and rel != "ui.py"):
-                    add(rel, "It creates a QApplication; the app already has exactly one "
-                             "(in ui.py) and a second breaks the window. Remove it.")
+                    add(rel, "Il crée une QApplication ; l’application en a déjà exactement une "
+                             "(dans ui.py) et une deuxième casse la fenêtre. Retire-la.")
             if rel.startswith("plugins/") and not Path(rel).name.startswith("_"):
                 if not re.search(r"^PLUGIN\s*=", text, re.M) or \
                         not re.search(r"^def run\(", text, re.M):
-                    add(rel, "A plugin needs a module-level PLUGIN dict and a module-level "
-                             "def run(parameters, player=None, session_memory=None) -> str. "
-                             "See plugins/_template.py.")
+                    add(rel, "Un plugin a besoin d’un dict PLUGIN au niveau du module et d’un "
+                             "def run(parameters, player=None, session_memory=None) -> str au niveau du module. "
+                             "Voir plugins/_template.py.")
         return out
 
     def runnable(self, written: dict[str, str], log=None) -> list[str]:
@@ -684,8 +684,8 @@ class _JarvisProfile:
                     and not Path(rel).name.startswith("_"):
                 (skipped if self._SIDE_EFFECTS.search(text) else run).append(rel)
         if skipped and log:
-            log("Not running " + ", ".join(skipped) + " — it can act on your computer, "
-                "so it was only loaded and checked, not called.")
+            log("Exécution ignorée pour " + ", ".join(skipped) + " — il peut agir sur ton ordinateur, "
+                "donc il a seulement été chargé et vérifié, pas appelé.")
         return run
 
     @staticmethod
@@ -699,19 +699,19 @@ class _JarvisProfile:
                         if "thread" in w.lower() or "parent" in w.lower()]
             if threaded:
                 problems.append(
-                    "Called from a worker thread, as the app calls it, Qt reported: "
-                    + " | ".join(threaded[:3]) + " — it builds widgets off the Qt thread, "
-                    "so nothing appears. Use the thread-safe player methods (AGENTS.md).")
+                    "Appelé depuis un thread de travail, comme l’application l’appelle, Qt a signalé : "
+                    + " | ".join(threaded[:3]) + " — il construit des widgets hors du thread Qt, "
+                    "donc rien n’apparaît. Utilise les méthodes player thread-safe (AGENTS.md).")
             if "show_quiz:BAD_QUESTIONS" in (res.get("calls") or []):
-                problems.append("player.show_quiz was given questions in the wrong shape; "
-                                "it needs a non-empty list of {'question','options','answer'} dicts.")
+                problems.append("player.show_quiz a reçu des questions dans une mauvaise forme ; "
+                                "il lui faut une liste non vide de dicts {'question','options','answer'}.")
             if not res.get("error") and not isinstance(res.get("returned"), str):
-                problems.append(f"run() returned {type(res.get('returned')).__name__}, "
-                                f"not the short string the assistant speaks.")
+                problems.append(f"run() a renvoyé {type(res.get('returned')).__name__}, "
+                                f"pas la courte chaîne que l’assistant prononce.")
             if problems:
                 params = json.dumps(res.get("params") or {})
-                out[rel] = (f"Test: run({params}) on a worker thread with every model call "
-                            f"returning nothing. " + " ".join(problems))
+                out[rel] = (f"Test : run({params}) sur un thread de travail, chaque appel au modèle "
+                            f"ne renvoyant rien. " + " ".join(problems))
         return out
 
 

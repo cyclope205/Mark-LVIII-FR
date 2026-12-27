@@ -204,9 +204,9 @@ class PipelineEngine:
 
         kept, total = len(self._declarations), len(decls)
         if kept < total:
-            self._log(f"SYS: {kept} of {total} tools declared "
-                      f"({schema.payload_size(self._declarations):,} chars) — "
-                      f"this model's budget.")
+            self._log(f"SYS: {kept} outils déclarés sur {total} "
+                      f"({schema.payload_size(self._declarations):,} caractères) — "
+                      f"le budget de ce modèle.")
 
     def tool_names(self) -> list[str]:
         """What the model was actually offered. main.py uses this to decide what
@@ -504,8 +504,8 @@ class PipelineEngine:
 
                 if repeats:
                     names = ", ".join(sorted({c.name for c in repeats}))
-                    self._log(f"SYS: {names} was already done this turn - "
-                              f"reusing the result instead of running it again.")
+                    self._log(f"SYS: {names} déjà fait ce tour-ci - "
+                              f"réutilisation du résultat au lieu de le relancer.")
                     for c in repeats:
                         self._history.append({
                             "role": "assistant", "content": None,
@@ -519,13 +519,13 @@ class PipelineEngine:
                 if self._rounds > _MAX_TOOL_ROUNDS:
                     # Wandering rather than converging. Stop asking for tools
                     # and make it answer with what it has.
-                    self._log(f"SYS: stopping after {_MAX_TOOL_ROUNDS} tool "
-                              f"rounds - answering with what it has.")
+                    self._log(f"SYS: arrêt après {_MAX_TOOL_ROUNDS} tours "
+                              f"d'outils - réponse avec ce qu'il a.")
                     self._history.append({
                         "role": "user",
-                        "content": ("Do not call any more tools. Answer now, "
-                                    "briefly, using what the tools already "
-                                    "returned.")})
+                        "content": ("N'appelle plus aucun outil. Réponds maintenant, "
+                                    "brièvement, avec ce que les outils ont déjà "
+                                    "renvoyé.")})
                     fresh = []
 
                 if not fresh:
@@ -572,7 +572,7 @@ class PipelineEngine:
             if text:
                 self._history.append({"role": "assistant", "content": text})
 
-            self._log(f"SYS: replied in {time.monotonic() - t0:.1f}s")
+            self._log(f"SYS: répondu en {time.monotonic() - t0:.1f}s")
             self._print_timing()
             await self._emit(Msg.turn_end())
             if self._followup:
@@ -586,8 +586,8 @@ class PipelineEngine:
             # A failed generation must still end the turn. Without this the UI
             # sits in THINKING for ever and the stall watchdog reconnects an
             # engine whose only problem was one bad request.
-            self._report("the language model", self._llm, e)
-            await self._emit(Msg.said(_failure_line("the language model", e)))
+            self._report("le modèle de langage", self._llm, e)
+            await self._emit(Msg.said(_failure_line("le modèle de langage", e)))
             await self._emit(Msg.turn_end())
 
     async def _speak(self, text: str) -> None:
@@ -622,7 +622,7 @@ class PipelineEngine:
             # in a way that cost real time: with a broken voice the assistant
             # reported "I could not reach the model", which sent the search to
             # the language model — the one part that was working.
-            self._report("the voice", self._tts, e)
+            self._report("la voix", self._tts, e)
             return
 
         # Accumulated rather than assigned: a turn that calls a tool speaks
@@ -669,31 +669,31 @@ class PipelineEngine:
             bar = "#" * min(30, int((secs or 0) * 2))
             return f"[Pipeline]   {label:<7}{(secs or 0):>7.2f}s  {bar:<30}  {detail}"
 
-        lines = ["[Pipeline] -- turn " + "-" * 52]
+        lines = ["[Pipeline] -- tour " + "-" * 52]
         total = 0.0
         if "stt" in t:
             total += t["stt"]
-            lines.append(row("hear", t["stt"],
-                             f"{t.get('heard_s', 0):.1f}s of speech"
+            lines.append(row("écoute", t["stt"],
+                             f"{t.get('heard_s', 0):.1f}s de parole"
                              f"  |  {_name_of(self._stt)}"))
         if "llm" in t:
             total += t["llm"]
             first = t.get("llm_first")
-            detail = (f"first word {first:.2f}s  |  " if first else "")
+            detail = (f"premier mot {first:.2f}s  |  " if first else "")
             hidden = t.get("thought", 0)
-            lines.append(row("think", t["llm"],
-                             f"{detail}{t.get('chars', 0)} chars"
-                             + (f"  |  {hidden} thought (hidden)" if hidden else "")
+            lines.append(row("réflexion", t["llm"],
+                             f"{detail}{t.get('chars', 0)} caractères"
+                             + (f"  |  {hidden} de réflexion (cachée)" if hidden else "")
                              + f"  |  {_name_of(self._llm)}"))
         if "tools" in t:
             total += t["tools"]
-            lines.append(row("tools", t["tools"], t.get("tool_names", "")))
+            lines.append(row("outils", t["tools"], t.get("tool_names", "")))
         if "tts" in t:
             total += t["tts"]
             first = t.get("tts_first")
-            detail = (f"first sound {first:.2f}s  |  " if first else "")
-            lines.append(row("speak", t["tts"],
-                             f"{detail}{t.get('spoke_s', 0):.1f}s of audio"
+            detail = (f"premier son {first:.2f}s  |  " if first else "")
+            lines.append(row("parole", t["tts"],
+                             f"{detail}{t.get('spoke_s', 0):.1f}s d'audio"
                              f"  |  {_name_of(self._tts)}"))
         lines.append("[Pipeline]   " + "-" * 68)
         lines.append(f"[Pipeline]   {'total':<7}{total:>7.2f}s")
@@ -721,10 +721,10 @@ class PipelineEngine:
 
         where = _target_of(provider)
         detail = " ".join(str(exc).split())[:160] or exc.__class__.__name__
-        self._log(f"SYS: {what} failed{f' ({where})' if where else ''} - "
+        self._log(f"SYS: {what} en échec{f' ({where})' if where else ''} - "
                   f"{type(exc).__name__}: {detail}")
-        _console(f"[Pipeline] {what} failed"
-                 f"{f' at {where}' if where else ''}: "
+        _console(f"[Pipeline] {what} en échec"
+                 f"{f' à {where}' if where else ''} : "
                  f"{type(exc).__name__}: {detail}")
         traceback.print_exception(type(exc), exc, exc.__traceback__)
 
@@ -744,8 +744,8 @@ class PipelineEngine:
             kept = [p["text"] for p in content if p.get("type") == "text"]
             dropped = len(content) - len(kept)
             if dropped:
-                kept.append(f"[an image was attached; this model cannot see "
-                            f"images, so it was not included]")
+                kept.append(f"[une image était jointe ; ce modèle ne peut pas voir "
+                            f"les images, elle n'a donc pas été incluse]")
             return "\n".join(kept)
         return content
 
@@ -769,7 +769,7 @@ class PipelineEngine:
         try:
             text = (await self._stt.transcribe(pcm, sample_rate)).strip()
         except Exception as e:
-            self._report("speech recognition", self._stt, e)
+            self._report("la reconnaissance vocale", self._stt, e)
             return ""
         self._timing["stt"] = time.monotonic() - t0
         if text:
@@ -1020,7 +1020,7 @@ def _name_of(provider) -> str:
     """What to call a provider in a timing line — the model or voice actually in
     use, because "think 16.2s" is only actionable once you know which model."""
     if provider is None:
-        return "none"
+        return "aucun"
     # `last_voice` first: a language-following voice picks per turn, and the
     # report has to name what actually spoke rather than what was configured.
     for attr in ("last_voice", "model", "model_name", "voice"):
@@ -1060,9 +1060,9 @@ def _failure_line(what: str, exc: Exception) -> str:
     advice that cannot work and wastes the listener's time."""
     name = type(exc).__name__.lower()
     if "connect" in name or "timeout" in name:
-        return (f"I could not reach {what}. It looks like the server is not "
-                f"running or the address is wrong — the details are in the log.")
-    return f"Something went wrong with {what}. The details are in the log."
+        return (f"Je n'ai pas pu joindre {what}. On dirait que le serveur ne "
+                f"tourne pas ou que l'adresse est fausse — les détails sont dans le journal.")
+    return f"Quelque chose s'est mal passé avec {what}. Les détails sont dans le journal."
 
 
 def _pcm_of(audio: Any) -> bytes:
@@ -1159,7 +1159,7 @@ def _make(cfg: dict) -> PipelineEngine:
 
     llm = part("llm")
     if llm is None:
-        raise RuntimeError("the pipeline engine needs a language model")
+        raise RuntimeError("le moteur pipeline a besoin d'un modèle de langage")
     return PipelineEngine(llm, part("stt"), part("tts"),
                           config=cfg.get("live_config"), log=cfg.get("log"))
 
@@ -1167,8 +1167,8 @@ def _make(cfg: dict) -> PipelineEngine:
 PROVIDER = {
     "id": "pipeline",
     "kind": "engine",
-    "label": "Local pipeline",
-    "hint": "Speech recognition, a language model and speech synthesis, assembled",
+    "label": "Pipeline local",
+    "hint": "Reconnaissance vocale, modèle de langage et synthèse vocale, assemblés",
     "requires": (),
     "needs": (),        # its parts are chosen in the panel, not typed in
     "caps": {},         # taken from whatever fills its slots

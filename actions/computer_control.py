@@ -177,7 +177,7 @@ def _type(text: str, interval: float = 0.03) -> str:
     _require_pyautogui()
     time.sleep(0.3)
     pyautogui.typewrite(text, interval=interval)
-    return f"Typed: {text[:60]}{'…' if len(text) > 60 else ''}"
+    return f"Tapé : {text[:60]}{'…' if len(text) > 60 else ''}"
 
 
 def _smart_type(text: str, clear_first: bool = True) -> str:
@@ -191,31 +191,31 @@ def _smart_type(text: str, clear_first: bool = True) -> str:
         time.sleep(0.1)
         paste_key = "command" if _get_os() == "mac" else "ctrl"
         pyautogui.hotkey(paste_key, "v")
-        return f"Smart-typed (clipboard): {text[:60]}{'…' if len(text) > 60 else ''}"
+        return f"Tapé intelligemment (presse-papiers) : {text[:60]}{'…' if len(text) > 60 else ''}"
 
     pyautogui.typewrite(text, interval=0.04)
-    return f"Smart-typed: {text[:60]}{'…' if len(text) > 60 else ''}"
+    return f"Tapé intelligemment : {text[:60]}{'…' if len(text) > 60 else ''}"
 
 
 def _click(x=None, y=None, button: str = "left", clicks: int = 1) -> str:
     _require_pyautogui()
     if x is not None and y is not None:
         pyautogui.click(x, y, button=button, clicks=clicks)
-        return f"{'Double-c' if clicks == 2 else 'C'}licked ({x}, {y}) [{button}]"
+        return f"{'Double-clic' if clicks == 2 else 'Clic'} ({x}, {y}) [{button}]"
     pyautogui.click(button=button, clicks=clicks)
-    return f"Clicked at current position [{button}]"
+    return f"Clic à la position actuelle [{button}]"
 
 
 def _hotkey(*keys) -> str:
     _require_pyautogui()
     pyautogui.hotkey(*keys)
-    return f"Hotkey: {'+'.join(keys)}"
+    return f"Raccourci : {'+'.join(keys)}"
 
 
 def _press(key: str) -> str:
     _require_pyautogui()
     pyautogui.press(key)
-    return f"Pressed: {key}"
+    return f"Touche pressée : {key}"
 
 
 def _scroll(direction: str = "down", amount: int = 3) -> str:
@@ -227,20 +227,20 @@ def _scroll(direction: str = "down", amount: int = 3) -> str:
     units      = amount * 120 if sys.platform == "win32" else amount
     clicks     = units if direction in ("up", "right") else -units
     pyautogui.scroll(clicks) if vertical else pyautogui.hscroll(clicks)
-    return f"Scrolled {direction} ×{amount}"
+    return f"Défilement {direction} ×{amount}"
 
 
 def _move(x: int, y: int, duration: float = 0.3) -> str:
     _require_pyautogui()
     pyautogui.moveTo(x, y, duration=duration)
-    return f"Mouse → ({x}, {y})"
+    return f"Souris → ({x}, {y})"
 
 
 def _drag(x1: int, y1: int, x2: int, y2: int, duration: float = 0.5) -> str:
     _require_pyautogui()
     pyautogui.moveTo(x1, y1, duration=0.2)
     pyautogui.dragTo(x2, y2, duration=duration, button="left")
-    return f"Dragged ({x1},{y1}) → ({x2},{y2})"
+    return f"Glissé ({x1},{y1}) → ({x2},{y2})"
 
 
 def _clipboard_get() -> str:
@@ -248,7 +248,7 @@ def _clipboard_get() -> str:
         return pyperclip.paste()
     _hotkey("ctrl", "c")
     time.sleep(0.2)
-    return "(copied — pyperclip unavailable for read)"
+    return "(copié — pyperclip indisponible pour la lecture)"
 
 
 def _clipboard_paste(text: str) -> str:
@@ -258,8 +258,8 @@ def _clipboard_paste(text: str) -> str:
         _require_pyautogui()
         paste_key = "command" if _get_os() == "mac" else "ctrl"
         pyautogui.hotkey(paste_key, "v")
-        return f"Pasted: {text[:60]}{'…' if len(text) > 60 else ''}"
-    return "pyperclip not available"
+        return f"Collé : {text[:60]}{'…' if len(text) > 60 else ''}"
+    return "pyperclip indisponible"
 
 
 def _screenshot(save_path: str | None = None) -> str:
@@ -267,7 +267,7 @@ def _screenshot(save_path: str | None = None) -> str:
     path = _safe_screenshot_path(save_path)
     img  = pyautogui.screenshot()
     img.save(str(path))
-    return f"Screenshot saved: {path}"
+    return f"Capture d'écran enregistrée : {path}"
 
 
 def _clear_field() -> str:
@@ -276,7 +276,7 @@ def _clear_field() -> str:
     pyautogui.hotkey(select_key, "a")
     time.sleep(0.1)
     pyautogui.press("delete")
-    return "Field cleared"
+    return "Champ effacé"
 
 def _focus_window(title: str) -> str:
     os_name = _get_os()
@@ -289,9 +289,9 @@ def _focus_window(title: str) -> str:
                 capture_output=True, timeout=5, **_WIN_HIDE,
             )
             time.sleep(0.3)
-            return f"Focused window: {title}"
+            return f"Fenêtre au premier plan : {title}"
         except Exception as e:
-            return f"focus_window (Windows) failed: {e}"
+            return f"focus_window (Windows) a échoué : {e}"
 
     if os_name == "mac":
         script = (
@@ -304,9 +304,9 @@ def _focus_window(title: str) -> str:
                 capture_output=True, timeout=5,
             )
             time.sleep(0.3)
-            return f"Focused window: {title}"
+            return f"Fenêtre au premier plan : {title}"
         except Exception as e:
-            return f"focus_window (macOS) failed: {e}"
+            return f"focus_window (macOS) a échoué : {e}"
 
     if os_name == "linux":
         try:
@@ -316,7 +316,7 @@ def _focus_window(title: str) -> str:
             )
             if result.returncode == 0:
                 time.sleep(0.3)
-                return f"Focused window: {title}"
+                return f"Fenêtre au premier plan : {title}"
         except FileNotFoundError:
             pass
         try:
@@ -325,13 +325,13 @@ def _focus_window(title: str) -> str:
                 capture_output=True, timeout=5,
             )
             time.sleep(0.3)
-            return f"Focused window: {title}"
+            return f"Fenêtre au premier plan : {title}"
         except FileNotFoundError:
-            return "focus_window (Linux) requires wmctrl or xdotool"
+            return "focus_window (Linux) nécessite wmctrl ou xdotool"
         except Exception as e:
-            return f"focus_window (Linux) failed: {e}"
+            return f"focus_window (Linux) a échoué : {e}"
 
-    return f"focus_window: unknown OS '{os_name}'"
+    return f"focus_window : système inconnu '{os_name}'"
 
 def _close_app(app_name: str, confirmed_index: int | None = None) -> str:
     """Close the application the user named — that one, and never this one.
@@ -368,13 +368,13 @@ def _close_app(app_name: str, confirmed_index: int | None = None) -> str:
     """
     app_name = (app_name or "").strip()
     if not app_name:
-        return outcome.failed("close_app", "no application name was given")
+        return outcome.failed("close_app", "aucun nom d'application n'a été donné")
 
     if not appidentity._PSUTIL:
         return outcome.failed(
             "close_app",
-            "psutil is not installed, so running applications cannot be found "
-            "- run: pip install psutil",
+            "psutil n'est pas installé, les applications en cours ne peuvent donc pas être trouvées "
+            "— lance : pip install psutil",
             app=app_name,
         )
 
@@ -388,15 +388,15 @@ def _close_app(app_name: str, confirmed_index: int | None = None) -> str:
         if any(m.is_self for m in including_self):
             return outcome.failed(
                 "close_app",
-                "the only thing matching that name is the assistant itself, "
-                "and it will not close itself - if the user really wants the "
-                "assistant closed they should close its window themselves",
+                "la seule chose correspondant à ce nom est l'assistant lui-même, "
+                "et il ne se fermera pas lui-même — si l'utilisateur veut vraiment que "
+                "l'assistant soit fermé, il doit fermer sa fenêtre lui-même",
                 app=app_name,
             )
         return outcome.failed(
             "close_app",
-            "no running application matches that name - it may already be "
-            "closed, or be running under a different name",
+            "aucune application en cours ne correspond à ce nom — elle est peut-être déjà "
+            "fermée, ou tourne sous un autre nom",
             app=app_name,
         )
 
@@ -421,8 +421,8 @@ def _close_app(app_name: str, confirmed_index: int | None = None) -> str:
         if len(tied) > 1:
             return outcome.ask(
                 "close_app",
-                f"more than one application matches '{app_name}' equally well: "
-                f"{', '.join(tied[:4])} - which one should be closed?",
+                f"plus d'une application correspond aussi bien à '{app_name}' : "
+                f"{', '.join(tied[:4])} — laquelle faut-il fermer ?",
                 app=app_name, candidates=len(tied),
             )
         print(f"[ComputerControl] close_app: '{app_name}' -> {target_name} "
@@ -449,13 +449,13 @@ def _close_app(app_name: str, confirmed_index: int | None = None) -> str:
         # `unverified` because that is exactly what it is.
         return outcome.unverified(
             "close_app",
-            f"{closed} of {closed + still_open} processes closed; the rest are "
-            f"still running - {reason}",
+            f"{closed} processus sur {closed + still_open} fermés ; les autres "
+            f"tournent encore — {reason}",
             app=app_name, closed=target_name,
         )
 
     return outcome.failed(
-        "close_app", reason or "the application did not close",
+        "close_app", reason or "l'application ne s'est pas fermée",
         app=app_name, matched=target_name,
     )
 
@@ -478,10 +478,10 @@ def _screen_find(description: str) -> tuple[int, int] | None:
         image_bytes = buf.getvalue()
 
         prompt = (
-            f"This is a screenshot of a {w}×{h} pixel screen. "
-            f"Locate the UI element described as: '{description}'. "
-            f"Reply with ONLY the center coordinates as: x,y "
-            f"If the element is not visible, reply: NOT_FOUND"
+            f"Ceci est une capture d'un écran de {w}×{h} pixels. "
+            f"Localise l'élément d'interface décrit comme : '{description}'. "
+            f"Réponds UNIQUEMENT avec les coordonnées du centre, sous la forme : x,y "
+            f"Si l'élément n'est pas visible, réponds : NOT_FOUND"
         )
 
         from core import gemini
@@ -557,7 +557,7 @@ def computer_control(
     action = params.get("action", "").lower().strip()
 
     if not action:
-        return "No action specified for computer_control."
+        return "Aucune action précisée pour computer_control."
 
     if player:
         # Terminal, not the HUD: the activity log is for the conversation and
@@ -629,14 +629,14 @@ def computer_control(
             if coords:
                 time.sleep(0.2)
                 _click(x=coords[0], y=coords[1])
-                return f"Clicked '{desc}' at {coords}"
-            return f"Element not found on screen: '{desc}'"
+                return f"Cliqué sur '{desc}' à {coords}"
+            return f"Élément introuvable à l'écran : '{desc}'"
 
         if action == "wait":
             secs = float(params.get("seconds", 1.0))
             secs = min(secs, 30.0)
             time.sleep(secs)
-            return f"Waited {secs}s"
+            return f"Attendu {secs} s"
 
         if action == "clear_field":
             return _clear_field()
@@ -665,37 +665,37 @@ def computer_control(
                 print(f"[ComputerControl] ⚠️ No '{field}' in memory, using random: {value}")
             return value
 
-        return f"Unknown action: '{action}'"
+        return f"Action inconnue : '{action}'"
 
     except Exception as e:
         print(f"[ComputerControl] ❌ {action}: {e}")
-        return f"computer_control '{action}' failed: {e}"
+        return f"computer_control '{action}' a échoué : {e}"
 
 
 # ── Tool declaration (auto-discovered by core/action_loader.py) ──────────────
 TOOL = {
     "name": "computer_control",
     "description": (
-        "Direct computer control: type, click, hotkeys, scroll, move mouse, "
-        "screenshots, find elements on screen, and CLOSE an application. "
-        "Use action='close_app' with 'app_name' whenever the user asks to "
-        "close, quit or exit a program - 'close Spotify', 'quit Chrome', "
+        "Contrôle direct de l'ordinateur : taper, cliquer, raccourcis, défilement, déplacer la souris, "
+        "captures d'écran, trouver des éléments à l'écran, et FERMER une application. "
+        "Utilise action='close_app' avec 'app_name' chaque fois que l'utilisateur demande de "
+        "fermer ou quitter un programme — « ferme Spotify », « quitte Chrome », "
         "'Ferme Steam', 'Schließ Word', 'Discord'u kapat' - in any language. "
-        "Closing a program is ALWAYS this tool, even when a plugin deals with "
-        "that program (a game updater for Steam, a music plugin for Spotify): "
-        "those plugins do their own jobs, they do not close the program. "
-        "Always name the application in 'app_name'; there is no action that "
-        "closes 'whatever is in front', because that is usually the assistant. "
-        "To OPEN an application use the open_app tool instead. "
-        "Read the status the tool returns: 'done' means it was confirmed, "
-        "'unverified' means it was requested and could NOT be confirmed - say "
-        "so rather than claiming success - and 'ask' means nothing was done "
-        "and the question must go to the user first."
+        "Fermer un programme relève TOUJOURS de cet outil, même quand un plugin s'occupe de "
+        "ce programme (un metteur à jour de jeux pour Steam, un plugin musique pour Spotify) : "
+        "ces plugins font leur propre travail, ils ne ferment pas le programme. "
+        "Nomme toujours l'application dans 'app_name' ; il n'y a aucune action qui "
+        "ferme « ce qui est devant », car c'est généralement l'assistant. "
+        "Pour OUVRIR une application, utilise plutôt l'outil open_app. "
+        "Lis le statut que l'outil renvoie : 'done' signifie que ça a été confirmé, "
+        "'unverified' signifie que ça a été demandé et n'a PAS pu être confirmé — dis-le "
+        "au lieu d'affirmer un succès — et 'ask' signifie que rien n'a été fait "
+        "et que la question doit d'abord aller à l'utilisateur."
     ),
     # Used in place of `description` only when a small model is on a tool
     # budget - Gemini still gets the full text. See providers/schema.py.
     "brief": (
-        "Controls the computer: type, click, hotkeys, scroll, screenshots, and close_app to close a named application (put its name in 'app_name'). Use open_app to open one."
+        "Contrôle l'ordinateur : taper, cliquer, raccourcis, défilement, captures d'écran, et close_app pour fermer une application nommée (mets son nom dans 'app_name'). Utilise open_app pour en ouvrir une."
     ),
     "parameters": {
         "type": "OBJECT",
@@ -707,38 +707,38 @@ TOOL = {
             "app_name": {
                 "type": "STRING",
                 "description": (
-                    "For close_app: the application to close, named as the "
-                    "user said it. Any application running on the machine "
-                    "works - there is no fixed list. Never leave this empty."
+                    "Pour close_app : l'application à fermer, nommée comme "
+                    "l'utilisateur l'a dite. N'importe quelle application tournant sur la machine "
+                    "convient — il n'y a pas de liste fixe. Ne laisse jamais ceci vide."
                 )
             },
             "confirmed": {
                 "type": "BOOLEAN",
                 "description": (
-                    "For close_app: set true only after the tool asked which "
-                    "application was meant AND the user answered. Pass their "
-                    "answer in 'app_name'."
+                    "Pour close_app : mets true uniquement après que l'outil a demandé quelle "
+                    "application était visée ET que l'utilisateur a répondu. Passe sa "
+                    "réponse dans 'app_name'."
                 )
             },
             "text": {
                 "type": "STRING",
-                "description": "Text to type or paste"
+                "description": "Texte à taper ou coller"
             },
             "x": {
                 "type": "INTEGER",
-                "description": "X coordinate"
+                "description": "Coordonnée X"
             },
             "y": {
                 "type": "INTEGER",
-                "description": "Y coordinate"
+                "description": "Coordonnée Y"
             },
             "keys": {
                 "type": "STRING",
-                "description": "Key combination e.g. 'ctrl+c'"
+                "description": "Combinaison de touches, ex. 'ctrl+c'"
             },
             "key": {
                 "type": "STRING",
-                "description": "Single key e.g. 'enter'"
+                "description": "Touche unique, ex. 'enter'"
             },
             "direction": {
                 "type": "STRING",
@@ -746,35 +746,35 @@ TOOL = {
             },
             "amount": {
                 "type": "INTEGER",
-                "description": "Scroll amount (default: 3)"
+                "description": "Quantité de défilement (défaut : 3)"
             },
             "seconds": {
                 "type": "NUMBER",
-                "description": "Seconds to wait"
+                "description": "Secondes à attendre"
             },
             "title": {
                 "type": "STRING",
-                "description": "Window title for focus_window"
+                "description": "Titre de fenêtre pour focus_window"
             },
             "description": {
                 "type": "STRING",
-                "description": "Element description for screen_find/screen_click"
+                "description": "Description d'élément pour screen_find/screen_click"
             },
             "type": {
                 "type": "STRING",
-                "description": "Data type for random_data"
+                "description": "Type de données pour random_data"
             },
             "field": {
                 "type": "STRING",
-                "description": "Field for user_data: name|email|city"
+                "description": "Champ pour user_data : name|email|city"
             },
             "clear_first": {
                 "type": "BOOLEAN",
-                "description": "Clear field before typing (default: true)"
+                "description": "Effacer le champ avant de taper (défaut : true)"
             },
             "path": {
                 "type": "STRING",
-                "description": "Save path for screenshot"
+                "description": "Chemin d'enregistrement pour la capture d'écran"
             }
         },
         "required": [

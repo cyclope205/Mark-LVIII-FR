@@ -69,7 +69,7 @@ def geocoder_base() -> str:
         return url
     return GEOCODER.rsplit("/", 1)[0]
 WEATHER_CACHE = STATE_DIR / "weather_cache.json"
-WEATHER_CREDIT = "Data from MET Norway (CC BY 4.0); place from OpenStreetMap contributors (ODbL)"
+WEATHER_CREDIT = "Données de MET Norway (CC BY 4.0) ; lieu des contributeurs OpenStreetMap (ODbL)"
 _GEO_GAP = 1.1                      # seconds between two place searches (policy: 1/s)
 _weather_lock = threading.Lock()
 _geo_last = [0.0]
@@ -114,7 +114,7 @@ def _weather_fetch(url: str, headers: dict) -> tuple[int, dict, bytes]:
     except urllib.error.HTTPError as e:
         if e.code == 304:
             return 304, {k.lower(): v for k, v in (e.headers or {}).items()}, b""
-        raise RuntimeError(f"the weather service answered {e.code}") from None
+        raise RuntimeError(f"le service météo a répondu {e.code}") from None
 
 
 def _weather_cache() -> dict:
@@ -148,7 +148,7 @@ def place_of(city: str) -> dict:
     import urllib.parse
     key = " ".join(str(city or "").split()).casefold()
     if not key:
-        raise RuntimeError("no place was given")
+        raise RuntimeError("aucun lieu n’a été donné")
     with _weather_lock:
         cache = _weather_cache()
         hit = (cache.get("places") or {}).get(key)
@@ -163,7 +163,7 @@ def place_of(city: str) -> dict:
                                                      "limit": 1}), {})
         rows = json.loads(body.decode("utf-8") or "[]") if status == 200 else []
         if not rows:
-            raise RuntimeError(f"no place called '{city}' was found")
+            raise RuntimeError(f"aucun lieu nommé « {city} » n’a été trouvé")
         r = rows[0]
         name = str(r.get("display_name") or r.get("name") or city).split(",")
         place = {"name": ", ".join(p.strip() for p in (name[0], name[-1]) if p.strip())
@@ -198,7 +198,7 @@ def _forecast(lat: float, lon: float) -> dict:
             entry = {"data": json.loads(body.decode("utf-8")), "expires": _expires(headers),
                      "last_modified": headers.get("last-modified", "")}
         else:
-            raise RuntimeError(f"the weather service answered {status}")
+            raise RuntimeError(f"le service météo a répondu {status}")
         forecasts = cache.setdefault("forecasts", {})
         forecasts[key] = entry
         # Only the places this body actually asks about: a handful.
@@ -222,7 +222,7 @@ def weather_today(city: str) -> dict:
     place = place_of(city)
     series = (_forecast(place["lat"], place["lon"]).get("properties") or {}).get("timeseries") or []
     if not series:
-        raise RuntimeError("the forecast came back empty")
+        raise RuntimeError("les prévisions sont revenues vides")
     tz = user_tz()
     today = user_now().date()
 
@@ -331,7 +331,7 @@ def forecast_days(city: str, days: int = 7) -> dict:
     lat, lon = place["lat"], place["lon"]
     series = (_forecast(lat, lon).get("properties") or {}).get("timeseries") or []
     if not series:
-        raise RuntimeError("the forecast came back empty")
+        raise RuntimeError("les prévisions sont revenues vides")
     zone = place_zone(lat, lon) or timezone(timedelta(seconds=_local_offset_s(lon)))
 
     rows = []

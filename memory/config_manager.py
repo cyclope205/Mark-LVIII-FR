@@ -81,7 +81,7 @@ def _read_for_write() -> dict:
     backup = CONFIG_FILE.with_name(f"{CONFIG_FILE.name}.broken-{int(time.time())}")
     try:
         os.replace(CONFIG_FILE, backup)
-        print(f"[Config] api_keys.json could not be read ({last}) - kept as {backup.name}")
+        print(f"[Config] api_keys.json illisible ({last}) - conservé sous {backup.name}")
     except Exception:
         pass
     return {}
@@ -108,7 +108,7 @@ def load_api_keys() -> dict:
             if attempt == 2:
                 # Plain text: an emoji here raised UnicodeEncodeError on a
                 # Windows console, turning a failed read into a crash.
-                print(f"[Config] Failed to load api_keys.json: {e}")
+                print(f"[Config] Échec du chargement de api_keys.json : {e}")
                 return {}
             time.sleep(0.05)
     return {}

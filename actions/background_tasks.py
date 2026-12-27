@@ -24,7 +24,7 @@ def _when(at: str) -> float:
     try:
         hm = datetime.strptime(text, "%H:%M")
     except ValueError:
-        raise ValueError("'at' must be 'YYYY-MM-DD HH:MM' or 'HH:MM'") from None
+        raise ValueError("'at' doit être 'AAAA-MM-JJ HH:MM' ou 'HH:MM'") from None
     when = now.replace(hour=hm.hour, minute=hm.minute, second=0, microsecond=0)
     if when <= now:
         when += timedelta(days=1)
@@ -51,7 +51,7 @@ def background_tasks(parameters: dict, player=None) -> str:
     if action == "start":
         task = str(a.get("task") or "").strip()
         if not task:
-            return outcome.failed("background_tasks", "start needs the whole task, in the user's words")
+            return outcome.failed("background_tasks", "start a besoin de la tâche entière, dans les mots de l'utilisateur")
         not_before = 0.0
         if a.get("at"):
             try:
@@ -64,19 +64,19 @@ def background_tasks(parameters: dict, player=None) -> str:
                           deliver=a.get("deliver") or "voice", not_before=not_before, files=files)
         except ValueError as e:
             return outcome.failed("background_tasks", str(e))
-        starts = time.strftime("%Y-%m-%d %H:%M", time.localtime(not_before)) if not_before else "now"
+        starts = time.strftime("%Y-%m-%d %H:%M", time.localtime(not_before)) if not_before else "maintenant"
         return outcome.started("background_tasks", task_id=t["id"], agent=t["agent"],
                                minutes=t["budget"]["minutes"], starts=starts,
-                               note="the result is announced when it is done; the conversation "
-                                    "carries on meanwhile")
+                               note="le résultat est annoncé quand c'est terminé ; la conversation "
+                                    "continue pendant ce temps")
 
     if action == "agents":
-        return "\n".join(f"{p.name}: {p.description} (default {p.minutes} min)"
+        return "\n".join(f"{p.name}: {p.description} (par défaut {p.minutes} min)"
                          for p in eng.agents(reload=True).values())
 
     if action == "list":
         rows = [_row(t) for t in eng.list(10)]
-        return "\n".join(rows) if rows else "No background tasks yet."
+        return "\n".join(rows) if rows else "Aucune tâche en arrière-plan pour le moment."
 
     tid = str(a.get("task_id") or "").strip()
     tasks = eng.list(50)
@@ -88,7 +88,7 @@ def background_tasks(parameters: dict, player=None) -> str:
         pool = tasks if action == "result" else [t for t in tasks if t["status"] in ACTIVE]
         task = pool[0] if pool else None
     if task is None:
-        return outcome.failed("background_tasks", "no such task" if tid else "there is no task to act on")
+        return outcome.failed("background_tasks", "aucune tâche de ce type" if tid else "il n'y a aucune tâche sur laquelle agir")
 
     if action == "status":
         recent = [e["text"] for e in task.get("events") or [] if e["kind"] in ("progress", "tool")][-4:]
@@ -99,47 +99,47 @@ def background_tasks(parameters: dict, player=None) -> str:
     if action == "result":
         if task["status"] != "done":
             return outcome.done("background_tasks", task_id=task["id"], status=task["status"],
-                                note="not finished yet")
+                                note="pas encore terminée")
         return (outcome.done("background_tasks", task_id=task["id"], report=task.get("report") or None)
                 + "\n" + outcome.untrusted("task-result", (task.get("result") or "")[:12_000]))
     if action == "finish":
         ok = eng.cancel(task["id"], finish=True)
         return (outcome.started("background_tasks", task_id=task["id"],
-                                note="stopping and writing up what was found")
-                if ok else outcome.failed("background_tasks", "that task is not running"))
+                                note="arrêt et rédaction de ce qui a été trouvé")
+                if ok else outcome.failed("background_tasks", "cette tâche ne tourne pas"))
     if action == "cancel":
         ok = eng.cancel(task["id"])
         return (outcome.done("background_tasks", task_id=task["id"], cancelled=True)
-                if ok else outcome.failed("background_tasks", "that task is not running"))
+                if ok else outcome.failed("background_tasks", "cette tâche ne tourne pas"))
     if action == "steer":
         ok = eng.steer(task["id"], a.get("note") or "")
         return (outcome.done("background_tasks", task_id=task["id"], note_added=True)
-                if ok else outcome.failed("background_tasks", "needs a running task and a note"))
-    return outcome.failed("background_tasks", f"unknown action '{action}'")
+                if ok else outcome.failed("background_tasks", "il faut une tâche en cours et une note"))
+    return outcome.failed("background_tasks", f"action inconnue '{action}'")
 
 
 TOOL = {
     "name": "background_tasks",
     "description": (
-        "Long work that runs in the background on this computer while the conversation carries on: "
-        "real research, reading and comparing many sources, writing a report, working through a "
-        "list. For a quick answer the user is waiting for, use web_search instead. Not "
-        "for something short you can write right now in your reply - a poem, a message, "
-        "an email, a short summary: just write it. "
-        "start = hand the task to an agent — agent 'researcher' for research (it plans, reads "
-        "sources in full, checks every quote against the page and writes a cited report), "
-        "'general' for other work; task = the whole request, self-contained, in the user's words; "
-        "minutes = the time budget when the user gives one ('research this for 10 minutes' -> 10); "
-        "without one, 10 for research, more (20-40) when the user asks for something thorough or "
-        "in depth; at = start later, "
-        "'YYYY-MM-DD HH:MM' or 'HH:MM' local time ('tonight at 2' -> '02:00'); file_path = a file to "
-        "work from. After start, say in one short sentence that it is under way — the result is "
-        "announced by itself when done. "
-        "list = the tasks and their state; status = how one is going; result = a finished task's "
-        "result; finish = stop now and write up what was found; cancel = stop without a result; "
-        "steer = add an instruction to a running task (note); agents = the available agents. "
-        "task_id may be left empty to mean the latest task."),
-    "brief": "Hands long work (research, reports) to a background agent: start, list, status, "
+        "Travail long qui tourne en arrière-plan sur cet ordinateur pendant que la conversation continue : "
+        "vraie recherche, lecture et comparaison de nombreuses sources, rédaction d'un rapport, traitement d'une "
+        "liste. Pour une réponse rapide que l'utilisateur attend, utilise plutôt web_search. Pas "
+        "pour quelque chose de court que tu peux écrire tout de suite dans ta réponse — un poème, un message, "
+        "un e-mail, un résumé court : écris-le directement. "
+        "start = confier la tâche à un agent — agent 'researcher' pour la recherche (il planifie, lit "
+        "les sources en entier, vérifie chaque citation par rapport à la page et écrit un rapport sourcé), "
+        "'general' pour le reste ; task = la demande entière, autonome, dans les mots de l'utilisateur ; "
+        "minutes = le budget temps quand l'utilisateur en donne un (« recherche ça pendant 10 minutes » -> 10) ; "
+        "sans budget, 10 pour la recherche, plus (20-40) quand l'utilisateur demande quelque chose d'approfondi ou "
+        "de détaillé ; at = commencer plus tard, "
+        "'AAAA-MM-JJ HH:MM' ou 'HH:MM' heure locale (« ce soir à 2 h » -> '02:00') ; file_path = un fichier à partir "
+        "duquel travailler. Après start, dis en une phrase courte que c'est en cours — le résultat est "
+        "annoncé de lui-même quand c'est terminé. "
+        "list = les tâches et leur état ; status = l'avancement de l'une d'elles ; result = le résultat d'une tâche terminée ; "
+        "finish = arrêter maintenant et rédiger ce qui a été trouvé ; cancel = arrêter sans résultat ; "
+        "steer = ajouter une instruction à une tâche en cours (note) ; agents = les agents disponibles. "
+        "task_id peut rester vide pour désigner la dernière tâche."),
+    "brief": "Confie un travail long (recherche, rapports) à un agent en arrière-plan : start, list, status, "
              "result, finish, cancel, steer.",
     "tier": "core",
     "parameters": {
@@ -147,15 +147,15 @@ TOOL = {
         "properties": {
             "action": {"type": "STRING",
                        "enum": ["start", "list", "status", "result", "finish", "cancel", "steer", "agents"]},
-            "task": {"type": "STRING", "description": "for start: the whole task, self-contained"},
-            "agent": {"type": "STRING", "description": "for start: researcher | general"},
-            "minutes": {"type": "INTEGER", "description": "for start: time budget in minutes"},
-            "at": {"type": "STRING", "description": "for start: when to begin, local time"},
+            "task": {"type": "STRING", "description": "pour start : la tâche entière, autonome"},
+            "agent": {"type": "STRING", "description": "pour start : researcher | general"},
+            "minutes": {"type": "INTEGER", "description": "pour start : budget temps en minutes"},
+            "at": {"type": "STRING", "description": "pour start : quand commencer, heure locale"},
             "deliver": {"type": "STRING", "enum": ["voice", "panel", "silent"],
-                        "description": "for start: how to announce the result (default voice)"},
-            "file_path": {"type": "STRING", "description": "for start: a file to work from"},
+                        "description": "pour start : comment annoncer le résultat (voice par défaut)"},
+            "file_path": {"type": "STRING", "description": "pour start : un fichier à partir duquel travailler"},
             "task_id": {"type": "STRING"},
-            "note": {"type": "STRING", "description": "for steer: the new instruction"},
+            "note": {"type": "STRING", "description": "pour steer : la nouvelle instruction"},
         },
         "required": ["action"],
     },

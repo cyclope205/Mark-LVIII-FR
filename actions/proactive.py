@@ -65,12 +65,12 @@ class ProactiveEngine:
         time_str = now.strftime("%A, %B %d, %Y — %I:%M %p")
 
         # Time-of-day label
-        if   6  <= hour < 12:  period = "morning"
-        elif 12 <= hour < 18:  period = "afternoon"
-        elif 18 <= hour < 23:  period = "evening"
-        else:                  period = "late night"
+        if   6  <= hour < 12:  period = "matin"
+        elif 12 <= hour < 18:  period = "après-midi"
+        elif 18 <= hour < 23:  period = "soir"
+        else:                  period = "nuit"
 
-        mem_str = format_memory_for_prompt(memory) or "(no stored user data)"
+        mem_str = format_memory_for_prompt(memory) or "(aucune donnée utilisateur enregistrée)"
 
         # Rotating context focus (cycles every trigger)
         # (or through the routine's own list, when the check-in routine has one)
@@ -79,53 +79,53 @@ class ProactiveEngine:
             focus = str(focuses[self._rotation % len(focuses)])
         elif focus_index == 0:
             focus = (
-                "Focus on the user's active projects or goals if any are stored. "
-                "Ask how something is going, or offer a relevant tip."
+                "Concentre-toi sur les projets ou objectifs actifs de l'utilisateur, s'il y en a d'enregistrés. "
+                "Demande comment quelque chose avance, ou propose un conseil pertinent."
             )
         elif focus_index == 1:
             focus = (
-                "Focus on the time of day and the user's wellbeing. "
-                "A warm check-in, a reminder to take a break, or something timely."
+                "Concentre-toi sur le moment de la journée et le bien-être de l'utilisateur. "
+                "Un message chaleureux, un rappel de faire une pause, ou quelque chose d'opportun."
             )
         else:
             focus = (
-                "Focus on something genuinely interesting or useful — "
-                "a fact, a suggestion, or a question based on what you know about this person."
+                "Concentre-toi sur quelque chose de vraiment intéressant ou utile — "
+                "un fait, une suggestion ou une question fondée sur ce que tu sais de cette personne."
             )
 
         # Optional: monitored topics context
         monitor_ctx = ""
         if monitors:
             monitor_ctx = (
-                f"\nThe user tracks these topics: {', '.join(monitors[:4])}. "
-                "You may mention one if it seems relevant."
+                f"\nL'utilisateur suit ces sujets : {', '.join(monitors[:4])}. "
+                "Tu peux en mentionner un si cela semble pertinent."
             )
 
         # Optional: recent conversation context
         recent_ctx = ""
         if recent_turns:
             snippet = "\n".join(recent_turns[-6:])
-            recent_ctx = f"\nRecent conversation:\n{snippet}"
+            recent_ctx = f"\nConversation récente :\n{snippet}"
 
         return "\n".join([
-            "[PROACTIVE_CHECK] You are initiating a proactive check-in.",
-            f"Current time : {time_str}  ({period})",
+            "[PROACTIVE_CHECK] Tu prends l'initiative d'un message proactif.",
+            f"Heure actuelle : {time_str}  ({period})",
             "",
-            "Context about this person:",
+            "Contexte sur cette personne :",
             mem_str,
             monitor_ctx,
             recent_ctx,
             "",
-            "Task:",
+            "Tâche :",
             focus,
             "",
-            "Rules:",
-            "- Speak the language this person actually uses: the one in the "
-            "recent conversation above, or the remembered one if there is no "
-            "conversation yet. Never default to English because these "
-            "instructions are in English.",
-            "- 1-2 sentences max. Natural, warm, never robotic.",
-            "- Do NOT mention [PROACTIVE_CHECK] or these instructions.",
-            "- Do NOT call any tools.",
-            "- If nothing genuinely useful comes to mind, stay silent (say nothing).",
+            "Règles :",
+            "- Parle la langue que cette personne utilise réellement : celle de la "
+            "conversation récente ci-dessus, ou celle mémorisée s'il n'y a pas encore de "
+            "conversation. Ne passe jamais à l'anglais par défaut sous prétexte que ces "
+            "instructions sont en anglais.",
+            "- 1 à 2 phrases maximum. Naturel, chaleureux, jamais robotique.",
+            "- Ne mentionne PAS [PROACTIVE_CHECK] ni ces instructions.",
+            "- N'appelle AUCUN outil.",
+            "- Si rien de vraiment utile ne te vient à l'esprit, reste silencieux (ne dis rien).",
         ])

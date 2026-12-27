@@ -109,50 +109,50 @@ _CLOUD = {"model": "", "max_tools": "", "max_tool_chars": ""}
 
 CATALOG = (
     {"id": "ollama",     "label": "Ollama",
-     "note": "on this computer · free", "local": True,
+     "note": "sur cet ordinateur · gratuit", "local": True,
      "values": {"base_url": PRESETS["Ollama"], **_LOCAL}},
     {"id": "lmstudio",   "label": "LM Studio",
-     "note": "on this computer · free", "local": True,
+     "note": "sur cet ordinateur · gratuit", "local": True,
      "values": {"base_url": PRESETS["LM Studio"], **_LOCAL}},
     {"id": "llamacpp",   "label": "llama.cpp",
-     "note": "on this computer · free", "local": True,
+     "note": "sur cet ordinateur · gratuit", "local": True,
      "values": {"base_url": PRESETS["llama.cpp server"], **_LOCAL}},
     {"id": "vllm",       "label": "vLLM",
-     "note": "on this computer · free", "local": True,
+     "note": "sur cet ordinateur · gratuit", "local": True,
      "values": {"base_url": PRESETS["vLLM"], **_LOCAL}},
     {"id": "jan",        "label": "Jan",
-     "note": "on this computer · free", "local": True,
+     "note": "sur cet ordinateur · gratuit", "local": True,
      "values": {"base_url": PRESETS["Jan"], **_LOCAL}},
     {"id": "minimax",    "label": "MiniMax",
-     "note": "cloud · needs a key", "local": False,
+     "note": "cloud · clé requise", "local": False,
      "values": {"base_url": PRESETS["MiniMax"], **_CLOUD,
                 "model": "MiniMax-M3.1-Flash"}},
     {"id": "groq",       "label": "Groq",
-     "note": "cloud · very fast · free tier", "local": False,
+     "note": "cloud · très rapide · offre gratuite", "local": False,
      "values": {"base_url": PRESETS["Groq"], **_CLOUD}},
     {"id": "openai",     "label": "OpenAI",
-     "note": "cloud · needs a key", "local": False,
+     "note": "cloud · clé requise", "local": False,
      "values": {"base_url": PRESETS["OpenAI"], **_CLOUD}},
     {"id": "deepseek",   "label": "DeepSeek",
-     "note": "cloud · needs a key", "local": False,
+     "note": "cloud · clé requise", "local": False,
      "values": {"base_url": PRESETS["DeepSeek"], **_CLOUD}},
     {"id": "mistral",    "label": "Mistral",
-     "note": "cloud · needs a key", "local": False,
+     "note": "cloud · clé requise", "local": False,
      "values": {"base_url": PRESETS["Mistral"], **_CLOUD}},
     {"id": "xai",        "label": "xAI (Grok)",
-     "note": "cloud · needs a key", "local": False,
+     "note": "cloud · clé requise", "local": False,
      "values": {"base_url": PRESETS["xAI"], **_CLOUD}},
     {"id": "openrouter", "label": "OpenRouter",
-     "note": "cloud · many models behind one key", "local": False,
+     "note": "cloud · de nombreux modèles derrière une seule clé", "local": False,
      "values": {"base_url": PRESETS["OpenRouter"], **_CLOUD}},
     {"id": "together",   "label": "Together",
-     "note": "cloud · needs a key", "local": False,
+     "note": "cloud · clé requise", "local": False,
      "values": {"base_url": PRESETS["Together"], **_CLOUD}},
     {"id": "cerebras",   "label": "Cerebras",
-     "note": "cloud · needs a key", "local": False,
+     "note": "cloud · clé requise", "local": False,
      "values": {"base_url": PRESETS["Cerebras"], **_CLOUD}},
-    {"id": "custom",     "label": "Something else",
-     "note": "type the address yourself", "local": None,
+    {"id": "custom",     "label": "Autre chose",
+     "note": "saisis l'adresse toi-même", "local": None,
      "values": {}},
 )
 
@@ -541,7 +541,7 @@ class OpenAICompatLLM:
             self.complete([{
                 "role": "user",
                 "content": [
-                    {"type": "text", "text": "Reply with one word: ok"},
+                    {"type": "text", "text": "Réponds en un seul mot : ok"},
                     {"type": "image_url",
                      "image_url": {"url": f"data:image/png;base64,{self._PIXEL}"}},
                 ]}], timeout=timeout)
@@ -588,24 +588,24 @@ class OpenAICompatLLM:
         person reading it is trying to get a model working, not debug HTTP.
         """
         if not self.base:
-            return False, "No address set."
+            return False, "Aucune adresse définie."
         if not self.model:
-            return False, "No model chosen."
+            return False, "Aucun modèle choisi."
         import time
         t0 = time.monotonic()
         try:
             text, _ = self.complete(
-                [{"role": "user", "content": "Reply with the single word: ok"}],
+                [{"role": "user", "content": "Réponds par le seul mot : ok"}],
                 timeout=20.0)
         except Exception as e:
             msg = str(e)
             if "401" in msg or "403" in msg:
-                return False, "The server refused the key."
+                return False, "Le serveur a refusé la clé."
             if "404" in msg:
-                return False, f"No model called '{self.model}' at that address."
+                return False, f"Aucun modèle nommé '{self.model}' à cette adresse."
             if "Connect" in msg or "connect" in msg or "timed out" in msg:
-                return False, ("Nothing answered at that address — is the "
-                               "server running?")
+                return False, ("Rien n'a répondu à cette adresse — le serveur "
+                               "tourne-t-il ?")
             return False, _terse(msg, 90)
 
         took = time.monotonic() - t0
@@ -613,8 +613,8 @@ class OpenAICompatLLM:
         if check_vision:
             self._vision_known = ""          # TEST always re-measures
             seen = self.ensure_vision_known()
-            note = "  |  can see images" if seen else "  |  text only"
-        return True, f"Answered in {took:.2f}s{note}"
+            note = "  |  peut voir les images" if seen else "  |  texte seulement"
+        return True, f"Répondu en {took:.2f}s{note}"
 
 
 def _with_address(exc: Exception, base: str) -> Exception:
@@ -626,7 +626,7 @@ def _with_address(exc: Exception, base: str) -> Exception:
     The exception type is preserved so anything classifying it still can."""
     text = " ".join(str(exc).split())
     if base and base not in text:
-        text = f"{text} (at {base})" if text else f"could not reach {base}"
+        text = f"{text} (à {base})" if text else f"impossible de joindre {base}"
     try:
         return type(exc)(text)
     except Exception:
@@ -661,7 +661,7 @@ def _make(cfg: dict) -> OpenAICompatLLM:
 PROVIDER = {
     "id": "openai_compat",
     "kind": "llm",
-    "label": "OpenAI-compatible",
+    "label": "Compatible OpenAI",
     "hint": "Ollama · LM Studio · llama.cpp · vLLM · Groq · DeepSeek · OpenRouter · OpenAI · MiniMax",
     # httpx ships with google-genai, so this is always true — checked anyway,
     # because a provider must never raise during discovery.
@@ -670,31 +670,31 @@ PROVIDER = {
     # What the panel lists instead of this provider's own name. See CATALOG.
     "catalog": CATALOG,
     "needs": (
-        Field("base_url", "Address", kind="choice",
+        Field("base_url", "Adresse", kind="choice",
               choices=tuple(PRESETS.values()),
               default=PRESETS["Ollama"],
-              hint="A preset, or any address serving /v1/chat/completions"),
+              hint="Un préréglage, ou toute adresse servant /v1/chat/completions"),
         # A choice rather than free text, even though the list starts empty:
         # LIST fills it from the endpoint itself, and the panel keeps a choice
         # field typeable so an unlisted model can still be entered. Declared as
         # plain text it rendered as a box LIST had nothing to populate.
-        Field("model", "Model", kind="choice", choices=(),
-              hint="Filled in from the server — press REFRESH if it is empty"),
-        Field("api_key", "API key", kind="secret", required=False,
-              hint="Local servers usually need none"),
+        Field("model", "Modèle", kind="choice", choices=(),
+              hint="Rempli depuis le serveur — appuie sur ACTUALISER si c'est vide"),
+        Field("api_key", "Clé API", kind="secret", required=False,
+              hint="Les serveurs locaux n'en ont généralement pas besoin"),
         # Filled in by TEST, not asked. The user is the wrong person to ask
         # whether a model is multimodal — see OpenAICompatLLM.can_see. Kept as a
         # field so the answer is stored and so somebody who knows better can
         # override it under MORE.
-        Field("vision", "Can see images", kind="bool",
+        Field("vision", "Peut voir les images", kind="bool",
               default=False, required=False, advanced=True,
-              hint="Set automatically when you press TEST"),
-        Field("max_tools", "Tool limit", kind="number", default=0,
+              hint="Défini automatiquement quand tu appuies sur TESTER"),
+        Field("max_tools", "Limite d'outils", kind="number", default=0,
               required=False, advanced=True,
-              hint="0 = no limit. Small models choose badly past about 12"),
-        Field("max_tool_chars", "Tool prompt limit", kind="number", default=0,
+              hint="0 = pas de limite. Les petits modèles choisissent mal au-delà d'environ 12"),
+        Field("max_tool_chars", "Limite du prompt d'outils", kind="number", default=0,
               required=False, advanced=True,
-              hint="0 = no limit. Characters of tool descriptions sent each  turn"),
+              hint="0 = pas de limite. Caractères de descriptions d'outils envoyés à chaque tour"),
     ),
     "caps": {"tools": True, "tool_format": "openai"},
     "factory": _make,

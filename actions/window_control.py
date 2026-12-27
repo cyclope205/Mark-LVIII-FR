@@ -71,7 +71,7 @@ def _label(row: dict) -> str:
     product = str(row.get("product") or "")
     process = str(row.get("process") or "").removesuffix(".exe").removesuffix(".EXE")
     if not product or "operating system" in product.lower():
-        return process or product or "the window"
+        return process or product or "la fenêtre"
     return product
 
 
@@ -172,20 +172,20 @@ def _win_do(action: str, hwnd, monitor: str = "") -> tuple[bool, str]:
     if action == "minimize":
         _user32.ShowWindow(hwnd, _SW_MINIMIZE)
         time.sleep(0.25)
-        return bool(_user32.IsIconic(hwnd)), "minimized"
+        return bool(_user32.IsIconic(hwnd)), "réduite"
     if action == "maximize":
         _user32.ShowWindow(hwnd, _SW_MAXIMIZE)
         time.sleep(0.25)
-        return bool(_user32.IsZoomed(hwnd)), "maximized"
+        return bool(_user32.IsZoomed(hwnd)), "agrandie"
     if action == "restore":
         _user32.ShowWindow(hwnd, _SW_RESTORE)
         time.sleep(0.25)
-        return not _user32.IsIconic(hwnd) and not _user32.IsZoomed(hwnd), "restored"
+        return not _user32.IsIconic(hwnd) and not _user32.IsZoomed(hwnd), "restaurée"
     if action == "focus":
         from core import appidentity
         appidentity.raise_hwnd(int(hwnd))
         time.sleep(0.25)
-        return int(_user32.GetForegroundWindow() or 0) == int(hwnd), "brought to the front"
+        return int(_user32.GetForegroundWindow() or 0) == int(hwnd), "ramenée au premier plan"
     if action in ("snap_left", "snap_right"):
         l, t, r, b = _work_area(hwnd)
         mid = (l + r) // 2
@@ -196,11 +196,11 @@ def _win_do(action: str, hwnd, monitor: str = "") -> tuple[bool, str]:
         wl, wt, wr, wb = _rect(hwnd)
         got = (wl + ml, wt + mt, wr - mr, wb - mb)
         ok = all(abs(a - b) <= 8 for a, b in zip(got, area))
-        return ok, "on the left half" if action == "snap_left" else "on the right half"
+        return ok, "sur la moitié gauche" if action == "snap_left" else "sur la moitié droite"
     if action == "move_to_monitor":
         monitors = _monitors()
         if len(monitors) < 2:
-            return False, "there is only one monitor"
+            return False, "il n'y a qu'un seul écran"
         here = _monitor_index(hwnd, monitors)
         want = str(monitor or "next").strip().lower()
         if want in ("next", "other", "second", ""):
@@ -210,9 +210,9 @@ def _win_do(action: str, hwnd, monitor: str = "") -> tuple[bool, str]:
         elif want.isdigit() and 1 <= int(want) <= len(monitors):
             target = int(want) - 1
         else:
-            return False, f"there is no monitor '{monitor}' (this computer has {len(monitors)}, numbered left to right)"
+            return False, f"il n'y a pas d'écran '{monitor}' (cet ordinateur en a {len(monitors)}, numérotés de gauche à droite)"
         if target == here:
-            return True, f"already on monitor {here + 1}"
+            return True, f"déjà sur l'écran {here + 1}"
         was_max = bool(_user32.IsZoomed(hwnd))
         sl, st, sr, sb = monitors[here]
         tl, tt, tr, tb = monitors[target]
@@ -229,8 +229,8 @@ def _win_do(action: str, hwnd, monitor: str = "") -> tuple[bool, str]:
         if was_max:
             _user32.ShowWindow(hwnd, _SW_MAXIMIZE)
         time.sleep(0.3)
-        return _monitor_index(hwnd, _monitors()) == target, f"on monitor {target + 1}"
-    return False, f"no window action called {action!r}"
+        return _monitor_index(hwnd, _monitors()) == target, f"sur l'écran {target + 1}"
+    return False, f"aucune action de fenêtre appelée {action!r}"
 
 
 # ── Linux (X11): wmctrl / xdotool ─────────────────────────────────────────────
@@ -257,31 +257,31 @@ def _linux_ids(app: str) -> list[str]:
 def _linux_do(action: str, wid: str, monitor: str = "") -> tuple[bool, str]:
     run = lambda *a: subprocess.run(list(a), capture_output=True, timeout=5).returncode == 0
     if action == "minimize":
-        return run("xdotool", "windowminimize", wid), "minimized"
+        return run("xdotool", "windowminimize", wid), "réduite"
     if action == "maximize":
-        return run("wmctrl", "-i", "-r", wid, "-b", "add,maximized_vert,maximized_horz"), "maximized"
+        return run("wmctrl", "-i", "-r", wid, "-b", "add,maximized_vert,maximized_horz"), "agrandie"
     if action == "restore":
-        return run("wmctrl", "-i", "-r", wid, "-b", "remove,maximized_vert,maximized_horz"), "restored"
+        return run("wmctrl", "-i", "-r", wid, "-b", "remove,maximized_vert,maximized_horz"), "restaurée"
     if action == "focus":
-        return run("wmctrl", "-i", "-a", wid), "brought to the front"
+        return run("wmctrl", "-i", "-a", wid), "ramenée au premier plan"
     if action in ("snap_left", "snap_right"):
         geo = subprocess.run(["xdotool", "getdisplaygeometry"], capture_output=True, text=True,
                              timeout=5).stdout.split()
         if len(geo) != 2:
-            return False, "the screen size could not be read"
+            return False, "la taille de l'écran n'a pas pu être lue"
         w, h = int(geo[0]), int(geo[1])
         x = 0 if action == "snap_left" else w // 2
         run("wmctrl", "-i", "-r", wid, "-b", "remove,maximized_vert,maximized_horz")
         return run("wmctrl", "-i", "-r", wid, "-e", f"0,{x},0,{w // 2},{h}"), \
-            "on the left half" if action == "snap_left" else "on the right half"
-    return False, "moving a window to another monitor is not supported on this system yet"
+            "sur la moitié gauche" if action == "snap_left" else "sur la moitié droite"
+    return False, "déplacer une fenêtre vers un autre écran n'est pas encore pris en charge sur ce système"
 
 
 # ── macOS: System Events ──────────────────────────────────────────────────────
 
 def _mac_do(action: str, app: str) -> tuple[bool, str]:
     if not app:
-        return False, "on macOS, say which application"
+        return False, "sur macOS, dis quelle application"
     name = app.replace('"', "")
     scripts = {
         "minimize": f'tell application "System Events" to set value of attribute "AXMinimized" '
@@ -299,22 +299,22 @@ def _mac_do(action: str, app: str) -> tuple[bool, str]:
                       f'{{(item 3 of b) div 2, item 2 of b, item 3 of b, item 4 of b}}',
     }
     if action not in scripts:
-        return False, "moving a window to another monitor is not supported on macOS yet"
+        return False, "déplacer une fenêtre vers un autre écran n'est pas encore pris en charge sur macOS"
     ok = subprocess.run(["osascript", "-e", scripts[action]], capture_output=True,
                         timeout=10).returncode == 0
-    return ok, {"minimize": "minimized", "restore": "restored", "focus": "brought to the front",
-                "maximize": "maximized", "snap_left": "on the left half",
-                "snap_right": "on the right half"}[action]
+    return ok, {"minimize": "réduite", "restore": "restaurée", "focus": "ramenée au premier plan",
+                "maximize": "agrandie", "snap_left": "sur la moitié gauche",
+                "snap_right": "sur la moitié droite"}[action]
 
 
 # ── one app's sound (Windows) ─────────────────────────────────────────────────
 
 def _app_volume(app: str, value) -> str:
     if _OS != "Windows":
-        return outcome.failed("window_control", "one app's volume can be set on Windows only; "
-                                                "computer_settings sets the whole system's")
+        return outcome.failed("window_control", "le volume d'une seule application ne peut être réglé que sous Windows ; "
+                                                "computer_settings règle celui de tout le système")
     if not app:
-        return outcome.ask("window_control", "which app's sound")
+        return outcome.ask("window_control", "le son de quelle application")
     from core import appidentity
     from pycaw.pycaw import AudioUtilities
     pids = {m.pid for m in appidentity.running(app) if not m.is_self}
@@ -322,8 +322,8 @@ def _app_volume(app: str, value) -> str:
     sessions = [s for s in AudioUtilities.GetAllSessions()
                 if s.Process and (s.Process.pid in pids or want in appidentity.fold(s.Process.name()))]
     if not sessions:
-        return outcome.failed("window_control", f"{app} is not playing any sound right now, "
-                                                f"so it has no volume to set", app=app)
+        return outcome.failed("window_control", f"{app} ne joue aucun son en ce moment, "
+                                                f"il n'a donc aucun volume à régler", app=app)
     v = str(value if value is not None else "").strip().lower()
     for s in sessions:
         vol = s.SimpleAudioVolume
@@ -335,7 +335,7 @@ def _app_volume(app: str, value) -> str:
             try:
                 level = max(0, min(100, int(float(v.rstrip("%")))))
             except ValueError:
-                return outcome.ask("window_control", "what level (0-100), mute or unmute")
+                return outcome.ask("window_control", "quel niveau (0-100), mute ou unmute")
             vol.SetMute(0, None)
             vol.SetMasterVolume(level / 100.0, None)
     got = sessions[0].SimpleAudioVolume
@@ -352,7 +352,7 @@ def _close_others(keep: list[str]) -> str:
     by one (computer_control._close_app: their own close, so unsaved work asks
     to be saved)."""
     if _OS != "Windows":
-        return outcome.failed("window_control", "closing everything else is supported on Windows only")
+        return outcome.failed("window_control", "fermer tout le reste n'est pris en charge que sous Windows")
     from core import appidentity, confirm, screenview
     folded = [appidentity.fold(k) for k in keep if str(k).strip()]
     own = appidentity.own_pids()
@@ -366,7 +366,7 @@ def _close_others(keep: list[str]) -> str:
             continue
         apps.setdefault(appidentity.fold(name), name)
     if not apps:
-        return outcome.done("window_control", closed="nothing - no other apps are open")
+        return outcome.done("window_control", closed="rien — aucune autre application n'est ouverte")
     listed = ", ".join(sorted(apps.values()))
 
     def run() -> str:
@@ -374,8 +374,8 @@ def _close_others(keep: list[str]) -> str:
         results = [f"{n}: {_close_app(n)[:80]}" for n in sorted(apps.values())]
         return "; ".join(results)
 
-    return confirm.request(key="close_others", title=f"Close {len(apps)} apps",
-                           detail=f"{listed} (kept: {', '.join(keep) or 'nothing'})", run=run)
+    return confirm.request(key="close_others", title=f"Fermer {len(apps)} applications",
+                           detail=f"{listed} (gardées : {', '.join(keep) or 'rien'})", run=run)
 
 
 # ── the tool ──────────────────────────────────────────────────────────────────
@@ -385,7 +385,7 @@ def window_control(parameters: dict, player=None, **_ignored) -> str:
     action = str(p.get("action") or "").strip().lower()
     app = str(p.get("app") or p.get("app_name") or "").strip()
     if action not in _ACTIONS:
-        return outcome.failed("window_control", f"there is no action {action or '(empty)'!r}",
+        return outcome.failed("window_control", f"il n'y a pas d'action {action or '(vide)'!r}",
                               valid_actions=", ".join(_ACTIONS))
     try:
         if action == "volume":
@@ -397,22 +397,22 @@ def window_control(parameters: dict, player=None, **_ignored) -> str:
             return _close_others(list(keep))
         if action == "list":
             if _OS != "Windows":
-                return outcome.failed("window_control", "listing windows is supported on Windows only")
+                return outcome.failed("window_control", "lister les fenêtres n'est pris en charge que sous Windows")
             from core import screenview
             rows = screenview.taskbar_windows()
             return outcome.done("window_control", open=", ".join(
-                f"{_label(r)}{' (minimized)' if r.get('minimized') else ''}" for r in rows[:20]) or "nothing")
+                f"{_label(r)}{' (réduite)' if r.get('minimized') else ''}" for r in rows[:20]) or "rien")
         if _OS == "Darwin":
             ok, said = _mac_do(action, app)
             return outcome.done("window_control", app=app, now=said) if ok else \
                 outcome.failed("window_control", said, app=app)
         if _OS == "Linux":
             if not (shutil.which("wmctrl") and shutil.which("xdotool")):
-                return outcome.failed("window_control", "this needs wmctrl and xdotool installed "
+                return outcome.failed("window_control", "ceci nécessite wmctrl et xdotool installés "
                                                         "(sudo apt install wmctrl xdotool)")
             ids = _linux_ids(app)
             if not ids:
-                return outcome.failed("window_control", f"no open window of {app or 'any app'} was found", app=app)
+                return outcome.failed("window_control", f"aucune fenêtre ouverte de {app or 'une application quelconque'} n'a été trouvée", app=app)
             ok, said = _linux_do(action, ids[0], str(p.get("monitor") or ""))
             return outcome.done("window_control", app=app, now=said) if ok else \
                 outcome.failed("window_control", said, app=app)
@@ -420,8 +420,8 @@ def window_control(parameters: dict, player=None, **_ignored) -> str:
         rows = _windows_of(app)
         if not rows:
             return outcome.failed("window_control",
-                                  f"{app} has no open window" if app else "there is no window to act on "
-                                  "(the assistant's own are never touched)", app=app)
+                                  f"{app} n'a aucune fenêtre ouverte" if app else "il n'y a aucune fenêtre sur laquelle agir "
+                                  "(celles de l'assistant ne sont jamais touchées)", app=app)
         done, failed = [], []
         # Minimise / maximise / restore act on every window of the app the user
         # named; the rest on its front window.
@@ -433,11 +433,11 @@ def window_control(parameters: dict, player=None, **_ignored) -> str:
         if done and not failed:
             return outcome.done("window_control", app=who, now=done[0], windows=len(done), verified=True)
         if done:
-            return outcome.unverified("window_control", f"{len(done)} of {len(targets)} windows are "
-                                      f"{done[0]}; the others did not change", app=who)
-        return outcome.failed("window_control", f"{who} is not {failed[0]} - the window did not "
-                              f"change" if failed[0] in ("minimized", "maximized", "restored",
-                              "brought to the front", "on the left half", "on the right half")
+            return outcome.unverified("window_control", f"{len(done)} fenêtres sur {len(targets)} sont "
+                                      f"{done[0]} ; les autres n'ont pas changé", app=who)
+        return outcome.failed("window_control", f"{who} n'est pas {failed[0]} — la fenêtre n'a pas "
+                              f"changé" if failed[0] in ("réduite", "agrandie", "restaurée",
+                              "ramenée au premier plan", "sur la moitié gauche", "sur la moitié droite")
                               else failed[0], app=who)
     except Exception as e:                                          # noqa: BLE001
         return outcome.failed("window_control", f"{type(e).__name__}: {e}", app=app)
@@ -446,29 +446,29 @@ def window_control(parameters: dict, player=None, **_ignored) -> str:
 TOOL = {
     "name": "window_control",
     "description": (
-        "An application's WINDOWS, by the app's name: minimize, maximize, restore, "
-        "snap_left / snap_right (half the screen), focus (bring to the front), "
-        "move_to_monitor (monitor: 'next', 'previous' or a number, left to right), "
-        "list (what is open). Also volume: ONE app's own sound (value 0-100, 'mute', "
-        "'unmute') - 'turn Spotify down', 'mute Discord'; the whole computer's volume is "
-        "computer_settings. And close_others: close every open app except those in "
-        "'keep' ('close everything except Spotify') - it asks the user on screen first. "
-        "Put the app in 'app' as the user said it; leave it out for 'this window' (the "
-        "frontmost that is not the assistant). Use this - not keyboard shortcuts - for "
-        "any window request. Opening an app is open_app; closing ONE app is "
-        "computer_control action='close_app'. 'done' was checked on screen; 'failed' "
-        "means it did not happen - say so."
+        "Les FENÊTRES d'une application, par le nom de l'application : minimize, maximize, restore, "
+        "snap_left / snap_right (moitié de l'écran), focus (ramener au premier plan), "
+        "move_to_monitor (monitor : 'next', 'previous' ou un numéro, de gauche à droite), "
+        "list (ce qui est ouvert). Aussi volume : le son propre d'UNE application (value 0-100, 'mute', "
+        "'unmute') — « baisse Spotify », « coupe le son de Discord » ; le volume de tout l'ordinateur relève de "
+        "computer_settings. Et close_others : fermer toutes les applications ouvertes sauf celles de "
+        "'keep' (« ferme tout sauf Spotify ») — il demande d'abord à l'utilisateur à l'écran. "
+        "Mets l'application dans 'app' comme l'utilisateur l'a dite ; laisse-la de côté pour « cette fenêtre » (celle "
+        "au premier plan qui n'est pas l'assistant). Utilise ceci — pas les raccourcis clavier — pour "
+        "toute demande de fenêtre. Ouvrir une application relève d'open_app ; fermer UNE application relève de "
+        "computer_control action='close_app'. 'done' a été vérifié à l'écran ; 'failed' "
+        "signifie que ça ne s'est pas produit — dis-le."
     ),
     "parameters": {
         "type": "OBJECT",
         "properties": {
             "action": {"type": "STRING", "enum": list(_ACTIONS),
                        "description": " | ".join(_ACTIONS)},
-            "app": {"type": "STRING", "description": "The application, as the user named it"},
-            "monitor": {"type": "STRING", "description": "For move_to_monitor: next | previous | 1, 2, 3..."},
-            "value": {"type": "STRING", "description": "For volume: 0-100, mute or unmute"},
+            "app": {"type": "STRING", "description": "L'application, comme l'utilisateur l'a nommée"},
+            "monitor": {"type": "STRING", "description": "Pour move_to_monitor : next | previous | 1, 2, 3..."},
+            "value": {"type": "STRING", "description": "Pour volume : 0-100, mute ou unmute"},
             "keep": {"type": "ARRAY", "items": {"type": "STRING"},
-                     "description": "For close_others: the apps to keep open"},
+                     "description": "Pour close_others : les applications à garder ouvertes"},
         },
         "required": ["action"],
     },

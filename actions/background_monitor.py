@@ -59,13 +59,13 @@ def _save(monitors: dict) -> None:
 def add_monitor(topic: str) -> str:
     topic = topic.strip()
     if not topic:
-        return "Please specify a topic to monitor."
+        return "Indique-moi un sujet à surveiller."
     if _is_blocked(topic):
-        return "I don't monitor crypto or financial topics."
+        return "Je ne surveille pas les sujets crypto ou financiers."
     monitors = _load()
     slug = _slug(topic)
     if slug in monitors:
-        return f"Already monitoring: {monitors[slug]['topic']}"
+        return f"Surveillance déjà active : {monitors[slug]['topic']}"
     monitors[slug] = {
         "topic":      topic,
         "added":      datetime.now().strftime("%Y-%m-%d"),
@@ -74,7 +74,7 @@ def add_monitor(topic: str) -> str:
     }
     _save(monitors)
     print(f"[Monitor] ➕ Added: {topic}")
-    return f"Now monitoring: {topic}"
+    return f"Surveillance activée : {topic}"
 
 
 def remove_monitor(topic: str) -> str:
@@ -85,14 +85,14 @@ def remove_monitor(topic: str) -> str:
     if slug in monitors:
         label = monitors.pop(slug)["topic"]
         _save(monitors)
-        return f"Stopped monitoring: {label}"
+        return f"Surveillance arrêtée : {label}"
     # partial match fallback
     for key, val in list(monitors.items()):
         if topic in val.get("topic", "").lower():
             label = monitors.pop(key)["topic"]
             _save(monitors)
-            return f"Stopped monitoring: {label}"
-    return f"Not found in monitored topics: {topic}"
+            return f"Surveillance arrêtée : {label}"
+    return f"Introuvable dans les sujets surveillés : {topic}"
 
 
 def list_monitors() -> list[str]:
@@ -142,7 +142,7 @@ def check_all() -> list[str]:
 
             snippet = top.get("snippet", "")[:150]
             source  = top.get("source", "")
-            parts   = [f"[MONITOR_ALERT] {topic}", f"Headline: {title}"]
+            parts   = [f"[MONITOR_ALERT] {topic}", f"Titre : {title}"]
             if snippet:
                 parts.append(snippet)
             if source:

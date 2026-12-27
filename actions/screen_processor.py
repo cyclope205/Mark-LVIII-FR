@@ -92,7 +92,7 @@ def _compress(img_bytes: bytes, source_format: str = "PNG") -> tuple[bytes, str]
 def _capture_screen() -> tuple[bytes, str]:
 
     if not _MSS:
-        raise RuntimeError("mss is not installed. Run: pip install mss")
+        raise RuntimeError("mss n'est pas installé. Lance : pip install mss")
 
     with mss.mss() as sct:
         monitors = sct.monitors          # [0] = all combined, [1..n] = real screens
@@ -141,7 +141,7 @@ def _detect_camera_index() -> int:
             print(f"[Vision] ✅ Camera found at index {idx}")
             _save_config_key("camera_index", idx)
             return idx
-        print(f"[Vision] ⚠️  Camera index {idx}: no usable frame")
+        print(f"[Vision] ⚠️  La caméra d'indice {idx}: no usable frame")
 
     print("[Vision] ⚠️  No camera found — defaulting to index 0")
     _save_config_key("camera_index", 0)
@@ -157,14 +157,14 @@ def _get_camera_index() -> int:
 
 def _capture_camera() -> tuple[bytes, str]:
     if not _CV2:
-        raise RuntimeError("OpenCV (cv2) is not installed. Run: pip install opencv-python")
+        raise RuntimeError("OpenCV (cv2) n'est pas installé. Lance : pip install opencv-python")
 
     index   = _get_camera_index()
     backend = _cv2_backend()
     cap     = cv2.VideoCapture(index, backend)
 
     if not cap.isOpened():
-        raise RuntimeError(f"Camera index {index} could not be opened.")
+        raise RuntimeError(f"La caméra d'indice {index} n'a pas pu être ouverte.")
 
     for _ in range(10):
         cap.read()
@@ -173,7 +173,7 @@ def _capture_camera() -> tuple[bytes, str]:
     cap.release()
 
     if not ret or frame is None:
-        raise RuntimeError("Camera returned no frame.")
+        raise RuntimeError("La caméra n'a renvoyé aucune image.")
 
     if _PIL:
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)

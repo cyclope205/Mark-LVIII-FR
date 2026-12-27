@@ -238,9 +238,9 @@ def pin_problem(pin: str) -> str:
     """"" when `pin` can be used, else why not (in English, for the caller)."""
     pin = str(pin or "").strip()
     if len(pin) < 4:
-        return "at least 4 characters"
+        return "au moins 4 caractères"
     if len(set(pin)) == 1:
-        return "not one character repeated"
+        return "pas un seul caractère répété"
     return ""
 
 
@@ -275,7 +275,7 @@ def _saved_licence() -> str:
 def fallback_name() -> str:
     """What "unlock another way" takes here, in words a plugin can say
     (Torvis has no such call and says "licence key")."""
-    return "unlock PIN"
+    return "code PIN de déverrouillage"
 
 
 def fallback_available() -> bool:

@@ -54,7 +54,7 @@ def _get_model(model_name: str = gemini.SMART):
                                timeout_ms=180000 if provider else 60000,
                                provider=provider)
             if resp is None:
-                raise RuntimeError("every model on the ladder failed")
+                raise RuntimeError("tous les modèles de l'échelle ont échoué")
             return resp
 
     return _W()
@@ -116,7 +116,7 @@ def _has_error(output: str, run_command: str) -> bool:
     
     low = output.lower()
 
-    if "timed out" in low:
+    if "timed out" in low or "délai dépassé" in low:
         return False
 
     if not output.strip():
@@ -132,24 +132,24 @@ class RateLimitError(Exception):
 def _plan_project(description: str, language: str) -> dict:
     model = _get_model(MODEL_PLANNER)
 
-    prompt = f"""You are a senior software architect. Create a minimal, complete file plan for this project.
+    prompt = f"""Tu es un architecte logiciel senior. Crée un plan de fichiers minimal et complet pour ce projet.
 
-Language: {language}
-Description: {description}
+Langage : {language}
+Description : {description}
 
-Return ONLY valid JSON — no markdown, no explanation:
+Renvoie UNIQUEMENT du JSON valide — pas de markdown, pas d'explication :
 {{
   "project_name": "snake_case_name",
   "entry_point": "main.py",
   "files": [
     {{
       "path": "main.py",
-      "description": "Entry point — what it does and which modules it imports",
+      "description": "Point d'entrée — ce qu'il fait et quels modules il importe",
       "imports": ["utils.helpers", "core.engine"]
     }},
     {{
       "path": "utils/helpers.py",
-      "description": "Helper utilities — what functions it exposes",
+      "description": "Utilitaires d'aide — quelles fonctions il expose",
       "imports": []
     }}
   ],
@@ -157,13 +157,13 @@ Return ONLY valid JSON — no markdown, no explanation:
   "dependencies": ["requests"]
 }}
 
-Critical rules:
-1. List files in DEPENDENCY ORDER — files with no imports come first, entry point comes last.
-2. The "imports" field must list every other project module this file imports (dot-notation, e.g. "utils.helpers").
-3. Keep it minimal — only files truly needed.
-4. Entry point must be in the files list.
-5. Use relative paths only (e.g. "utils/helpers.py", not absolute paths).
-6. Standard library modules (os, sys, json, etc.) do NOT go in "dependencies".
+Règles critiques :
+1. Liste les fichiers en ORDRE DE DÉPENDANCE — les fichiers sans imports d'abord, le point d'entrée en dernier.
+2. Le champ "imports" doit lister tout autre module du projet que ce fichier importe (notation pointée, ex. "utils.helpers").
+3. Reste minimal — uniquement les fichiers vraiment nécessaires.
+4. Le point d'entrée doit être dans la liste des fichiers.
+5. Utilise uniquement des chemins relatifs (ex. "utils/helpers.py", pas de chemins absolus).
+6. Les modules de la bibliothèque standard (os, sys, json, etc.) ne vont PAS dans "dependencies".
 
 JSON:"""
 
@@ -172,7 +172,7 @@ JSON:"""
         raw = _strip_fences(response.text)
         return json.loads(raw)
     except json.JSONDecodeError as e:
-        raise ValueError(f"Planner returned invalid JSON: {e}\nRaw: {response.text[:300]}")
+        raise ValueError(f"Le planificateur a renvoyé un JSON invalide : {e}\nRaw: {response.text[:300]}")
     except Exception as e:
         if _is_rate_limit(e):
             raise RateLimitError(str(e))
@@ -202,49 +202,49 @@ def _write_file(
         dep_path = dep_dotted.replace(".", "/") + ".py"
         if dep_path in already_written:
             code_snippet = already_written[dep_path][:2000]
-            dependency_context += f"\n\n--- {dep_path} (you must import from this) ---\n{code_snippet}"
+            dependency_context += f"\n\n--- {dep_path} (tu dois importer depuis ceci) ---\n{code_snippet}"
 
     lang_rules = ""
     if language.lower() == "python":
         lang_rules = """
-Python-specific rules:
-- Use type hints for all function signatures.
-- Add docstrings for all public functions and classes.
-- Use if __name__ == "__main__": guard in the entry point.
-- For relative imports within the project, use: from utils.helpers import foo  (match the project structure exactly).
-- Do NOT use implicit relative imports (from . import ...) unless it's a proper package with __init__.py.
-- If this is a package subdirectory, create __init__.py files where needed."""
+Règles spécifiques à Python :
+- Utilise des annotations de type pour toutes les signatures de fonctions.
+- Ajoute des docstrings (en français) pour toutes les fonctions et classes publiques.
+- Utilise la garde if __name__ == "__main__": dans le point d'entrée.
+- Pour les imports relatifs dans le projet, utilise : from utils.helpers import foo  (correspond exactement à la structure du projet).
+- N'utilise PAS d'imports relatifs implicites (from . import ...) sauf si c'est un vrai package avec __init__.py.
+- Si c'est un sous-dossier de package, crée les fichiers __init__.py là où il faut."""
     elif language.lower() in ("javascript", "typescript", "js", "ts"):
         lang_rules = """
-JS/TS-specific rules:
-- Use ES modules (import/export), not CommonJS (require).
-- Add JSDoc comments for all exported functions.
-- Handle promise rejections with try/catch in async functions."""
+Règles spécifiques JS/TS :
+- Utilise les modules ES (import/export), pas CommonJS (require).
+- Ajoute des commentaires JSDoc (en français) pour toutes les fonctions exportées.
+- Gère les rejets de promesses avec try/catch dans les fonctions async."""
 
-    prompt = f"""You are a senior {language} developer writing production-quality code for a real project.
+    prompt = f"""Tu es un développeur {language} senior écrivant du code de qualité production pour un vrai projet. Commentaires et textes destinés à l'utilisateur en français.
 
-Project goal: {project_description}
+Objectif du projet : {project_description}
 
-Complete project file structure (in dependency order):
+Structure complète des fichiers du projet (en ordre de dépendance) :
 {file_list}
 
-{f"Dependencies this file must import from other project files:{dependency_context}" if dependency_context else ""}
+{f"Dépendances que ce fichier doit importer depuis d'autres fichiers du projet :{dependency_context}" if dependency_context else ""}
 
-Your task: Write the complete, working code for: {file_path}
-Purpose of this file: {file_desc}
-{f"This file imports from: {', '.join(file_imports)}" if file_imports else "This file has no project-internal imports."}
+Ta tâche : écrire le code complet et fonctionnel pour : {file_path}
+But de ce fichier : {file_desc}
+{f"Ce fichier importe depuis : {', '.join(file_imports)}" if file_imports else "Ce fichier n'a aucun import interne au projet."}
 
 {lang_rules}
 
-General rules:
-- Output ONLY raw code. Absolutely no explanation, no markdown, no triple backticks.
-- Write COMPLETE, RUNNABLE code — no placeholders, no "# TODO", no "pass" stubs.
-- Every import must either be from the standard library, listed dependencies, or the project files shown above.
-- Match import paths EXACTLY to the file paths in the project structure (e.g. if file is "utils/helpers.py", import as "from utils.helpers import ...").
-- Use proper error handling (try/except) where I/O or network calls are made.
-- The code must work correctly when the project entry point is run from the project root directory.
+Règles générales :
+- Renvoie UNIQUEMENT du code brut. Absolument aucune explication, pas de markdown, pas de triples backticks.
+- Écris du code COMPLET et EXÉCUTABLE — pas de placeholders, pas de "# TODO", pas de stubs "pass".
+- Chaque import doit venir de la bibliothèque standard, des dépendances listées, ou des fichiers du projet montrés ci-dessus.
+- Fais correspondre les chemins d'import EXACTEMENT aux chemins de fichiers de la structure du projet (ex. si le fichier est "utils/helpers.py", importe avec "from utils.helpers import ...").
+- Utilise une gestion d'erreurs correcte (try/except) là où il y a des E/S ou des appels réseau.
+- Le code doit fonctionner correctement quand le point d'entrée du projet est lancé depuis le dossier racine du projet.
 
-Code for {file_path}:"""
+Code pour {file_path} :"""
 
     try:
         response = model.generate_content(prompt)
@@ -264,7 +264,7 @@ Code for {file_path}:"""
 
 def _install_dependencies(dependencies: list[str], project_dir: Path) -> str:
     if not dependencies:
-        return "No external dependencies."
+        return "Aucune dépendance externe."
 
     to_install = []
     for dep in dependencies:
@@ -279,7 +279,7 @@ def _install_dependencies(dependencies: list[str], project_dir: Path) -> str:
             print(f"[DevAgent] ✓ Already installed: {pkg_name}")
 
     if not to_install:
-        return f"All dependencies already installed: {', '.join(dependencies)}"
+        return f"Toutes les dépendances déjà installées : {', '.join(dependencies)}"
 
     print(f"[DevAgent] 📦 Installing: {to_install}")
     try:
@@ -290,12 +290,12 @@ def _install_dependencies(dependencies: list[str], project_dir: Path) -> str:
             timeout=120, cwd=str(project_dir)
         )
         if result.returncode == 0:
-            return f"Installed: {', '.join(to_install)}"
-        return f"Install warning (non-fatal): {result.stderr[:200]}"
+            return f"Installé : {', '.join(to_install)}"
+        return f"Avertissement d'installation (non fatal) : {result.stderr[:200]}"
     except subprocess.TimeoutExpired:
-        return "Dependency install timed out (non-fatal)."
+        return "Délai dépassé pour l'installation des dépendances (non fatal)."
     except Exception as e:
-        return f"Install error (non-fatal): {e}"
+        return f"Erreur d'installation (non fatale) : {e}"
 
 def _open_vscode(project_dir: Path) -> bool:
     vscode_candidates = [
@@ -342,14 +342,14 @@ def _run_project(run_command: str, project_dir: Path, timeout: int = 30) -> str:
         if stderr:
             combined_parts.append(f"STDERR:\n{stderr}")
 
-        return "\n\n".join(combined_parts) if combined_parts else "Ran with no output."
+        return "\n\n".join(combined_parts) if combined_parts else "Exécuté sans aucune sortie."
 
     except subprocess.TimeoutExpired:
-        return f"Timed out after {timeout}s — long-running app (server/GUI) is likely working."
+        return f"Délai dépassé après {timeout} s — une application longue (serveur/GUI) fonctionne probablement."
     except FileNotFoundError as e:
-        return f"Command not found: {e}"
+        return f"Commande introuvable : {e}"
     except Exception as e:
-        return f"Run error: {e}"
+        return f"Erreur d'exécution : {e}"
 
 def _try_auto_install(error_output: str, project_dir: Path) -> bool:
     """If there is a ModuleNotFoundError, tries to auto-install the missing package."""
@@ -412,37 +412,37 @@ def _fix_files(
                 snippet = code[:1500] + ("..." if len(code) > 1500 else "")
                 other_ctx += f"\n--- {fp} ---\n{snippet}\n"
 
-        line_hint = f"\nError appears to be near line {error_line} in this file." if (
+        line_hint = f"\nL'erreur semble être près de la ligne {error_line} dans ce fichier." if (
             error_line and fix_path == error_file
         ) else ""
 
-        prompt = f"""You are an expert {language} debugger. Fix the broken file below.
+        prompt = f"""Tu es un débogueur {language} expert. Corrige le fichier cassé ci-dessous.
 
-Project goal: {project_description}
+Objectif du projet : {project_description}
 
-All project files:
+Tous les fichiers du projet :
 {chr(10).join(f"  - {f['path']}: {f.get('description', '')}" for f in all_files)}
 
-Other files for context (read-only — fix only the target file):
+Autres fichiers pour le contexte (lecture seule — corrige uniquement le fichier cible) :
 {other_ctx[:3500]}
 
-File to fix: {fix_path}{line_hint}
-Error type: {error_type}
+Fichier à corriger : {fix_path}{line_hint}
+Type d'erreur : {error_type}
 
-Error output:
+Sortie d'erreur :
 {error_output[:2500]}
 
-Current (broken) code:
+Code actuel (cassé) :
 {current_code}
 
 Rules:
-- Output ONLY the complete fixed code. No explanation, no markdown, no backticks.
-- Fix ALL errors visible in the error output.
-- Keep all existing correct logic — do not remove working features.
-- Ensure import paths match the actual project file structure exactly.
-- Do NOT introduce new bugs or remove error handling.
+- Renvoie UNIQUEMENT le code corrigé complet. Pas d'explication, pas de markdown, pas de backticks.
+- Corrige TOUTES les erreurs visibles dans la sortie d'erreur.
+- Garde toute la logique correcte existante — ne retire pas de fonctionnalités qui marchent.
+- Assure-toi que les chemins d'import correspondent exactement à la structure réelle des fichiers du projet.
+- N'introduis PAS de nouveaux bugs et ne retire pas la gestion d'erreurs.
 
-Fixed code for {fix_path}:"""
+Code corrigé pour {fix_path} :"""
 
         try:
             response = model.generate_content(prompt)
@@ -475,18 +475,18 @@ def _build_project(
         _log(player, msg)
 
     provider = _coding_provider()
-    log(f"Coding with {provider.partition('@')[2] or provider}, Gemini as backup."
-        if provider else "Coding with the background-request models.")
+    log(f"Codage avec {provider.partition('@')[2] or provider}, Gemini en secours."
+        if provider else "Codage avec les modèles de requêtes en arrière-plan.")
     _update("planning")
-    log("Planning project structure...")
+    log("Planification de la structure du projet...")
     try:
         plan = _plan_project(description, language)
     except RateLimitError:
-        msg = "Rate limit reached, sir. Please try again in a moment."
+        msg = "Limite de débit atteinte, monsieur. Réessaie dans un instant."
         if speak: speak(msg)
         return msg
     except ValueError as e:
-        msg = f"Planning failed: {e}"
+        msg = f"La planification a échoué : {e}"
         if speak: speak(msg)
         return msg
 
@@ -500,13 +500,13 @@ def _build_project(
     run_command  = plan.get("run_command", f"python {entry_point}")
     dependencies = plan.get("dependencies", [])
 
-    log(f"Project: {proj_name} | Files: {len(files)} | Entry: {entry_point}")
+    log(f"Projet : {proj_name} | Fichiers : {len(files)} | Entrée : {entry_point}")
     with _state_lock:
         if _JOB:
             _JOB["folder"] = proj_name
             _JOB["path"] = str(project_dir)
-            _JOB["summary"] = (f"New {language} project '{proj_name}': "
-                               f"{len(files)} files, run with `{run_command}`.")
+            _JOB["summary"] = (f"Nouveau projet {language} '{proj_name}' : "
+                               f"{len(files)} fichiers, lancé avec `{run_command}`.")
             _JOB["files"] = {f.get("path", ""): {"action": "create", "state": "waiting",
                                                  "what": str(f.get("description", ""))}
                              for f in files if f.get("path")}
@@ -525,7 +525,7 @@ def _build_project(
             continue
 
         _update(file=file_path, file_state="writing")
-        log(f"Writing {file_path}...")
+        log(f"Écriture de {file_path}...")
         for attempt in range(2):
             try:
                 code = _write_file(
@@ -542,24 +542,24 @@ def _build_project(
                 break
             except RateLimitError:
                 if attempt == 0:
-                    log("Rate limit — waiting 20s...")
+                    log("Limite de débit — attente de 20 s...")
                     time.sleep(20)
                 else:
                     _update(file=file_path, file_state="failed")
-                    log(f"Rate limit retry failed for {file_path}, skipping.")
+                    log(f"Nouvel essai après limite de débit échoué pour {file_path}, je passe.")
             except Exception as e:
                 _update(file=file_path, file_state="failed")
-                log(f"Failed to write {file_path}: {e}")
+                log(f"Échec d'écriture de {file_path} : {e}")
                 break
 
     if not file_codes:
-        msg = "I could not write any project files, sir."
+        msg = "Je n'ai pu écrire aucun fichier du projet, monsieur."
         if speak: speak(msg)
         return msg
 
     if dependencies:
         _update("installing")
-        log(f"Installing {', '.join(dependencies)}...")
+        log(f"Installation de {', '.join(dependencies)}...")
         install_result = _install_dependencies(dependencies, project_dir)
         log(install_result)
 
@@ -570,18 +570,18 @@ def _build_project(
 
     _update("testing")
     for attempt in range(1, MAX_FIX_ATTEMPTS + 1):
-        log(f"Running project (attempt {attempt}/{MAX_FIX_ATTEMPTS})...")
+        log(f"Exécution du projet (tentative {attempt}/{MAX_FIX_ATTEMPTS})...")
         last_output = _run_project(run_command, project_dir, timeout)
-        log(f"Output preview: {last_output[:150]}")
+        log(f"Aperçu de la sortie : {last_output[:150]}")
 
         if not _has_error(last_output, run_command):
             msg = (
-                f"Project '{proj_name}' is working, sir. "
-                f"Built in {attempt} attempt{'s' if attempt > 1 else ''}. "
-                f"Saved to: {project_dir}"
+                f"Le projet '{proj_name}' fonctionne, monsieur. "
+                f"Construit en {attempt} tentative{'s' if attempt > 1 else ''}. "
+                f"Enregistré dans : {project_dir}"
             )
             if speak: speak(msg)
-            return f"{msg}\n\nOutput:\n{last_output}"
+            return f"{msg}\n\nSortie :\n{last_output}"
 
         if attempt == MAX_FIX_ATTEMPTS:
             break
@@ -591,11 +591,11 @@ def _build_project(
             installed = _try_auto_install(last_output, project_dir)
             if installed:
                 auto_installs += 1
-                log("Missing dependency installed, retrying...")
+                log("Dépendance manquante installée, nouvel essai...")
                 time.sleep(1)
                 continue
 
-        log(f"Fixing errors (type: {error_type})...")
+        log(f"Correction des erreurs (type : {error_type})...")
         try:
             updated = _fix_files(
                 error_output=last_output,
@@ -609,21 +609,21 @@ def _build_project(
             file_codes.update(updated)
             for fixed in updated:
                 _update(file=fixed, file_state="done")
-                log(f"Fixed {fixed}")
+                log(f"{fixed} corrigé")
             time.sleep(1)
         except RateLimitError:
-            msg = "Rate limit reached during fix. Project saved, check it manually in VSCode."
+            msg = "Limite de débit atteinte pendant la correction. Projet enregistré, vérifie-le manuellement dans VSCode."
             if speak: speak(msg)
             return msg
         except Exception as e:
-            log(f"Fix step failed: {e}")
+            log(f"L'étape de correction a échoué : {e}")
 
     msg = (
-        f"I couldn't fully fix '{proj_name}' after {MAX_FIX_ATTEMPTS} attempts, sir. "
-        f"Project is saved at {project_dir} — open it in VSCode and check manually."
+        f"Je n'ai pas pu entièrement corriger '{proj_name}' après {MAX_FIX_ATTEMPTS} tentatives, monsieur. "
+        f"Le projet est enregistré dans {project_dir} — ouvre-le dans VSCode et vérifie manuellement."
     )
     if speak: speak(msg)
-    return f"{msg}\n\nLast error:\n{last_output[:600]}"
+    return f"{msg}\n\nDernière erreur :\n{last_output[:600]}"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -750,21 +750,21 @@ def _status_report() -> str:
     """What the coding agent is doing, or did — for the assistant to say."""
     j = _job_snapshot()
     if not j:
-        return ("The coding agent has not worked on a folder in this session. "
-                "Tell the user that, in one sentence.")
+        return ("L'agent de code n'a pas travaillé sur un dossier dans cette session. "
+                "Dis-le à l'utilisateur, en une phrase.")
     took = (j["finished"] or time.time()) - j["started"]
     files = "; ".join(f"{p} ({f.get('action', '?')}, {f.get('state', '?')}): "
                       f"{f.get('what', '')}" for p, f in j["files"].items())
     recent = " | ".join(m for _t, m in j["steps"][-6:])
-    head = (f"Coding agent on '{j['folder']}' with {j['model']} — status: "
-            f"{j['status']}, {took:.0f}s so far" if j["finished"] is None
-            else f"Coding agent finished '{j['folder']}' with {j['model']} "
-                 f"in {took:.0f}s — status: {j['status']}")
-    return (f"{head}. Request: {j['request']}. Plan: {j['summary'] or 'not made yet'}. "
-            f"Files: {files or 'none yet'}. Recent steps: {recent}. "
-            f"{('Result: ' + j['result']) if j['result'] else ''} "
-            f"Answer the user's question from this in one to three sentences, "
-            f"in their language; do not read paths or this text aloud verbatim.")
+    head = (f"Agent de code sur '{j['folder']}' avec {j['model']} — statut : "
+            f"{j['status']}, {took:.0f} s jusqu'ici" if j["finished"] is None
+            else f"Agent de code terminé sur '{j['folder']}' avec {j['model']} "
+                 f"en {took:.0f} s — statut : {j['status']}")
+    return (f"{head}. Demande : {j['request']}. Plan : {j['summary'] or 'pas encore fait'}. "
+            f"Fichiers : {files or 'aucun pour le moment'}. Étapes récentes : {recent}. "
+            f"{('Résultat : ' + j['result']) if j['result'] else ''} "
+            f"Réponds à la question de l'utilisateur à partir de ceci en une à trois phrases, "
+            f"dans sa langue ; ne lis pas les chemins ni ce texte à voix haute mot pour mot.")
 
 
 def _resolve_folder(raw: str) -> Path | None:
@@ -786,13 +786,13 @@ def _refusal(folder: Path) -> str:
     """Why this folder must not be handed to a model to rewrite, or ''."""
     home = Path.home().resolve()
     if folder == home or folder.parent == folder:
-        return "That is your whole home folder or a drive — pick a project folder inside it, sir."
+        return "C'est tout ton dossier personnel ou un lecteur — choisis un dossier de projet dedans, monsieur."
     low = str(folder).lower().replace("\\", "/")
     for bad in ("/windows", "/program files", "/programdata", "/usr/", "/system/"):
         if bad in low + "/":
-            return "That is a system folder, sir — I will not let a model rewrite it."
+            return "C'est un dossier système, monsieur — je ne laisserai pas un modèle le réécrire."
     if folder in {(home / n).resolve() for n in ("Desktop", "Documents", "Downloads")}:
-        return "That is a whole personal folder, sir — pick the project folder inside it."
+        return "C'est tout un dossier personnel, monsieur — choisis le dossier de projet dedans."
     return ""
 
 
@@ -859,7 +859,7 @@ def _scan(folder: Path) -> tuple[list[str], dict[str, str], dict[str, str]]:
             if protection.reason(rel):
                 # Named so the model knows it exists; its contents never go
                 # into a prompt — they may be somebody's keys.
-                tree.append(f"{rel}   [PROTECTED: never read, never change]")
+                tree.append(f"{rel}   [PROTECTED : ne jamais lire, ne jamais changer]")
                 continue
             tree.append(rel)
             text = _read_text(full)
@@ -878,9 +878,9 @@ def _context(tree: list[str], texts: dict[str, str], budget: int,
     files as fit — smallest first, so a budget spent on one generated file does
     not crowd out the twenty that hold the actual logic."""
     shown = tree[:_MAX_TREE]
-    out = ["FILES IN THE FOLDER:"] + [f"  {p}" for p in shown]
+    out = ["FICHIERS DANS LE DOSSIER :"] + [f"  {p}" for p in shown]
     if len(tree) > len(shown):
-        out.append(f"  … and {len(tree) - len(shown)} more")
+        out.append(f"  … et {len(tree) - len(shown)} de plus")
     used, left_out = 0, []
     for rel in sorted(texts, key=lambda r: len(texts[r])):
         body = texts[rel]
@@ -893,11 +893,11 @@ def _context(tree: list[str], texts: dict[str, str], budget: int,
         if used + len(outline) > budget:
             left_out.append(rel)
             continue
-        out.append(f"\n===== {rel} (OUTLINE ONLY — too large to show; these are "
-                   f"its classes and functions, with line numbers) =====\n{outline}")
+        out.append(f"\n===== {rel} (PLAN SEULEMENT — trop gros à montrer ; ce sont "
+                   f"ses classes et fonctions, avec numéros de ligne) =====\n{outline}")
         used += len(outline)
     if left_out:
-        out.append("\n(Not shown for length: " + ", ".join(left_out[:40]) + ")")
+        out.append("\n(Non montrés pour raison de longueur : " + ", ".join(left_out[:40]) + ")")
     return "\n".join(out)
 
 
@@ -906,7 +906,7 @@ def _json_object(text: str) -> dict:
     with the same decoder plugins get from gemini.parse_json."""
     value = gemini.parse_json(_strip_fences(text))
     if not isinstance(value, dict):
-        raise ValueError(f"no JSON object in the reply: {text[:160]!r}")
+        raise ValueError(f"aucun objet JSON dans la réponse : {text[:160]!r}")
     return value
 
 
@@ -927,38 +927,38 @@ def _safe_rel(folder: Path, rel: str) -> str | None:
 
 
 def _plan_changes(folder: Path, instruction: str, context: str) -> dict:
-    prompt = f"""You are a senior engineer changing an existing project.
+    prompt = f"""Tu es un ingénieur senior qui modifie un projet existant.
 
-Project folder: {folder.name}
-Request: {instruction}
+Dossier du projet : {folder.name}
+Demande : {instruction}
 
 {context}
 
-Decide which files to change or create to fulfil the request. Return ONLY JSON:
+Décide quels fichiers changer ou créer pour satisfaire la demande. Renvoie UNIQUEMENT du JSON :
 {{
-  "summary": "one or two sentences, spoken to the user, saying what you will do",
+  "summary": "une ou deux phrases, dites à l'utilisateur en français, disant ce que tu vas faire",
   "changes": [
-    {{"path": "relative/path.ext", "action": "edit", "what": "exactly what to change in this file"}},
-    {{"path": "new/file.ext", "action": "create", "what": "what this new file contains"}}
+    {{"path": "relative/path.ext", "action": "edit", "what": "exactement quoi changer dans ce fichier"}},
+    {{"path": "new/file.ext", "action": "create", "what": "ce que contient ce nouveau fichier"}}
   ]
 }}
 
 Rules:
-- "action" is "edit" for a file listed above, "create" for a new one. Never delete or rename files.
-- Files marked PROTECTED (secrets, local settings, personal data) must never be
-  changed, and nothing needs them to be: settings are changed by the program at
-  run time through its own settings code, not by editing its config files.
-- Paths are relative to the project folder, with forward slashes.
-- Change only what the request needs — at most {_MAX_CHANGES} files.
-- Keep the project's existing style, structure and libraries. Before writing
-  anything new, look for something the project already has for the job — an
-  existing function, panel or helper — and use it.
-- Each file is written separately, so the files can only fit together if the
-  plan says how. Order "changes" so that a file comes BEFORE every file that
-  imports it, calls it or launches it. In "what", name the exact functions,
-  arguments, command-line flags and data keys a file provides or uses, and use
-  the same names in every file that refers to them.
-- If the request is unclear or impossible, return an empty "changes" list and explain in "summary".
+- "action" vaut "edit" pour un fichier listé ci-dessus, "create" pour un nouveau. Ne supprime ni ne renomme jamais de fichiers.
+- Les fichiers marqués PROTECTED (secrets, réglages locaux, données personnelles) ne doivent jamais être
+  changés, et rien n'en a besoin : les réglages sont changés par le programme à
+  l'exécution via son propre code de réglages, pas en modifiant ses fichiers de config.
+- Les chemins sont relatifs au dossier du projet, avec des barres obliques.
+- Ne change que ce que la demande nécessite — au plus {_MAX_CHANGES} fichiers.
+- Garde le style, la structure et les bibliothèques existants du projet. Avant d'écrire
+  quoi que ce soit de nouveau, cherche quelque chose que le projet a déjà pour ce travail — une
+  fonction, un panneau ou un aide existant — et utilise-le.
+- Chaque fichier est écrit séparément, les fichiers ne peuvent donc aller ensemble que si le
+  plan dit comment. Ordonne "changes" pour qu'un fichier vienne AVANT chaque fichier qui
+  l'importe, l'appelle ou le lance. Dans "what", nomme les fonctions exactes,
+  arguments, options de ligne de commande et clés de données qu'un fichier fournit ou utilise, et utilise
+  les mêmes noms dans chaque fichier qui s'y réfère.
+- Si la demande est peu claire ou impossible, renvoie une liste "changes" vide et explique dans "summary" (en français).
 
 JSON:"""
     resp = _get_model(MODEL_PLANNER).generate_content(prompt)
@@ -967,17 +967,18 @@ JSON:"""
 
 _PLACEHOLDER = re.compile(
     r"(rest of (the )?(file|code)|remaining code|unchanged code|code unchanged|"
-    r"same as before|existing code here|\.\.\. ?\(?unchanged)", re.IGNORECASE)
+    r"same as before|existing code here|\.\.\. ?\(?unchanged|"
+    r"reste du (fichier|code)|code inchangé|fichier inchangé|même chose qu'avant)", re.IGNORECASE)
 
 
 def _rejected(rel: str, old: str, new: str) -> str:
     """Why a new version of a file must not be saved, or ''."""
     if _looks_truncated(old, new):
-        return "the model returned an incomplete file"
+        return "le modèle a renvoyé un fichier incomplet"
     from core.code_checks import dropped_data
     lost = dropped_data(rel, old, new) if old else ""
     if lost:
-        return f"the new version silently drops existing settings ({lost})"
+        return f"la nouvelle version supprime silencieusement des réglages existants ({lost})"
     return ""
 
 
@@ -1004,13 +1005,13 @@ def _written_block(written: dict[str, str], rel: str) -> str:
     for path, text in written.items():
         if path == rel or used + len(text) > _WRITTEN_CHARS:
             continue
-        parts.append(f"===== {path} (ALREADY WRITTEN in this change — final) =====\n{text}")
+        parts.append(f"===== {path} (DÉJÀ ÉCRIT dans ce changement — final) =====\n{text}")
         used += len(text)
     if not parts:
         return ""
-    return ("\nFiles already written as part of this same change. They are final:\n"
-            "use exactly the names, signatures, command-line flags and data keys\n"
-            "they define — do not guess or invent your own.\n\n"
+    return ("\nFichiers déjà écrits dans le cadre de ce même changement. Ils sont finaux :\n"
+            "utilise exactement les noms, signatures, options de ligne de commande et clés de données\n"
+            "qu'ils définissent — ne devine pas et n'invente pas les tiens.\n\n"
             + "\n".join(parts) + "\n")
 
 
@@ -1020,34 +1021,35 @@ def _write_change(change: dict, plan: dict, instruction: str, context: str,
     rel, action = change["path"], change.get("action", "edit")
     other = "\n".join(f"  - [{c.get('action')}] {c['path']}: {c.get('what', '')}"
                       for c in plan["changes"] if c["path"] != rel)
-    fix = (f"\nThe previous version of this file has a problem that must be "
-           f"fixed:\n{error}\n") if error else ""
-    shown = (f"Current content of {rel}:\n{current}" if current
-             else "This file does not exist yet.")
-    prompt = f"""You are a senior engineer changing an existing project.
+    fix = (f"\nLa version précédente de ce fichier a un problème qui doit être "
+           f"corrigé :\n{error}\n") if error else ""
+    shown = (f"Contenu actuel de {rel} :\n{current}" if current
+             else "Ce fichier n'existe pas encore.")
+    prompt = f"""Tu es un ingénieur senior qui modifie un projet existant.
 
-Overall request: {instruction}
-This file: {rel} ({'create a new file' if action == 'create' else 'edit the existing file'})
-What to do in this file: {change.get('what', '')}
-Other files being changed at the same time:
-{other or '  (none)'}
+Demande globale : {instruction}
+Ce fichier : {rel} ({'créer un nouveau fichier' if action == 'create' else 'modifier le fichier existant'})
+Que faire dans ce fichier : {change.get('what', '')}
+Autres fichiers modifiés en même temps :
+{other or '  (aucun)'}
 {fix}{_written_block(written or {}, rel)}
-The rest of the project, for reference:
+Le reste du projet, pour référence :
 {context}
 
 {shown}
 
-Rules for the code:
-- Anything this file imports, calls or launches from another project file must
-  match that file exactly — names, arguments, command-line flags, data keys.
-- Never throw away errors from code you start or call: no output sent to
-  DEVNULL without a log, no success reported without checking it happened.
+Règles pour le code :
+- Tout ce que ce fichier importe, appelle ou lance depuis un autre fichier du projet doit
+  correspondre exactement à ce fichier — noms, arguments, options de ligne de commande, clés de données.
+- Ne jette jamais les erreurs du code que tu lances ou appelles : aucune sortie envoyée à
+  DEVNULL sans journal, aucun succès rapporté sans vérifier qu'il s'est produit.
+- Textes destinés à l'utilisateur et commentaires en français.
 
-Return ONLY the complete new content of {rel} — every line, not just the
-changed parts. No explanation, no markdown fences, no placeholders such as
-"rest of file unchanged".
+Renvoie UNIQUEMENT le nouveau contenu complet de {rel} — chaque ligne, pas seulement les
+parties modifiées. Pas d'explication, pas de clôtures markdown, pas de placeholders comme
+"reste du fichier inchangé".
 
-Content of {rel}:"""
+Contenu de {rel} :"""
     resp = _get_model(MODEL_WRITER).generate_content(prompt)
     return _strip_fences(resp.text) + "\n"
 
@@ -1066,7 +1068,7 @@ def _review_interfaces(instruction: str, written: dict[str, str],
         return {}
     shown, used = [], 0
     for path, text in written.items():
-        shown.append(f"===== {path} (NEW/CHANGED) =====\n{text}")
+        shown.append(f"===== {path} (NOUVEAU/MODIFIÉ) =====\n{text}")
         used += len(text)
     # Existing files the changed ones mention by module or file name.
     for path, text in texts.items():
@@ -1074,28 +1076,28 @@ def _review_interfaces(instruction: str, written: dict[str, str],
             continue
         stem = Path(path).stem
         if any(stem and (stem in t) for t in written.values()):
-            shown.append(f"===== {path} (EXISTING, unchanged) =====\n{text}")
+            shown.append(f"===== {path} (EXISTANT, inchangé) =====\n{text}")
             used += len(text)
     # The project's rules and API list go in too. Without them the reviewer
     # saw a plugin calling player.show_quiz, could not find show_quiz in the
     # files it was shown (ui.py is too large to include), and reported a
     # problem that did not exist — a rewrite of a correct file for nothing.
-    known = (f"PROJECT RULES AND THE PROJECT'S EXISTING API — everything listed "
-             f"here exists; do not report it as missing:\n{rules}\n\n") if rules else ""
-    prompt = f"""You are reviewing a code change before it ships.
-Request it implements: {instruction}
+    known = (f"RÈGLES DU PROJET ET API EXISTANTE DU PROJET — tout ce qui est listé "
+             f"ici existe ; ne le signale pas comme manquant :\n{rules}\n\n") if rules else ""
+    prompt = f"""Tu relis un changement de code avant sa livraison.
+Demande qu'il met en œuvre : {instruction}
 
 {known}{chr(10).join(shown)}
 
-Check ONLY whether these files work TOGETHER: every import resolves to a name
-that exists, every call matches the callee's parameters, every command-line
-flag passed to another file is one that file's argument parser accepts, every
-data key written is the key that is read, every file path points at a file
-that exists. Ignore style. Report only what you can point to in the code
-above — never a function you merely could not see.
+Vérifie UNIQUEMENT si ces fichiers fonctionnent ENSEMBLE : chaque import se résout en un nom
+qui existe, chaque appel correspond aux paramètres de l'appelé, chaque option de ligne de commande
+passée à un autre fichier est une que l'analyseur d'arguments de ce fichier accepte, chaque
+clé de données écrite est la clé qui est lue, chaque chemin de fichier pointe vers un fichier
+qui existe. Ignore le style. Ne rapporte que ce que tu peux montrer dans le code
+ci-dessus — jamais une fonction que tu n'as simplement pas pu voir.
 
-Return ONLY JSON: {{"problems": [{{"path": "file that must change", "problem": "what is wrong and exactly how to fix it"}}]}}
-Return {{"problems": []}} when everything fits.
+Renvoie UNIQUEMENT du JSON : {{"problems": [{{"path": "fichier qui doit changer", "problem": "ce qui ne va pas et exactement comment le corriger"}}]}}
+Renvoie {{"problems": []}} quand tout va ensemble.
 
 JSON:"""
     resp = _get_model(MODEL_PLANNER).generate_content(prompt)
@@ -1115,9 +1117,9 @@ def _syntax_error(rel: str, text: str) -> str:
         elif rel.endswith(".json"):
             json.loads(text)
     except SyntaxError as e:
-        return f"{type(e).__name__}: {e.msg} (line {e.lineno})"
+        return f"{type(e).__name__}: {e.msg} (ligne {e.lineno})"
     except ValueError as e:
-        return f"invalid JSON: {e}"
+        return f"JSON invalide : {e}"
     return ""
 
 
@@ -1139,34 +1141,34 @@ def _project_brief(folder: Path, context: str, stack: dict, player=None) -> str:
     try:
         saved = json.loads(cache.read_text(encoding="utf-8"))
         if saved.get("fingerprint") == fp and saved.get("brief"):
-            _log(player, "Using what I learned about this project last time.")
+            _log(player, "J'utilise ce que j'ai appris sur ce projet la dernière fois.")
             return saved["brief"]
     except (OSError, ValueError):
         pass
-    _log(player, "Studying how this project works…")
-    prompt = f"""You are a senior engineer joining this project. Study it and write the
-rules another engineer must follow to change it WITHOUT breaking it.
+    _log(player, "Étude du fonctionnement de ce projet…")
+    prompt = f"""Tu es un ingénieur senior qui rejoint ce projet. Étudie-le et écris les
+règles qu'un autre ingénieur doit suivre pour le modifier SANS le casser. Écris en français.
 
 {context}
 
-Write at most 60 lines of Markdown, specific to THIS project — no generic advice:
-- Architecture: the main parts, what each does, how they connect and in what
-  order things run (startup, threads/processes/event loops, request flow).
-- Extension points: how a new feature of the usual kind is added here (a new
-  route, component, command, plugin, model, screen…) — which files, which
-  registration step, which existing helpers to reuse.
-- Runtime constraints that are easy to break: threading, async, global state,
-  UI-thread rules, configuration and secrets, file locations.
-- Conventions: naming, error handling, logging, testing style.
-- Things that already exist and must be reused rather than rebuilt.
+Écris au plus 60 lignes de Markdown, spécifiques à CE projet — pas de conseils génériques :
+- Architecture : les parties principales, ce que chacune fait, comment elles se connectent et dans quel
+  ordre les choses tournent (démarrage, threads/processus/boucles d'événements, flux des requêtes).
+- Points d'extension : comment une nouvelle fonctionnalité du type habituel s'ajoute ici (une nouvelle
+  route, un composant, une commande, un plugin, un modèle, un écran…) — quels fichiers, quelle
+  étape d'enregistrement, quels aides existants réutiliser.
+- Contraintes d'exécution faciles à casser : threading, async, état global,
+  règles du thread UI, configuration et secrets, emplacements de fichiers.
+- Conventions : nommage, gestion d'erreurs, journalisation, style de tests.
+- Choses qui existent déjà et doivent être réutilisées plutôt que reconstruites.
 
 Markdown:"""
     try:
         brief = _strip_fences(_get_model(MODEL_PLANNER).generate_content(prompt).text)
     except Exception as e:
-        _log(player, f"Could not study the project: {str(e)[:150]}")
+        _log(player, f"Impossible d'étudier le projet : {str(e)[:150]}")
         return ""
-    brief = "## How this project works (studied from its code)\n\n" + brief.strip()
+    brief = "## Comment fonctionne ce projet (étudié depuis son code)\n\n" + brief.strip()
     try:
         _BRIEF_DIR.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps({"folder": str(folder), "fingerprint": fp,
@@ -1210,14 +1212,14 @@ def _test_and_fix(folder: Path, written: dict[str, str], changes: list,
         from core.code_checks import (detect_stack, run_tests, runtime_problems,
                                       static_problems, test_regressions)
     except Exception as e:
-        _log(player, f"Testing unavailable: {str(e)[:120]}")
+        _log(player, f"Tests indisponibles : {str(e)[:120]}")
         return {}
     stack = stack or detect_stack(folder)
     originals = originals or {}
     _update("testing")
     problems: dict[str, str] = {}
     for round_no in range(_TEST_ROUNDS + 1):
-        _log(player, "Testing the changed files…")
+        _log(player, "Test des fichiers modifiés…")
         problems = static_problems(folder, written, stack)
         # A file already failing a rule is rewritten anyway; running it first
         # would only spend up to half a minute watching it freeze.
@@ -1226,20 +1228,20 @@ def _test_and_fix(folder: Path, written: dict[str, str], changes: list,
                                        log=lambda m: _log(player, m)).items():
             problems[rel] = (problems.get(rel, "") + " " + p).strip()
         if stack.get("test_cmd") and not problems:
-            _log(player, f"Running the project's own tests ({stack['test_name']})…")
+            _log(player, f"Exécution des tests propres du projet ({stack['test_name']})…")
             broke = test_regressions(baseline, run_tests(folder, stack))
             if broke:
                 for rel in _blame(broke, written):
                     problems[rel] = (problems.get(rel, "") + " " + broke).strip()
             else:
-                _log(player, "The project's tests pass as they did before.")
+                _log(player, "Les tests du projet passent comme avant.")
         problems = {r: p for r, p in problems.items() if r in written}
         if not problems:
-            _log(player, "All changed files passed their tests.")
+            _log(player, "Tous les fichiers modifiés ont passé leurs tests.")
             return {}
         for rel, p in problems.items():
             _update(file=rel, file_state="broken")
-            _log(player, f"Test failed — {rel}: {p[:220]}")
+            _log(player, f"Test échoué — {rel} : {p[:220]}")
         if round_no == _TEST_ROUNDS:
             break
         for rel, p in problems.items():
@@ -1247,17 +1249,17 @@ def _test_and_fix(folder: Path, written: dict[str, str], changes: list,
             if c is None:
                 continue
             _update(file=rel, file_state="fixing")
-            _log(player, f"Fixing {rel}…")
+            _log(player, f"Correction de {rel}…")
             try:
                 new = _write_change(c, plan, instruction, context, written[rel],
                                     error=p, written=written)
             except Exception as e:
-                _log(player, f"Fix failed for {rel}: {str(e)[:150]}")
+                _log(player, f"Correction échouée pour {rel} : {str(e)[:150]}")
                 continue
             why = _rejected(rel, written[rel], new) or (
-                "it does not parse" if _syntax_error(rel, new) else "")
+                "il ne s'analyse pas" if _syntax_error(rel, new) else "")
             if why:
-                _log(player, f"Kept the previous {rel}: {why}.")
+                _log(player, f"Version précédente de {rel} conservée : {why}.")
                 continue
             (folder / rel).write_text(new, encoding="utf-8", newline="")
             written[rel] = new
@@ -1270,15 +1272,15 @@ def _improve_folder(folder: Path, instruction: str, player=None) -> str:
     returns the summary; the caller decides whether that is on a thread."""
     started = time.monotonic()
     provider = _coding_provider()
-    who = provider.partition("@")[2] or provider or "the background-request models"
-    _log(player, f"Improving '{folder.name}' with {who}…")
+    who = provider.partition("@")[2] or provider or "les modèles de requêtes en arrière-plan"
+    _log(player, f"Amélioration de '{folder.name}' avec {who}…")
 
     _update("reading")
     tree, texts, outlines = _scan(folder)
     if not texts:
-        return f"I found no readable source files in '{folder.name}', sir."
-    _log(player, f"Read {len(texts)} of {len(tree)} files"
-                 + (f", outlined {len(outlines)} large ones." if outlines else "."))
+        return f"Je n'ai trouvé aucun fichier source lisible dans '{folder.name}', monsieur."
+    _log(player, f"Lu {len(texts)} fichiers sur {len(tree)}"
+                 + (f", plan de {len(outlines)} gros fichiers." if outlines else "."))
     context = _context(tree, texts, _CONTEXT_CHARS, outlines)
     # Understand the project before touching it: what it is, its own rules,
     # and — when it has no rules file — a brief written once and cached.
@@ -1287,11 +1289,11 @@ def _improve_folder(folder: Path, instruction: str, player=None) -> str:
         from core.code_checks import (describe_stack, detect_stack, project_guide,
                                       rules_file, run_tests)
         stack = detect_stack(folder)
-        _log(player, f"Project: {describe_stack(stack)}")
+        _log(player, f"Projet : {describe_stack(stack)}")
         guide = project_guide(folder, stack)
         rf = rules_file(folder)
         if rf is not None:
-            _log(player, f"Read the project's rules ({rf.name}).")
+            _log(player, f"Règles du projet lues ({rf.name}).")
         else:
             brief = _project_brief(folder, context, stack, player)
             if brief:
@@ -1299,26 +1301,26 @@ def _improve_folder(folder: Path, instruction: str, player=None) -> str:
         if stack.get("test_cmd"):
             # How the tests stand BEFORE the change, so afterwards only
             # failures the change caused are blamed on it.
-            _log(player, f"Running the project's tests first ({stack['test_name']})…")
+            _log(player, f"Exécution des tests du projet d'abord ({stack['test_name']})…")
             baseline = run_tests(folder, stack)
             if baseline and not baseline["ok"]:
-                _log(player, f"{len(baseline['failed']) or 'Some'} test(s) already "
-                             f"fail before any change; those will not be blamed on it.")
+                _log(player, f"{len(baseline['failed']) or 'Certains'} test(s) échouent déjà "
+                             f"avant tout changement ; ils ne lui seront pas imputés.")
     except Exception as e:
         guide = ""
-        _log(player, f"Could not study the project: {str(e)[:150]}")
+        _log(player, f"Impossible d'étudier le projet : {str(e)[:150]}")
     if guide:
         # In front of everything else, because it decides HOW the code must
         # be written — the files only show what is already there.
-        context = ("PROJECT RULES — every change must follow these exactly:\n"
+        context = ("RÈGLES DU PROJET — chaque changement doit les suivre exactement :\n"
                    f"{guide}\n\n{context}")
 
     _update("planning")
-    _log(player, "Planning the changes…")
+    _log(player, "Planification des changements…")
     try:
         plan = _plan_changes(folder, instruction, context)
     except Exception as e:
-        return f"Planning failed, sir: {str(e)[:200]}"
+        return f"La planification a échoué, monsieur : {str(e)[:200]}"
 
     from core.code_checks import Protection
     protection = Protection(folder)
@@ -1328,24 +1330,24 @@ def _improve_folder(folder: Path, instruction: str, player=None) -> str:
             continue
         rel = _safe_rel(folder, c.get("path", ""))
         if rel is None:
-            _log(player, f"Skipped a path outside the folder: {c.get('path')!r}")
+            _log(player, f"Chemin hors du dossier ignoré : {c.get('path')!r}")
             continue
         why = protection.reason(rel)
         if why:
-            _log(player, f"Refused to touch {rel}: {why}.")
+            _log(player, f"Refus de toucher {rel} : {why}.")
             continue
         if any(x["path"] == rel for x in changes):
             continue
         action = "edit" if (folder / rel).exists() else "create"
         if action == "edit" and rel not in texts:
-            _log(player, f"Skipped {rel}: not a text file I can edit safely.")
+            _log(player, f"{rel} ignoré : pas un fichier texte que je peux modifier en sécurité.")
             continue
         changes.append({**c, "path": rel, "action": action})
     changes = changes[:_MAX_CHANGES]
     plan["changes"] = changes
     summary = str(plan.get("summary") or "").strip()
     if not changes:
-        return summary or "I could not work out a change to make, sir."
+        return summary or "Je n'ai pas pu déterminer de changement à faire, monsieur."
     with _state_lock:
         if _JOB:                  # absent when called outside a background job
             _JOB["files"] = {c["path"]: {"action": c["action"],
@@ -1353,7 +1355,7 @@ def _improve_folder(folder: Path, instruction: str, player=None) -> str:
                                          "state": "waiting"} for c in changes}
             _JOB["summary"] = summary
     _update("writing")
-    _log(player, f"Plan: {summary}")
+    _log(player, f"Plan : {summary}")
     for c in changes:
         _log(player, f"  {c['action']:6} {c['path']}")
 
@@ -1368,18 +1370,18 @@ def _improve_folder(folder: Path, instruction: str, player=None) -> str:
         target = folder / rel
         current = texts.get(rel, "")
         _update(file=rel, file_state="writing")
-        _log(player, f"Writing {rel}…")
+        _log(player, f"Écriture de {rel}…")
         try:
             new = _write_change(c, plan, instruction, context, current,
                                 written=written)
         except Exception as e:
             _update(file=rel, file_state="failed")
-            _log(player, f"Could not write {rel}: {str(e)[:150]}")
+            _log(player, f"Impossible d'écrire {rel} : {str(e)[:150]}")
             continue
         why = _rejected(rel, current, new)
         if why:
             _update(file=rel, file_state="skipped")
-            _log(player, f"Kept {rel} as it was — {why}.")
+            _log(player, f"{rel} conservé tel quel — {why}.")
             continue
         if c["action"] == "edit":
             dest = backup / rel
@@ -1394,36 +1396,36 @@ def _improve_folder(folder: Path, instruction: str, player=None) -> str:
         _update(file=rel, file_state="done")
 
     if not written:
-        return ("I planned the change but could not write any of it, sir. "
-                "Nothing in the folder was touched.")
+        return ("J'ai planifié le changement mais je n'ai pu en écrire aucune partie, monsieur. "
+                "Rien dans le dossier n'a été touché.")
 
     # Check that the files fit each other, then that each one parses.
     _update("checking")
-    _log(player, "Checking that the changed files fit together…")
+    _log(player, "Vérification que les fichiers modifiés vont ensemble…")
     try:
         mismatched = _review_interfaces(instruction, written, texts, rules=guide)
     except Exception as e:
         mismatched = {}
-        _log(player, f"Cross-file review skipped: {str(e)[:150]}")
+        _log(player, f"Relecture inter-fichiers ignorée : {str(e)[:150]}")
     for rel, problem in mismatched.items():
         _update(file=rel, file_state="fixing")
-        _log(player, f"Fixing {rel}: {problem[:160]}")
+        _log(player, f"Correction de {rel} : {problem[:160]}")
         c = next(x for x in changes if x["path"] == rel)
         try:
             new = _write_change(c, plan, instruction, context, written[rel],
                                 error=problem, written=written)
         except Exception as e:
-            _log(player, f"Fix failed for {rel}: {str(e)[:150]}")
+            _log(player, f"Correction échouée pour {rel} : {str(e)[:150]}")
             continue
         why = _rejected(rel, written[rel], new)
         if why:
-            _log(player, f"Kept the previous {rel} — {why}.")
+            _log(player, f"Version précédente de {rel} conservée — {why}.")
         else:
             (folder / rel).write_text(new, encoding="utf-8", newline="")
             written[rel] = new
         _update(file=rel, file_state="done")
     if not mismatched:
-        _log(player, "The changed files fit together.")
+        _log(player, "Les fichiers modifiés vont ensemble.")
 
     for round_no in range(_FIX_ROUNDS + 1):
         broken = {rel: err for rel, text in written.items()
@@ -1432,17 +1434,17 @@ def _improve_folder(folder: Path, instruction: str, player=None) -> str:
             break
         for rel, err in broken.items():
             _update(file=rel, file_state="fixing")
-            _log(player, f"Fixing {rel}: {err}")
+            _log(player, f"Correction de {rel} : {err}")
             c = next(x for x in changes if x["path"] == rel)
             try:
                 new = _write_change(c, plan, instruction, context,
                                     written[rel], error=err, written=written)
             except Exception as e:
-                _log(player, f"Fix failed for {rel}: {str(e)[:150]}")
+                _log(player, f"Correction échouée pour {rel} : {str(e)[:150]}")
                 continue
             why = _rejected(rel, written[rel], new)
             if why:
-                _log(player, f"Kept the previous {rel} — {why}.")
+                _log(player, f"Version précédente de {rel} conservée — {why}.")
             else:
                 (folder / rel).write_text(new, encoding="utf-8", newline="")
                 written[rel] = new
@@ -1467,11 +1469,11 @@ def _improve_folder(folder: Path, instruction: str, player=None) -> str:
                 (folder / rel).unlink()
             except OSError:
                 pass
-        return f"Put '{folder.name}' back as it was before the change."
+        return f"'{folder.name}' remis comme avant le changement."
 
     try:
         from core.undo import push_undo
-        push_undo(f"changes to {folder.name}", restore)
+        push_undo(f"changements dans {folder.name}", restore)
     except Exception:
         pass
 
@@ -1484,24 +1486,24 @@ def _improve_folder(folder: Path, instruction: str, player=None) -> str:
     took = time.monotonic() - started
     parts = []
     if edited:
-        parts.append(f"changed {len(edited)} file{'s' if len(edited) != 1 else ''} "
+        parts.append(f"modifié {len(edited)} fichier{'s' if len(edited) != 1 else ''} "
                      f"({', '.join(edited)})")
     if created:
-        parts.append(f"created {len(created)} ({', '.join(created)})")
-    msg = f"Done with '{folder.name}' in {took:.0f}s: {' and '.join(parts)}."
+        parts.append(f"créé {len(created)} ({', '.join(created)})")
+    msg = f"'{folder.name}' terminé en {took:.0f} s : {' et '.join(parts)}."
     if summary:
         msg += f" {summary}"
     if still_broken:
-        msg += f" These still have syntax errors: {', '.join(still_broken)}."
+        msg += f" Ceux-ci ont toujours des erreurs de syntaxe : {', '.join(still_broken)}."
     if failing:
-        msg += (" These still fail their test and need a look: "
+        msg += (" Ceux-ci échouent toujours à leur test et demandent un coup d'œil : "
                 + "; ".join(f"{r} — {p[:160]}" for r, p in failing.items()) + ".")
     elif written:
-        msg += " Every changed file loaded and passed its test."
+        msg += " Chaque fichier modifié s'est chargé et a passé son test."
     if edited:
-        msg += f" Originals are in {_BACKUP_DIR}/{stamp}; say 'undo' to restore them."
+        msg += f" Les originaux sont dans {_BACKUP_DIR}/{stamp} ; dis 'undo' pour les restaurer."
     else:
-        msg += " Say 'undo' to remove the new files."
+        msg += " Dis 'undo' pour retirer les nouveaux fichiers."
     _log(player, msg)
     return msg
 
@@ -1517,16 +1519,16 @@ def _start_improve(folder_raw: str, instruction: str, speak=None, player=None) -
     global _job_name
     folder = _resolve_folder(folder_raw)
     if folder is None:
-        return ("I need a project folder for that, sir — drop one into the upload "
-                "box, or tell me its path.")
+        return ("Il me faut un dossier de projet pour ça, monsieur — déposes-en un dans la boîte de téléversement, "
+                "ou dis-moi son chemin.")
     why = _refusal(folder)
     if why:
         return why
     if not _job_lock.acquire(blocking=False):
-        return f"I am still working on '{_job_name}', sir. One folder at a time."
+        return f"Je travaille encore sur '{_job_name}', monsieur. Un dossier à la fois."
     _job_name = folder.name
 
-    who = _coding_provider().partition("@")[2] or "the coding model"
+    who = _coding_provider().partition("@")[2] or "le modèle de code"
     _new_job(folder, who, instruction, player, kind="improve")
     return _run_job(lambda: _improve_folder(folder, instruction, player),
                     folder.name, who, speak, player)
@@ -1549,27 +1551,27 @@ def _run_job(job, name: str, who: str, speak=None, player=None) -> str:
                 wrote = any(f.get("state") == "done" for f in _JOB["files"].values())
             if not wrote:
                 status = "nothing changed"
-            elif ("couldn't fully fix" in result or "could not" in result.lower()
-                  or "still fail their test" in result):
+            elif ("pas pu entièrement corriger" in result or "je n'ai pas pu" in result.lower()
+                  or "échouent toujours à leur test" in result):
                 status = "finished with problems"
         except Exception as e:
             status = "failed"
-            result = f"The coding job on '{name}' failed: {type(e).__name__}: {str(e)[:200]}"
+            result = f"Le travail de code sur '{name}' a échoué : {type(e).__name__} : {str(e)[:200]}"
             _log(player, result)
         finally:
             _job_lock.release()
         _update(status, result=result, finished=time.time())
         if speak:
-            speak(f"[DEV_AGENT_DONE] {result[:900]} | Tell the user briefly, in one "
-                  f"or two sentences, what was done. Do not read file paths aloud.")
+            speak(f"[DEV_AGENT_DONE] {result[:900]} | Dis brièvement à l'utilisateur, en une "
+                  f"ou deux phrases, ce qui a été fait. Ne lis pas les chemins de fichiers à voix haute.")
 
     threading.Thread(target=work, daemon=True, name="dev_agent-job").start()
     # Kept short on purpose: this is what the assistant turns into speech, and
     # every word here is time before the user hears anything.
-    return (f"[STARTED] The coding agent ({who}) is now working on "
-            f"'{name}' in the background; progress is on screen. Say ONE "
-            f"short sentence that it has started and you will tell them when it "
-            f"finishes. Nothing else.")
+    return (f"[STARTED] L'agent de code ({who}) travaille maintenant sur "
+            f"'{name}' en arrière-plan ; la progression est à l'écran. Dis UNE "
+            f"phrase courte disant que ça a commencé et que tu le lui diras quand ce sera "
+            f"terminé. Rien d'autre.")
 
 
 def _start_build(description: str, language: str, project_name: str,
@@ -1577,10 +1579,10 @@ def _start_build(description: str, language: str, project_name: str,
     """A new project, built in the background like a folder job."""
     global _job_name
     if not _job_lock.acquire(blocking=False):
-        return f"I am still working on '{_job_name}', sir. One job at a time."
-    name = re.sub(r"[^\w\-]", "_", project_name) if project_name else "new project"
+        return f"Je travaille encore sur '{_job_name}', monsieur. Un travail à la fois."
+    name = re.sub(r"[^\w\-]", "_", project_name) if project_name else "nouveau projet"
     _job_name = name
-    who = _coding_provider().partition("@")[2] or "the coding model"
+    who = _coding_provider().partition("@")[2] or "le modèle de code"
     _new_job(PROJECTS_DIR / name, who, description, player, kind="build")
     return _run_job(lambda: _build_project(description, language, project_name,
                                            timeout, speak=None, player=player),
@@ -1602,14 +1604,14 @@ def dev_agent(
         return _status_report()
     if mode == "improve" or (folder and mode != "build"):
         if not description:
-            return "Tell me what to change in the folder, sir."
+            return "Dis-moi quoi changer dans le dossier, monsieur."
         return _start_improve(folder, description, speak=speak, player=player)
     language     = p.get("language", "python").strip()
     project_name = p.get("project_name", "").strip()
     timeout      = int(p.get("timeout", 30))
 
     if not description:
-        return "Please describe the project you want me to build, sir."
+        return "Décris-moi le projet que tu veux que je construise, monsieur."
 
     return _start_build(description, language, project_name, timeout,
                         speak=speak, player=player)
@@ -1619,42 +1621,42 @@ def dev_agent(
 TOOL = {
     "name": "dev_agent",
     "description": (
-        "The coding agent, running on the user's chosen coding model. "
-        "mode='improve' changes an EXISTING project folder — the uploaded one or "
-        "a path they name: fixes bugs, adds features, refactors. When a folder is "
-        "uploaded, ANY request to add, create or change something is improve. "
-        "Both modes run in the background with progress on screen. "
-        "mode='build' creates a brand-new standalone project, only when no "
-        "folder is meant. mode='status' reports what the coding agent is doing or "
-        "did — use it whenever the user asks about the coding work. "
-        "Before calling with improve or build, FIRST say one short sentence that "
-        "you are handing it to the coding agent, then call it in the same turn."),
+        "L'agent de code, tournant sur le modèle de code choisi par l'utilisateur. "
+        "mode='improve' modifie un dossier de projet EXISTANT — celui téléversé ou "
+        "un chemin qu'il nomme : corrige des bugs, ajoute des fonctionnalités, refactorise. Quand un dossier est "
+        "téléversé, TOUTE demande d'ajouter, créer ou changer quelque chose est improve. "
+        "Les deux modes tournent en arrière-plan avec la progression à l'écran. "
+        "mode='build' crée un tout nouveau projet autonome, uniquement quand aucun "
+        "dossier n'est visé. mode='status' rapporte ce que l'agent de code fait ou "
+        "a fait — utilise-le chaque fois que l'utilisateur demande des nouvelles du travail de code. "
+        "Avant d'appeler avec improve ou build, dis D'ABORD une phrase courte disant que "
+        "tu le confies à l'agent de code, puis appelle-le dans le même tour."),
     "parameters": {
         "type": "OBJECT",
         "properties": {
             "description": {
                 "type": "STRING",
-                "description": "build: what the project should do. improve: what to change in the folder, in the user's words"
+                "description": "build : ce que le projet doit faire. improve : quoi changer dans le dossier, dans les mots de l'utilisateur"
             },
             "mode": {
                 "type": "STRING",
-                "description": "'improve' to change an existing folder, 'build' for a new project, 'status' to ask what the coding agent is doing or did"
+                "description": "'improve' pour modifier un dossier existant, 'build' pour un nouveau projet, 'status' pour demander ce que l'agent de code fait ou a fait"
             },
             "folder": {
                 "type": "STRING",
-                "description": "improve only: the folder path. Leave empty to use the folder in the upload box"
+                "description": "improve uniquement : le chemin du dossier. Laisse vide pour utiliser le dossier dans la boîte de téléversement"
             },
             "language": {
                 "type": "STRING",
-                "description": "Programming language (default: python)"
+                "description": "Langage de programmation (défaut : python)"
             },
             "project_name": {
                 "type": "STRING",
-                "description": "Optional project folder name"
+                "description": "Nom optionnel du dossier de projet"
             },
             "timeout": {
                 "type": "INTEGER",
-                "description": "Run timeout in seconds (default: 30)"
+                "description": "Délai d'exécution en secondes (défaut : 30)"
             }
         },
         "required": [

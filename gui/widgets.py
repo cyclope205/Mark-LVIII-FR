@@ -119,7 +119,7 @@ class LogWidget(QTextEdit):
 
     _sig = pyqtSignal(str)
     # The short all-caps prefixes the app itself writes, shown as the label.
-    _TAGS = {"sys": "SYS", "err": "ERR", "file": "FILE", "quiz": "QUIZ"}
+    _TAGS = {"sys": "SYS", "err": "ERR", "file": "FICHIER", "quiz": "QUIZ"}
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -163,7 +163,7 @@ class LogWidget(QTextEdit):
         head, sep, rest = text.partition(":")
         tl = text.lower()
         if tl.startswith("you:"):
-            return "you", "YOU", rest.strip()
+            return "you", "VOUS", rest.strip()
         if sep and (tl.startswith(f"{self._ai_name_lc}:") or tl.startswith("jarvis:")):
             return "ai", head.strip().upper(), rest.strip()
         key = head.strip().lower()
@@ -263,10 +263,10 @@ def _file_category(path: Path) -> str:
     return _EXT_TO_CAT.get(path.suffix.lower().lstrip("."), "unknown")
 
 def _fmt_size(size: int) -> str:
-    if   size < 1024:    return f"{size} B"
-    elif size < 1024**2: return f"{size/1024:.1f} KB"
-    elif size < 1024**3: return f"{size/1024**2:.1f} MB"
-    else:                return f"{size/1024**3:.1f} GB"
+    if   size < 1024:    return f"{size} o"
+    elif size < 1024**2: return f"{size/1024:.1f} Ko"
+    elif size < 1024**3: return f"{size/1024**2:.1f} Mo"
+    else:                return f"{size/1024**3:.1f} Go"
 
 
 # Folders nobody means when they say "this project": dependencies, build output,
@@ -364,26 +364,26 @@ class FileDropZone(QWidget):
             f"border: 1px solid {C.BORDER_B}; }}"
             f"QMenu::item {{ padding: 6px 18px; }}"
             f"QMenu::item:selected {{ background: {C.PRI_GHO}; }}")
-        pick_file = menu.addAction("📄  Choose a file…")
-        pick_dir = menu.addAction("📁  Choose a folder…  (for coding)")
+        pick_file = menu.addAction("📄  Choisir un fichier…")
+        pick_dir = menu.addAction("📁  Choisir un dossier…  (pour coder)")
         chosen = menu.exec(QCursor.pos())
         if chosen is pick_dir:
             path = QFileDialog.getExistingDirectory(
-                self, "Select a project folder for JARVIS", str(Path.home()))
+                self, "Sélectionner un dossier de projet pour JARVIS", str(Path.home()))
             if path:
                 self._set_file(path)
             return
         if chosen is not pick_file:
             return
         path, _ = QFileDialog.getOpenFileName(
-            self, "Select a file for JARVIS", str(Path.home()),
-            "All Files (*.*);;"
+            self, "Sélectionner un fichier pour JARVIS", str(Path.home()),
+            "Tous les fichiers (*.*);;"
             "Images (*.jpg *.jpeg *.png *.gif *.webp *.bmp *.svg);;"
             "Documents (*.pdf *.docx *.txt *.md *.pptx);;"
-            "Data (*.csv *.xlsx *.json *.xml);;"
+            "Données (*.csv *.xlsx *.json *.xml);;"
             "Code (*.py *.js *.ts *.html *.css *.java *.cpp *.go);;"
             "Audio (*.mp3 *.wav *.ogg *.m4a *.aac *.flac);;"
-            "Video (*.mp4 *.avi *.mov *.mkv *.wmv *.webm);;"
+            "Vidéo (*.mp4 *.avi *.mov *.mkv *.wmv *.webm);;"
             "Archives (*.zip *.rar *.tar *.gz *.7z)",
         )
         if path:
@@ -442,13 +442,13 @@ class _DropCanvas(QWidget):
         p.setFont(px_font(11, QFont.Weight.DemiBold, spacing=1.4))
         p.setPen(QPen(qcol(C.TEXT) if hover else qcol(C.TEXT_MED)))
         p.drawText(QRectF(36, 0, W - 44, H), Qt.AlignmentFlag.AlignVCenter,
-                   p.fontMetrics().elidedText("DROP A FILE OR FOLDER  ·  OR CLICK",
+                   p.fontMetrics().elidedText("DÉPOSEZ UN FICHIER OU UN DOSSIER  ·  OU CLIQUEZ",
                                               Qt.TextElideMode.ElideRight, int(W - 44)))
 
     def _paint_drag_over(self, p, W, H):
         p.setFont(px_font(12, QFont.Weight.DemiBold, spacing=2))
         p.setPen(QPen(qcol(C.PRI)))
-        p.drawText(QRectF(0, 0, W, H), Qt.AlignmentFlag.AlignCenter, "RELEASE TO LOAD")
+        p.drawText(QRectF(0, 0, W, H), Qt.AlignmentFlag.AlignCenter, "RELÂCHEZ POUR CHARGER")
 
     def _paint_file(self, p, W, H):
         path = Path(self._z._current_file)
@@ -458,10 +458,10 @@ class _DropCanvas(QWidget):
             size_str = _fmt_size(path.stat().st_size)
         except OSError:
             size_str = "?"
-        ext_str = path.suffix.upper().lstrip(".") or "FILE"
+        ext_str = path.suffix.upper().lstrip(".") or "FICHIER"
         if cat == "folder":
             n = self._z._folder_files
-            ext_str, size_str = "FOLDER", f"{n}{'+' if n >= 5000 else ''} files"
+            ext_str, size_str = "DOSSIER", f"{n}{'+' if n >= 5000 else ''} fichiers"
 
         p.setFont(QFont("Segoe UI Emoji", 13) if _OS == "Windows" else QFont("Arial", 13))
         p.setPen(QPen(qcol(icon_col)))
@@ -514,7 +514,7 @@ class _CameraPreview(QWidget):
         lay.setSpacing(4)
 
         hdr = QHBoxLayout()
-        title = QLabel("◈  VISUAL INPUT")
+        title = QLabel("◈  ENTRÉE VISUELLE")
         title.setFont(hud_font(7, QFont.Weight.Bold))
         title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         hdr.addWidget(title)
@@ -1579,8 +1579,8 @@ class TaskRow(QWidget):
             return f"{used:.0f}/{t['budget']['minutes']}m"
         if s == "scheduled":
             return time.strftime("%H:%M", time.localtime(t.get("not_before") or 0))
-        return {"waiting_quota": "WAIT", "queued": "QUEUED", "done": "DONE",
-                "failed": "FAILED", "cancelled": "STOPPED"}.get(s, s.upper())
+        return {"waiting_quota": "QUOTA", "queued": "EN FILE", "done": "TERMINÉ",
+                "failed": "ÉCHOUÉ", "cancelled": "ARRÊTÉ"}.get(s, s.upper())
 
     def paintEvent(self, _):
         t = self._task
@@ -1651,7 +1651,7 @@ class AppTiles(QWidget):
             self._grid.addWidget(b, i // self.COLS, i % self.COLS)
             self._tiles.append(b)
         self._names: list[str] = []
-        self._empty = QLabel("No other apps are open.")
+        self._empty = QLabel("Aucune autre application n'est ouverte.")
         self._empty.setFont(px_font(10))
         self._empty.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
         self._grid.addWidget(self._empty, self.MOST, 0, 1, self.COLS)
@@ -1671,7 +1671,7 @@ class AppTiles(QWidget):
                 # never cut at both ends.
                 room = max(40, (self.width() - self._grid.spacing()) // self.COLS - 18)
                 b.setText(b.fontMetrics().elidedText(name.upper(), Qt.TextElideMode.ElideRight, room))
-                b.setToolTip(f"{name}{' (minimized)' if minimized else ''} - click to bring it to the front")
+                b.setToolTip(f"{name}{' (réduite)' if minimized else ''} - cliquez pour la mettre au premier plan")
                 edge = C.TEXT_DIM if minimized else C.BORDER_B
                 b.setStyleSheet(
                     f"QPushButton {{ color: {C.WHITE if not minimized else C.TEXT_DIM}; "

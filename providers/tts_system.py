@@ -227,7 +227,7 @@ class SystemTTS:
     def _windows(self, text_file: str, wav_file: str) -> None:
         ps = _powershell()
         if not ps:
-            raise RuntimeError("PowerShell was not found")
+            raise RuntimeError("PowerShell introuvable")
         # The text is READ FROM A UTF-8 FILE, never interpolated into this
         # script — see the module docstring. The voice name is the only thing
         # substituted, and it is quoted and doubled so a name with an
@@ -248,7 +248,7 @@ class SystemTTS:
         r = _run([ps, "-NoProfile", "-NonInteractive", "-Command", script])
         if r.returncode != 0:
             raise RuntimeError(r.stderr.decode("utf-8", "replace")[:200]
-                               or "the speech engine failed")
+                               or "le moteur vocal a échoué")
 
     def _macos(self, text_file: str, wav_file: str) -> None:
         args = ["say", "-f", text_file, "-o", wav_file,
@@ -265,7 +265,7 @@ class SystemTTS:
         r = _run(args)
         if r.returncode != 0:
             raise RuntimeError(r.stderr.decode("utf-8", "replace")[:200]
-                               or "`say` failed")
+                               or "`say` a échoué")
 
     def _linux(self, text_file: str, wav_file: str) -> None:
         exe = shutil.which("espeak-ng") or shutil.which("espeak")
@@ -278,10 +278,10 @@ class SystemTTS:
             r = _run(args)
             if r.returncode != 0:
                 raise RuntimeError(r.stderr.decode("utf-8", "replace")[:200]
-                                   or "espeak-ng failed")
+                                   or "espeak-ng a échoué")
             return
         raise RuntimeError(
-            "no speech engine found — install espeak-ng "
+            "aucun moteur vocal trouvé — installe espeak-ng "
             "(apt install espeak-ng, dnf install espeak-ng, pacman -S espeak-ng)")
 
     def _synth_blocking(self, text: str) -> bytes:
@@ -336,27 +336,27 @@ class SystemTTS:
         # So it is turned into something that can be said out loud.
         if sentences and produced == 0:
             raise RuntimeError(
-                f"{self._engine} produced no audio for that text — the "
-                f"installed voice ({self.voice or 'system default'}) does not "
-                f"cover this script. Install a voice for this language in your "
-                f"system settings, or use a downloadable or hosted voice."
+                f"{self._engine} n'a produit aucun audio pour ce texte — la "
+                f"voix installée ({self.voice or 'par défaut du système'}) ne "
+                f"couvre pas cette écriture. Installe une voix pour cette langue dans "
+                f"tes réglages système, ou utilise une voix téléchargeable ou hébergée."
             )
 
     def probe(self) -> tuple[bool, str]:
         if not self._engine:
             if _SYS == "Linux":
-                return False, "No speech engine — install espeak-ng."
-            return False, "No speech engine was found on this system."
+                return False, "Aucun moteur vocal — installe espeak-ng."
+            return False, "Aucun moteur vocal trouvé sur ce système."
         try:
             wav = self._synth_blocking("ok")
             pcm = audio.wav_to_pcm(wav, audio.SPEAKER_RATE)
         except Exception as e:
             return False, str(e)[:120]
         if not pcm:
-            return False, f"{self._engine} produced no audio."
+            return False, f"{self._engine} n'a produit aucun audio."
         n = len(list_voices())
-        return True, (f"{self._engine}, {n} voice{'s' if n != 1 else ''} installed "
-                      f"({audio.duration_s(pcm, audio.SPEAKER_RATE):.2f}s of test audio)")
+        return True, (f"{self._engine}, {n} voix installée{'s' if n != 1 else ''} "
+                      f"({audio.duration_s(pcm, audio.SPEAKER_RATE):.2f}s d'audio de test)")
 
 
 def _split(text: str, max_chars: int = 240) -> list[str]:
@@ -392,22 +392,22 @@ def _make(cfg: dict) -> SystemTTS:
 PROVIDER = {
     "id": "system_tts",
     "kind": "tts",
-    "label": "System voice",
-    "hint": "The voices already installed on this computer — nothing to download",
+    "label": "Voix du système",
+    "hint": "Les voix déjà installées sur cet ordinateur — rien à télécharger",
     "requires": (),
     "catalog": (
-        {"id": "system", "label": "This computer's own voices",
-         "note": "free · instant · nothing to download", "local": True,
+        {"id": "system", "label": "Les voix propres à cet ordinateur",
+         "note": "gratuit · instantané · rien à télécharger", "local": True,
          "values": {}},
     ),
     "needs": (
-        Field("voice", "Voice", kind="choice", choices=(), default="",
+        Field("voice", "Voix", kind="choice", choices=(), default="",
               required=False,
-              hint="Empty uses the system default; the list is read from this "
+              hint="Vide = voix par défaut du système ; la liste est lue sur cette "
                    "machine"),
-        Field("rate", "Speed", kind="number", default=0, required=False,
+        Field("rate", "Vitesse", kind="number", default=0, required=False,
               advanced=True,
-              hint="-10 to 10, 0 is normal"),
+              hint="de -10 à 10, 0 est normal"),
     ),
     "caps": {"audio_out": True},
     "factory": _make,

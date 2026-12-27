@@ -318,17 +318,17 @@ def validate(decl: dict) -> str:
     Mirrors action_loader on purpose: a bad provider is reported and skipped, and
     never raises out of discovery to take the others down with it."""
     if not isinstance(decl, dict):
-        return "PROVIDER is not a dict"
+        return "PROVIDER n'est pas un dict"
     for k in _REQUIRED_KEYS:
         if not decl.get(k):
-            return f"PROVIDER is missing '{k}'"
+            return f"Il manque '{k}' à PROVIDER"
     if decl["kind"] not in _KINDS:
-        return f"kind must be one of {_KINDS}, not {decl['kind']!r}"
+        return f"kind doit être l'un de {_KINDS}, pas {decl['kind']!r}"
     if not callable(decl["factory"]):
-        return "factory is not callable"
+        return "factory n'est pas appelable"
     for f in decl.get("needs", ()):
         if not isinstance(f, Field):
-            return f"needs must contain Field objects, found {type(f).__name__}"
+            return f"needs doit contenir des objets Field, trouvé {type(f).__name__}"
     return ""
 
 

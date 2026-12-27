@@ -41,15 +41,17 @@ def _check_python() -> None:
         # today's Python is a worse first impression than a version that
         # turns out to work fine, and if a wheel really is missing pip says
         # so plainly.
-        print(f"\n⚠️  Python {v[0]}.{v[1]} is newer than the "
-              f"{MAX_PY[0]}.{MAX_PY[1]} this is tested on. Continuing — if a "
-              f"package has no wheel yet, install Python "
-              f"{MAX_PY[0]}.{MAX_PY[1]} and run setup with that.")
+        print(f"\n⚠️  Python {v[0]}.{v[1]} est plus récent que la version "
+              f"{MAX_PY[0]}.{MAX_PY[1]} sur laquelle ce programme a été "
+              f"testé. Poursuite de l’installation — si un paquet n’a pas "
+              f"encore de wheel, installez Python {MAX_PY[0]}.{MAX_PY[1]} "
+              f"et relancez l’installation avec cette version.")
         return
     if v < MIN_PY:
-        print(f"\n❌ Python {v[0]}.{v[1]} detected — MARK LIV needs at "
-              f"least Python {MIN_PY[0]}.{MIN_PY[1]}.")
-        print("   Install a supported version and run setup with it, e.g.:")
+        print(f"\n❌ Python {v[0]}.{v[1]} détecté — MARK LIV nécessite au "
+              f"moins Python {MIN_PY[0]}.{MIN_PY[1]}.")
+        print("   Installez une version prise en charge et relancez "
+              "l’installation avec celle-ci, par ex. :")
         print(f"     py -{MIN_PY[0]}.{MIN_PY[1]} setup.py        (Windows)")
         print(f"     python{MIN_PY[0]}.{MIN_PY[1]} setup.py      (macOS / Linux)")
         sys.exit(1)
@@ -60,19 +62,20 @@ def _check_assets() -> None:
     face = HERE / "core" / "face_model.obj"
     if not face.exists() or face.stat().st_size < 4096:
         print(
-            "\n⚠️  core/face_model.obj is missing or truncated — the avatar will "
-            "fall back to the plain glowing core.\n"
-            "    Re-clone the repository, or fetch that one file again."
+            "\n⚠️  core/face_model.obj est manquant ou tronqué — l’avatar "
+            "utilisera par défaut le noyau lumineux simple.\n"
+            "    Reclonez le dépôt, ou retéléchargez ce seul fichier."
         )
 
 
 def main() -> None:
-    print(f"⚙  MARK LIV setup — detected OS: {OS or 'unknown'}, "
-          f"Python {sys.version_info[0]}.{sys.version_info[1]}")
+    print(f"⚙  Installation de MARK LIV — système d’exploitation détecté : "
+          f"{OS or 'inconnu'}, Python {sys.version_info[0]}.{sys.version_info[1]}")
     _check_python()
 
     # requirements.txt filters OS-specific extras by itself via pip markers.
-    _run("Installing Python dependencies (OS-specific extras auto-filtered)…",
+    _run("Installation des dépendances Python (composants propres au système "
+         "d’exploitation filtrés automatiquement)…",
          [sys.executable, "-m", "pip", "install", "-r", "requirements.txt"])
 
     # Chromium covers Chrome/Edge/Opera/Brave/Vivaldi; Firefox for Firefox.
@@ -82,11 +85,12 @@ def main() -> None:
     # automation works without them. Failing the whole install there would send
     # a user away from a working app.
     try:
-        _run("Installing Playwright browsers (chromium + firefox)…",
+        _run("Installation des navigateurs Playwright (chromium + firefox)…",
              [sys.executable, "-m", "playwright", "install", "chromium", "firefox"])
     except (subprocess.CalledProcessError, FileNotFoundError) as e:
-        print(f"\n⚠️  Playwright browsers were not installed ({e}).")
-        print("    Everything except browser automation works. Retry later with:")
+        print(f"\n⚠️  Les navigateurs Playwright n’ont pas été installés ({e}).")
+        print("    Tout fonctionne, sauf l’automatisation du navigateur. "
+              "Réessayez plus tard avec :")
         print(f'    {sys.executable} -m playwright install chromium firefox')
 
     _check_assets()
@@ -98,31 +102,36 @@ def main() -> None:
         except ImportError:
             postinstall = Path(sys.executable).parent / "Scripts" / "pywin32_postinstall.py"
             print(
-                "\n⚠️  pywin32 did not register correctly — desktop-shortcut "
-                "creation will use a slower fallback. To fix it, run:\n"
+                "\n⚠️  pywin32 ne s’est pas enregistré correctement — la "
+                "création du raccourci sur le bureau utilisera une solution "
+                "de repli plus lente. Pour corriger cela, exécutez :\n"
                 f'    "{sys.executable}" -m pip install --force-reinstall pywin32\n'
                 f'    "{sys.executable}" "{postinstall}" -install'
             )
     elif OS == "Linux":
         print(
-            "\nℹ️  Linux note — a few voice-controlled OS actions shell out to "
-            "native tools. Install the ones you'll use via your package manager:\n"
+            "\nℹ️  Note Linux — certaines actions système commandées à la "
+            "voix font appel à des outils natifs. Installez ceux que vous "
+            "utiliserez via votre gestionnaire de paquets :\n"
             "    • volume      → pulseaudio-utils   (pactl)\n"
-            "    • brightness  → brightnessctl\n"
-            "    • reminders   → systemd (systemd-run) or 'at'\n"
-            "    • open URLs   → xdg-utils          (xdg-open)"
+            "    • luminosité  → brightnessctl\n"
+            "    • rappels     → systemd (systemd-run) ou 'at'\n"
+            "    • ouvrir URL  → xdg-utils          (xdg-open)"
         )
     elif OS == "Darwin":
         print(
-            "\nℹ️  macOS note — volume, brightness and reminders use the built-in "
-            "'osascript' / LaunchAgents, so no extra tools are required.\n"
-            "    For Safari automation only: python -m playwright install webkit"
+            "\nℹ️  Note macOS — le volume, la luminosité et les rappels "
+            "utilisent 'osascript' / LaunchAgents, intégrés au système, "
+            "aucun outil supplémentaire n’est donc requis.\n"
+            "    Pour l’automatisation de Safari uniquement : "
+            "python -m playwright install webkit"
         )
 
-    print("\n✅ Setup complete!")
-    print("   1) Launch it:  python main.py")
-    print("   2) Paste your free Gemini API key when the setup screen appears.")
-    print("   3) (Optional) Enable 'Hey Jarvis' from ⚙ → WAKE WORD.")
+    print("\n✅ Installation terminée !")
+    print("   1) Lancez-le :  python main.py")
+    print("   2) Collez votre clé API Gemini gratuite lorsque l’écran "
+          "d’installation s’affichera.")
+    print("   3) (Facultatif) Activez « Hey Jarvis » depuis ⚙ → WAKE WORD.")
 
 
 if __name__ == "__main__":

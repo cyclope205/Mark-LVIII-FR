@@ -149,9 +149,9 @@ class ElevenLabsTTS:
         if voice:
             self.voice_id = voice
         if not self.key:
-            raise RuntimeError("no ElevenLabs API key is set")
+            raise RuntimeError("aucune clé API ElevenLabs n'est définie")
         if not self.voice_id:
-            raise RuntimeError("no ElevenLabs voice is chosen")
+            raise RuntimeError("aucune voix ElevenLabs n'est choisie")
         await asyncio.to_thread(self._resolve_voice)
         text = (text or "").strip()
         if not text:
@@ -209,28 +209,28 @@ class ElevenLabsTTS:
 
     def probe(self) -> tuple[bool, str]:
         if not self.key:
-            return False, "No API key set."
+            return False, "Aucune clé API définie."
         try:
             vs = self.voices()
         except Exception as e:
             msg = str(e)
             if "401" in msg:
-                return False, "The key was refused."
+                return False, "La clé a été refusée."
             return False, msg[:120]
         if not self.voice_id:
             names = ", ".join(n for _, n in vs[:4])
-            return False, f"Key works. Choose a voice — {len(vs)} available: {names}"
+            return False, f"La clé fonctionne. Choisis une voix — {len(vs)} disponibles : {names}"
         found = _match_voice(self.voice_id, vs)
         if not found and not _VOICE_ID.fullmatch(self.voice_id):
-            return False, (f"No voice called {self.voice_id!r} on this account. "
-                           f"Pick one from the list.")
+            return False, (f"Aucune voix nommée {self.voice_id!r} sur ce compte. "
+                           f"Choisis-en une dans la liste.")
         # An ID that is not on the account's own list is left alone, as before:
         # a voice can be usable without being listed there.
         self.voice_id = found or self.voice_id
         name = next((n for i, n in vs if i == self.voice_id), self.voice_id)
         note = "" if find_spec("av") else \
-            "  (MP3 fallback would need PyAV — only matters on a free tier)"
-        return True, f"Ready: {name}, {self.model}{note}"
+            "  (le repli MP3 demanderait PyAV — ne compte que sur une offre gratuite)"
+        return True, f"Prêt : {name}, {self.model}{note}"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -269,9 +269,9 @@ def _decode_mp3(data: bytes) -> bytes:
     """
     if find_spec("av") is None:
         raise RuntimeError(
-            "this account cannot receive raw PCM, so the audio arrives as MP3 "
-            "and needs a decoder: pip install av — or use a paid ElevenLabs "
-            "tier, or the system voice")
+            "ce compte ne peut pas recevoir de PCM brut, l'audio arrive donc en MP3 "
+            "et demande un décodeur : pip install av — ou utilise une offre "
+            "ElevenLabs payante, ou la voix du système")
     import io
 
     import av
@@ -299,25 +299,25 @@ PROVIDER = {
     "id": "elevenlabs",
     "kind": "tts",
     "label": "ElevenLabs",
-    "hint": "One voice that speaks every language — needs a key and a connection",
+    "hint": "Une voix qui parle toutes les langues — clé et connexion requises",
     "requires": ("httpx",),
     "catalog": (
         {"id": "elevenlabs", "label": "ElevenLabs",
-         "note": "cloud · one voice speaks every language", "local": False,
+         "note": "cloud · une voix parle toutes les langues", "local": False,
          "values": {}},
     ),
     "needs": (
-        Field("api_key", "API key", kind="secret",
+        Field("api_key", "Clé API", kind="secret",
               hint="elevenlabs.io -> Profile -> API key"),
-        Field("voice_id", "Voice", kind="choice", choices=(),
-              hint="Press LIST to read the voices on your account"),
-        Field("model", "Model", kind="choice", choices=MODELS,
+        Field("voice_id", "Voix", kind="choice", choices=(),
+              hint="Appuie sur ACTUALISER pour lire les voix de ton compte"),
+        Field("model", "Modèle", kind="choice", choices=MODELS,
               default=DEFAULT_MODEL, required=False,
-              hint="flash is the quickest and still multilingual"),
-        Field("stability", "Stability", kind="number", default=0.5,
-              required=False, advanced=True, hint="0 to 1"),
-        Field("similarity", "Similarity", kind="number", default=0.75,
-              required=False, advanced=True, hint="0 to 1"),
+              hint="flash est le plus rapide et reste multilingue"),
+        Field("stability", "Stabilité", kind="number", default=0.5,
+              required=False, advanced=True, hint="de 0 à 1"),
+        Field("similarity", "Similarité", kind="number", default=0.75,
+              required=False, advanced=True, hint="de 0 à 1"),
     ),
     "caps": {"audio_out": True},
     "factory": _make,

@@ -68,7 +68,7 @@ def load_memory() -> dict:
                 return data
             return _empty_memory()
         except Exception as e:
-            print(f"[Memory] ⚠️ Load error: {e}")
+            print(f"[Memory] ⚠️ Erreur de chargement : {e}")
             return _empty_memory()
 
 def _all_entries(memory: dict) -> list[tuple]:
@@ -104,11 +104,11 @@ def _trim_to_limit(memory: dict) -> dict:
             break
         del memory[cat][key]
         dropped.append(f"{cat}/{key}")
-        print(f"[Memory] 🗑️  Trimmed {cat}/{key}")
+        print(f"[Memory] 🗑️  Supprimé {cat}/{key}")
     if dropped and _trim_notifier:
         try:
             _trim_notifier(
-                f"SYS: Memory full — forgot {len(dropped)} oldest entries "
+                f"SYS: Mémoire pleine — oubli des {len(dropped)} entrées les plus anciennes "
                 f"({', '.join(dropped[:3])}{'…' if len(dropped) > 3 else ''})"
             )
         except Exception:
@@ -162,7 +162,7 @@ def update_memory(memory_update: dict) -> dict:
     memory = load_memory()
     if _recursive_update(memory, memory_update):
         save_memory(memory)
-        print(f"[Memory] 💾 Saved: {list(memory_update.keys())}")
+        print(f"[Memory] 💾 Enregistré : {list(memory_update.keys())}")
     return memory
 
 def _entry_value(entry) -> str:
@@ -180,15 +180,20 @@ def _pretty(key: str) -> str:
 # Identity is always in the prompt; these categories compete for the remaining
 # budget by recency.
 _CATEGORY_LABELS = {
-    "preferences":   "Preferences",
-    "projects":      "Active projects / goals",
-    "relationships": "People in their life",
-    "wishes":        "Wishes / plans",
+    "preferences":   "Préférences",
+    "projects":      "Projets actifs / objectifs",
+    "relationships": "Personnes dans sa vie",
+    "wishes":        "Souhaits / projets",
     "notes":         "Notes",
 }
 
 _IDENTITY_FIELDS = ["name", "age", "birthday", "city", "job",
                     "language", "school", "nationality"]
+
+# Display labels for the identity fields above (the keys stay as they are).
+_IDENTITY_LABELS = {"name": "Nom", "age": "Âge", "birthday": "Anniversaire",
+                    "city": "Ville", "job": "Métier", "language": "Langue",
+                    "school": "École", "nationality": "Nationalité"}
 
 
 def format_memory_for_prompt(memory: dict | None) -> str:
@@ -229,10 +234,10 @@ def format_memory_for_prompt(memory: dict | None) -> str:
             # English" line written months ago reads like a standing order and
             # was one of the reasons a Turkish question came back in English.
             core_lines.append(
-                f"Has spoken to you in: {val} (an observation about the past — "
-                f"always answer in the language of their CURRENT message)")
+                f"T'a parlé en : {val} (une observation sur le passé — "
+                f"réponds toujours dans la langue de son message ACTUEL)")
         else:
-            core_lines.append(f"{field.title()}: {val}")
+            core_lines.append(f"{_IDENTITY_LABELS.get(field, field.title())} : {val}")
     for key, entry in identity.items():
         if key in _IDENTITY_FIELDS:
             continue
@@ -299,7 +304,7 @@ def format_memory_for_prompt(memory: dict | None) -> str:
         return ""
 
     out = [
-        "[WHAT YOU KNOW ABOUT THIS PERSON — use naturally, never recite like a list]",
+        "[CE QUE TU SAIS DE CETTE PERSONNE — utilise-le naturellement, ne le récite jamais comme une liste]",
         *core_lines,
     ]
 
@@ -314,11 +319,11 @@ def format_memory_for_prompt(memory: dict | None) -> str:
         if names:
             out.append("")
             out.append(
-                "[ALSO REMEMBERED — values not shown here. Call recall_memory "
-                "with a keyword to read any of these before saying you do not know]"
+                "[AUSSI MÉMORISÉ — valeurs non affichées ici. Appelle recall_memory "
+                "avec un mot-clé pour lire l'une d'elles avant de dire que tu ne sais pas]"
             )
             out.append(", ".join(names)
-                       + (f" (+{len(indexed) - len(names)} more)"
+                       + (f" (+{len(indexed) - len(names)} de plus)"
                           if len(indexed) > len(names) else ""))
 
     return "\n".join(out) + "\n"
@@ -368,14 +373,14 @@ def search_memory(query: str, limit: int = 8) -> str:
                 rows.append((s, cat, key, val))
 
     if not rows:
-        return (f"Nothing stored about '{query}'." if query
-                else "I have not stored anything about this person yet.")
+        return (f"Rien de mémorisé sur '{query}'." if query
+                else "Je n'ai encore rien mémorisé sur cette personne.")
 
     rows.sort(key=lambda r: (-r[0], r[2]))
     lines = [f"{cat}/{_pretty(key)}: {val}" for _s, cat, key, val in rows[:max(1, limit)]]
-    head  = (f"Stored facts matching '{query}':" if query
-             else "Everything currently stored:")
-    more  = (f"\n(+{len(rows) - len(lines)} more — search with a narrower keyword)"
+    head  = (f"Faits mémorisés correspondant à '{query}' :" if query
+             else "Tout ce qui est actuellement mémorisé :")
+    more  = (f"\n(+{len(rows) - len(lines)} de plus — cherche avec un mot-clé plus précis)"
              if len(rows) > len(lines) else "")
     return head + "\n" + "\n".join(lines) + more
 
@@ -406,7 +411,7 @@ def remember(key: str, value: str, category: str = "notes") -> str:
     if category not in valid:
         category = "notes"
     update_memory({category: {key: {"value": value}}})
-    return f"Remembered: {category}/{key} = {value}"
+    return f"Mémorisé : {category}/{key} = {value}"
 
 
 def forget(key: str, category: str = "notes") -> str:
@@ -416,8 +421,8 @@ def forget(key: str, category: str = "notes") -> str:
         del cat[key]
         memory[category] = cat
         save_memory(memory)
-        return f"Forgotten: {category}/{key}"
-    return f"Not found: {category}/{key}"
+        return f"Oublié : {category}/{key}"
+    return f"Introuvable : {category}/{key}"
 
 
 forget_memory = forget
@@ -451,7 +456,7 @@ def save_session_summary(summary: str, language: str = "") -> None:
             json.dumps(memory, indent=2, ensure_ascii=False),
             encoding="utf-8",
         )
-    print(f"[Memory] 📝 Session saved ({entry['date']}): {summary[:60]}…")
+    print(f"[Memory] 📝 Session enregistrée ({entry['date']}) : {summary[:60]}…")
 
 
 def pop_last_session() -> dict | None:
@@ -475,5 +480,5 @@ def pop_last_session() -> dict | None:
             )
             return entry
         except Exception as e:
-            print(f"[Memory] ⚠️ pop_last_session error: {e}")
+            print(f"[Memory] ⚠️ erreur pop_last_session : {e}")
             return None

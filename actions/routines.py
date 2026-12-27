@@ -25,10 +25,10 @@ def _trigger(a: dict) -> dict | None:
 def _row(eng, r: dict) -> str:
     nxt = ""
     if r["trigger"]["type"] == "time" and r.get("next_ts"):
-        nxt = " · next " + datetime.fromtimestamp(r["next_ts"]).strftime("%Y-%m-%d %H:%M")
+        nxt = " · prochaine " + datetime.fromtimestamp(r["next_ts"]).strftime("%Y-%m-%d %H:%M")
     what = r["builtin"] if r["kind"] == "builtin" else r["kind"]
     text = f" · \"{r['text'][:70]}\"" if r.get("text") else ""
-    return (f"{r['id']} [{'on' if r['enabled'] else 'off'}] {r['name']} ({what}) · "
+    return (f"{r['id']} [{'activée' if r['enabled'] else 'désactivée'}] {r['name']} ({what}) · "
             f"{eng.describe(r)}{nxt}{text}")
 
 
@@ -38,25 +38,25 @@ def routines(parameters: dict, player=None) -> str:
 
     eng = desktop.engine()
     if eng is None:
-        return outcome.failed("routines", "routines are not running in this session")
+        return outcome.failed("routines", "les routines ne tournent pas dans cette session")
     a = dict(parameters or {})
     action = str(a.get("action") or "list").strip().lower()
     try:
         if action == "list":
             rows = [_row(eng, r) for r in eng.list()]
             quiet = eng.quiet_hours()
-            return "\n".join(rows + [f"quiet hours: {quiet or 'off'}"]) if rows else "No routines."
+            return "\n".join(rows + [f"heures calmes : {quiet or 'désactivées'}"]) if rows else "Aucune routine."
 
         if action == "add":
             kind = str(a.get("kind") or "").strip().lower()
             if kind not in ("say", "prompt", "task"):
-                return outcome.ask("routines", "should it say a fixed reminder (say), carry out an "
-                                               "instruction when the time comes (prompt), or run a "
-                                               "background task (task)?")
+                return outcome.ask("routines", "doit-elle dire un rappel fixe (say), exécuter une "
+                                               "instruction le moment venu (prompt), ou lancer une "
+                                               "tâche en arrière-plan (task) ?")
             trigger = _trigger(a)
             if trigger is None:
-                return outcome.failed("routines", "say when: at, time (+ days), monthly_day, "
-                                                  "every_minutes, or on = startup | idle")
+                return outcome.failed("routines", "dis quand : at, time (+ days), monthly_day, "
+                                                  "every_minutes, ou on = startup | idle")
             r = eng.add(name=a.get("name") or a.get("text") or "", kind=kind, text=a.get("text") or "",
                         trigger=trigger, deliver=a.get("deliver") or "voice",
                         agent=a.get("agent") or "general", minutes=a.get("minutes") or 10,
@@ -67,14 +67,14 @@ def routines(parameters: dict, player=None) -> str:
 
         if action == "quiet_hours":
             value = eng.set_quiet_hours(a.get("between") or "")
-            return outcome.done("routines", quiet_hours=value or "off")
+            return outcome.done("routines", quiet_hours=value or "désactivées")
 
         rid = str(a.get("id") or "").strip()
         if not rid and a.get("builtin"):
             found = eng.find_builtin(str(a["builtin"]).strip().lower())
             rid = found["id"] if found else ""
         if not rid:
-            return outcome.failed("routines", "which routine? give its id (list shows them) or builtin")
+            return outcome.failed("routines", "quelle routine ? donne son id (list les montre) ou builtin")
 
         if action == "update":
             fields = {k: a[k] for k in ("name", "text", "deliver", "agent", "minutes", "quiet", "enabled")
@@ -91,7 +91,7 @@ def routines(parameters: dict, player=None) -> str:
             if options:
                 fields["options"] = options
             if not fields:
-                return outcome.failed("routines", "update needs something to change")
+                return outcome.failed("routines", "update a besoin de quelque chose à changer")
             r = eng.update(rid, **fields)
             if r.get("builtin") == "briefing" and "enabled" in fields:
                 try:
@@ -103,12 +103,12 @@ def routines(parameters: dict, player=None) -> str:
 
         if action == "remove":
             return (outcome.done("routines", removed=rid) if eng.remove(rid)
-                    else outcome.failed("routines", "no routine with that id"))
+                    else outcome.failed("routines", "aucune routine avec cet id"))
 
         if action == "run_now":
             return outcome.done("routines", id=rid, result=eng.run_now(rid))
 
-        return outcome.failed("routines", f"unknown action '{action}'")
+        return outcome.failed("routines", f"action inconnue '{action}'")
     except ValueError as e:
         return outcome.failed("routines", str(e))
 
@@ -116,22 +116,22 @@ def routines(parameters: dict, player=None) -> str:
 TOOL = {
     "name": "routines",
     "description": (
-        "Routines — things the assistant does on its own when a moment comes. "
-        "add: kind 'say' = speak a fixed reminder (text = the exact words, in the user's language); "
-        "kind 'prompt' = carry out an instruction at that moment with your tools (text = the "
-        "instruction, e.g. 'tell me the weather and my agenda'); kind 'task' = start a background "
-        "task (text = the task, agent researcher|general, minutes). WHEN, one of: at 'YYYY-MM-DD "
-        "HH:MM' (once) | time 'HH:MM' + optional days (numbers 1=Mon…7=Sun; weekdays = [1,2,3,4,5]) | "
-        "monthly_day 1-31 + time | every_minutes + optional between 'HH:MM-HH:MM' | on 'startup' | "
+        "Routines — ce que l'assistant fait de lui-même quand le moment vient. "
+        "add : kind 'say' = dire un rappel fixe (text = les mots exacts, dans la langue de l'utilisateur) ; "
+        "kind 'prompt' = exécuter une instruction à ce moment-là avec tes outils (text = "
+        "l'instruction, ex. « dis-moi la météo et mon agenda ») ; kind 'task' = lancer une tâche en arrière-plan "
+        "(text = la tâche, agent researcher|general, minutes). QUAND, un seul de : at 'AAAA-MM-JJ "
+        "HH:MM' (une fois) | time 'HH:MM' + days optionnel (nombres 1=lun…7=dim ; jours de semaine = [1,2,3,4,5]) | "
+        "monthly_day 1-31 + time | every_minutes + between 'HH:MM-HH:MM' optionnel | on 'startup' | "
         "on 'idle' + idle_minutes. "
-        "The built-in routines are builtin 'briefing' (the opening briefing: news_topic, extra, "
-        "news true/false), 'checkin' (unprompted check-ins: focuses = what they may be about) and "
-        "'news_watch' (the watched topics' headlines). list = all routines with ids; update = change "
-        "one by id or builtin (enabled, when, text, and the options above); remove = delete by id; "
-        "run_now = do it now; quiet_hours = 'HH:MM-HH:MM' when unprompted routines stay silent "
-        "(empty turns it off). For a one-off reminder at a date and time, the reminder tool also "
-        "shows a system notification."),
-    "brief": "Scheduled and automatic routines: add, list, update, remove, run_now, quiet_hours.",
+        "Les routines intégrées sont builtin 'briefing' (le briefing d'ouverture : news_topic, extra, "
+        "news true/false), 'checkin' (messages spontanés : focuses = leurs sujets possibles) et "
+        "'news_watch' (les titres des sujets surveillés). list = toutes les routines avec leurs ids ; update = modifier "
+        "l'une d'elles par id ou builtin (enabled, quand, text, et les options ci-dessus) ; remove = supprimer par id ; "
+        "run_now = la lancer maintenant ; quiet_hours = 'HH:MM-HH:MM' quand les routines spontanées restent silencieuses "
+        "(vide désactive). Pour un rappel unique à une date et une heure, l'outil reminder affiche aussi "
+        "une notification système."),
+    "brief": "Routines programmées et automatiques : add, list, update, remove, run_now, quiet_hours.",
     "tier": "core",
     "parameters": {
         "type": "OBJECT",

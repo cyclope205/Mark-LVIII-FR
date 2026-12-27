@@ -91,18 +91,18 @@ def _unknown(said: str) -> str:
     if guess:
         return outcome.ask(
             "desktop_control",
-            f"'{said}' is not a desktop action - did you mean '{guess[0]}'?",
+            f"'{said}' n'est pas une action du bureau — voulais-tu dire '{guess[0]}' ?",
             said=said,
         )
     return outcome.failed(
         "desktop_control",
-        f"'{said}' is not something this tool does. It handles only: "
-        f"{', '.join(_ACTIONS)}. For typing, clicking or keyboard shortcuts "
-        f"use computer_control; for files use file_controller",
+        f"'{said}' n'est pas quelque chose que cet outil fait. Il gère uniquement : "
+        f"{', '.join(_ACTIONS)}. Pour taper, cliquer ou les raccourcis clavier, "
+        f"utilise computer_control ; pour les fichiers, utilise file_controller",
         said=said,
     ) if said else outcome.failed(
         "desktop_control",
-        f"no action was given - choose one of: {', '.join(_ACTIONS)}",
+        f"aucune action n'a été donnée — choisis-en une parmi : {', '.join(_ACTIONS)}",
     )
 
 
@@ -169,16 +169,16 @@ def _prepare(path: Path) -> tuple[Path | None, str]:
     try:
         from PIL import Image
     except ImportError:
-        return None, (f"Windows cannot use a {path.suffix} image as a wallpaper "
-                      f"and Pillow is not installed to convert it - "
-                      f"run: pip install pillow")
+        return None, (f"Windows ne peut pas utiliser une image {path.suffix} comme fond d'écran "
+                      f"et Pillow n'est pas installé pour la convertir — "
+                      f"lance : pip install pillow")
     try:
         target = _keep_dir() / f"{path.stem}.jpg"
         with Image.open(path) as img:
             img.convert("RGB").save(target, "JPEG", quality=95)
         return target, ""
     except Exception as e:                                  # noqa: BLE001
-        return None, f"the {path.suffix} image could not be converted: {e}"
+        return None, f"l'image {path.suffix} n'a pas pu être convertie : {e}"
 
 
 def _read_current() -> str:
@@ -252,7 +252,7 @@ def _apply(path: Path) -> str:
             ok = user32.SystemParametersInfoW(20, 0, str(path), 0x01 | 0x02)
             if not ok:
                 code = ctypes.GetLastError()
-                return f"Windows refused the image ({ctypes.WinError(code).strerror})"
+                return f"Windows a refusé l'image ({ctypes.WinError(code).strerror})"
             return ""
 
         if _OS == "Darwin":
@@ -264,11 +264,11 @@ def _apply(path: Path) -> str:
                                     timeout=20)
             if result.returncode != 0:
                 detail = (result.stderr or "").strip().splitlines()
-                hint = detail[-1] if detail else "osascript refused the request"
+                hint = detail[-1] if detail else "osascript a refusé la demande"
                 if "not allowed" in hint.lower() or "-1743" in hint:
-                    hint = ("macOS has not granted this app permission to "
-                            "control System Events - System Settings, Privacy "
-                            "& Security, Automation")
+                    hint = ("macOS n'a pas accordé à cette application la permission de "
+                            "contrôler System Events — Réglages Système, Confidentialité "
+                            "et sécurité, Automatisation")
                 return hint
             return ""
 
@@ -280,7 +280,7 @@ def _apply(path: Path) -> str:
                                   encoding="utf-8", errors="replace", timeout=20)
             if done.returncode != 0:
                 return ((done.stderr or done.stdout or "").strip()
-                        or f"{cmd[0]} exited {done.returncode}")
+                        or f"{cmd[0]} s'est terminé avec le code {done.returncode}")
             return ""
 
         if "gnome" in env or "unity" in env or "cinnamon" in env:
@@ -311,7 +311,7 @@ for (var i = 0; i < allDesktops.length; i++) {{
                             "org.kde.PlasmaShell.evaluateScript", script])
                 if not err:
                     return ""
-            return "Plasma would not accept the wallpaper through qdbus"
+            return "Plasma n'a pas accepté le fond d'écran via qdbus"
 
         if "xfce" in env:
             return _run(["xfconf-query", "-c", "xfce4-desktop", "-p",
@@ -320,13 +320,13 @@ for (var i = 0; i < allDesktops.length; i++) {{
 
         if shutil.which("feh"):
             return _run(["feh", "--bg-scale", str(path)])
-        return (f"this desktop ({env or 'unknown'}) has no wallpaper setter I "
-                f"can drive - installing 'feh' would give me one")
+        return (f"ce bureau ({env or 'inconnu'}) n'a aucun outil de fond d'écran que je "
+                f"puisse piloter — installer 'feh' m'en donnerait un")
 
     except FileNotFoundError as e:
-        return f"the tool needed to set the wallpaper is not installed: {e}"
+        return f"l'outil nécessaire pour définir le fond d'écran n'est pas installé : {e}"
     except subprocess.TimeoutExpired:
-        return "the desktop did not answer within 20 seconds"
+        return "le bureau n'a pas répondu en 20 secondes"
     except Exception as e:                                  # noqa: BLE001
         return f"{type(e).__name__}: {e}"
 
@@ -398,17 +398,17 @@ def set_wallpaper(image_path: str) -> str:
     """
     raw = _clean_path(image_path)
     if not raw:
-        return outcome.ask("set_wallpaper", "which picture should I use?")
+        return outcome.ask("set_wallpaper", "quelle image dois-je utiliser ?")
     path = Path(raw)
     if not path.is_file():
         return outcome.failed(
             "set_wallpaper",
-            f"there is no file at '{raw}'. If the exact path is not known, "
-            f"find the picture with file_controller (action='find') and call "
-            f"again with the path it returns", path=raw)
+            f"il n'y a aucun fichier à '{raw}'. Si le chemin exact n'est pas connu, "
+            f"trouve l'image avec file_controller (action='find') et rappelle "
+            f"avec le chemin qu'il renvoie", path=raw)
     if path.suffix.lower() not in _IMAGE_EXTS:
         return outcome.failed("set_wallpaper",
-                              f"'{path.name}' is not an image file", path=raw)
+                              f"'{path.name}' n'est pas un fichier image", path=raw)
     path = path.resolve()
 
     prepared, problem = _prepare(path)
@@ -427,9 +427,9 @@ def set_wallpaper(image_path: str) -> str:
     if previous and Path(previous).exists():
         old = Path(previous)
         push_undo(
-            f"wallpaper → {path.name}",
-            lambda: (f"Put {old.name} back." if not _apply(old)
-                     else f"Could not put {old.name} back."),
+            f"fond d'écran → {path.name}",
+            lambda: (f"{old.name} remis en place." if not _apply(old)
+                     else f"Impossible de remettre {old.name} en place."),
         )
 
     verdict = _verify(prepared, since)
@@ -438,13 +438,13 @@ def set_wallpaper(image_path: str) -> str:
     if verdict is None:
         return outcome.unverified(
             "set_wallpaper",
-            "this desktop does not report which wallpaper it is using, so the "
-            "change could not be read back",
+            "ce bureau ne signale pas quel fond d'écran il utilise, le "
+            "changement n'a donc pas pu être relu",
             image=path.name)
     return outcome.unverified(
         "set_wallpaper",
-        f"the desktop still reports '{Path(_read_current()).name}' - it may "
-        f"need a moment, or this environment may not have accepted it",
+        f"le bureau signale toujours '{Path(_read_current()).name}' — il lui faut peut-être "
+        f"un moment, ou cet environnement ne l'a peut-être pas accepté",
         image=path.name)
 
 
@@ -475,12 +475,12 @@ def set_wallpaper_from_search(query: str) -> str:
     which cannot set a wallpaper (bench 2026-11-03)."""
     query = " ".join(str(query or "").split())[:200]
     if not query:
-        return outcome.ask("desktop_control", "what the picture should show")
+        return outcome.ask("desktop_control", "ce que l'image doit montrer")
     try:
         from actions.web_search import image_results
-        rows = image_results(f"{query} wallpaper", max_results=8) or []
+        rows = image_results(f"{query} fond d'écran", max_results=8) or []
     except Exception as e:                                  # noqa: BLE001
-        return outcome.failed("desktop_control", f"the image search failed: {e}", query=query)
+        return outcome.failed("desktop_control", f"la recherche d'image a échoué : {e}", query=query)
     tried = 0
     for row in rows:
         url = str((row or {}).get("image") or "").strip()
@@ -493,8 +493,8 @@ def set_wallpaper_from_search(query: str) -> str:
         if tried >= 4:
             break
     return outcome.failed("desktop_control",
-                          f"no picture of '{query}' could be downloaded - offer to "
-                          f"use a file of theirs instead", query=query, tried=tried)
+                          f"aucune image de '{query}' n'a pu être téléchargée — propose d'"
+                          f"utiliser un de ses fichiers à la place", query=query, tried=tried)
 
 
 def set_wallpaper_from_url(url: str) -> str:
@@ -509,7 +509,7 @@ def set_wallpaper_from_url(url: str) -> str:
 
     address = str(url or "").strip()
     if not address.lower().startswith(("http://", "https://")):
-        return outcome.failed("set_wallpaper", "that is not a web address",
+        return outcome.failed("set_wallpaper", "ce n'est pas une adresse web",
                               url=address)
     try:
         request = urllib.request.Request(
@@ -520,47 +520,47 @@ def set_wallpaper_from_url(url: str) -> str:
             data = response.read(_MAX_DOWNLOAD + 1)
     except urllib.error.HTTPError as e:
         return outcome.failed("set_wallpaper",
-                              f"the server answered {e.code}", url=address)
+                              f"le serveur a répondu {e.code}", url=address)
     except Exception as e:                                  # noqa: BLE001
         return outcome.failed("set_wallpaper",
-                              f"the image could not be downloaded: {e}",
+                              f"l'image n'a pas pu être téléchargée : {e}",
                               url=address)
     if len(data) > _MAX_DOWNLOAD:
-        return outcome.failed("set_wallpaper", "that file is larger than 40 MB",
+        return outcome.failed("set_wallpaper", "ce fichier dépasse 40 Mo",
                               url=address)
     ext = _sniff_extension(data[:16], content_type)
     if not ext:
         return outcome.failed("set_wallpaper",
-                              f"what came back is not an image "
-                              f"({content_type or 'unknown type'})", url=address)
+                              f"ce qui est revenu n'est pas une image "
+                              f"({content_type or 'type inconnu'})", url=address)
 
     target = _keep_dir() / f"wallpaper-{datetime.now():%Y%m%d-%H%M%S}{ext}"
     try:
         target.write_bytes(data)
     except OSError as e:
         return outcome.failed("set_wallpaper",
-                              f"the image could not be saved: {e}", url=address)
+                              f"l'image n'a pas pu être enregistrée : {e}", url=address)
     return set_wallpaper(str(target))
 
 
 def get_current_wallpaper() -> str:
     reading = _read_current()
     if reading:
-        return f"Current wallpaper: {reading}"
-    return ("This desktop does not report which wallpaper it is using, so I "
-            "cannot tell you the file name.")
+        return f"Fond d'écran actuel : {reading}"
+    return ("Ce bureau ne signale pas quel fond d'écran il utilise, je ne peux donc "
+            "pas te dire le nom du fichier.")
 
 
 FILE_TYPE_MAP = {
     "Images":      {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg", ".ico", ".heic"},
     "Documents":   {".pdf", ".doc", ".docx", ".txt", ".xls", ".xlsx",
                     ".ppt", ".pptx", ".csv", ".odt", ".ods", ".odp"},
-    "Videos":      {".mp4", ".avi", ".mkv", ".mov", ".wmv", ".flv", ".webm", ".m4v"},
-    "Music":       {".mp3", ".wav", ".flac", ".aac", ".ogg", ".wma", ".m4a"},
+    "Vidéos":      {".mp4", ".avi", ".mkv", ".mov", ".wmv", ".flv", ".webm", ".m4v"},
+    "Musique":       {".mp3", ".wav", ".flac", ".aac", ".ogg", ".wma", ".m4a"},
     "Archives":    {".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz"},
     "Code":        {".py", ".js", ".ts", ".html", ".css", ".json", ".xml",
                     ".cpp", ".java", ".cs", ".go", ".rs", ".sh", ".php"},
-    "Executables": {".exe", ".msi", ".bat", ".cmd", ".sh", ".appimage", ".deb", ".rpm"},
+    "Exécutables": {".exe", ".msi", ".bat", ".cmd", ".sh", ".appimage", ".deb", ".rpm"},
 }
 
 _SKIP_EXTENSIONS = {
@@ -586,7 +586,7 @@ def organize_desktop(mode: str = "by_type") -> str:
             folder_name = mtime.strftime("%Y-%m")
         else:
             ext         = item.suffix.lower()
-            folder_name = "Others"
+            folder_name = "Autres"
             for folder, exts in FILE_TYPE_MAP.items():
                 if ext in exts:
                     folder_name = folder
@@ -603,13 +603,13 @@ def organize_desktop(mode: str = "by_type") -> str:
         shutil.move(str(item), str(new_path))
         moved.append(f"{item.name} → {folder_name}/")
 
-    result = f"Desktop organized ({mode}): {len(moved)} files moved."
+    result = f"Bureau rangé ({mode}) : {len(moved)} fichiers déplacés."
     if moved:
         result += "\n" + "\n".join(moved[:8])
         if len(moved) > 8:
-            result += f"\n... and {len(moved) - 8} more."
+            result += f"\n... et {len(moved) - 8} de plus."
     if skipped:
-        result += f"\n{len(skipped)} file(s) skipped (name conflict)."
+        result += f"\n{len(skipped)} fichier(s) ignoré(s) (conflit de nom)."
     return result
 
 
@@ -624,25 +624,25 @@ def list_desktop() -> str:
                 count = len(list(item.iterdir()))
             except PermissionError:
                 count = "?"
-            items.append(f"📁 {item.name}/ ({count} items)")
+            items.append(f"📁 {item.name}/ ({count} éléments)")
         else:
             size     = item.stat().st_size
             size_str = (
-                f"{size / 1024:.1f} KB" if size < 1024 * 1024
-                else f"{size / 1024 / 1024:.1f} MB"
+                f"{size / 1024:.1f} Ko" if size < 1024 * 1024
+                else f"{size / 1024 / 1024:.1f} Mo"
             )
             items.append(f"📄 {item.name} ({size_str})")
 
     if not items:
-        return "Desktop is empty."
-    return f"Desktop ({len(items)} items):\n" + "\n".join(items)
+        return "Le Bureau est vide."
+    return f"Bureau ({len(items)} éléments) :\n" + "\n".join(items)
 
 
 def clean_desktop() -> str:
     desktop     = _get_desktop()
     skip_exts   = _SKIP_EXTENSIONS.get(_OS, set())
     today       = datetime.now().strftime("%Y-%m-%d")
-    archive_dir = desktop / f"Desktop Archive {today}"
+    archive_dir = desktop / f"Archive Bureau {today}"
     archive_dir.mkdir(exist_ok=True)
 
     moved = 0
@@ -656,7 +656,7 @@ def clean_desktop() -> str:
             shutil.move(str(item), str(new_path))
             moved += 1
 
-    return f"Desktop cleaned: {moved} files archived to '{archive_dir.name}'."
+    return f"Bureau nettoyé : {moved} fichiers archivés dans '{archive_dir.name}'."
 
 
 def get_desktop_stats() -> str:
@@ -665,15 +665,15 @@ def get_desktop_stats() -> str:
     folders    = [i for i in desktop.iterdir() if i.is_dir()]
     total_size = sum(f.stat().st_size for f in files if f.exists())
     size_str   = (
-        f"{total_size / 1024:.1f} KB" if total_size < 1024 * 1024
-        else f"{total_size / 1024 / 1024:.1f} MB"
+        f"{total_size / 1024:.1f} Ko" if total_size < 1024 * 1024
+        else f"{total_size / 1024 / 1024:.1f} Mo"
     )
     return (
-        f"Desktop stats ({_OS}):\n"
-        f"  Files   : {len(files)}\n"
-        f"  Folders : {len(folders)}\n"
-        f"  Size    : {size_str}\n"
-        f"  Path    : {desktop}"
+        f"Statistiques du Bureau ({_OS}) :\n"
+        f"  Fichiers : {len(files)}\n"
+        f"  Dossiers : {len(folders)}\n"
+        f"  Taille   : {size_str}\n"
+        f"  Chemin   : {desktop}"
     )
 
 def desktop_control(
@@ -726,7 +726,7 @@ def desktop_control(
             asked = _first("url", "link", "path", "image", "source")
             if not asked:
                 return outcome.failed("desktop_control",
-                                      "no image URL was given", wanted=action)
+                                      "aucune URL d'image n'a été donnée", wanted=action)
             if not asked.lower().startswith(("http://", "https://")):
                 return set_wallpaper(asked)
             return set_wallpaper_from_url(asked)
@@ -753,38 +753,38 @@ def desktop_control(
 
     except Exception as e:
         print(f"[Desktop] Error: {e}")
-        return f"Desktop control error: {e}"
+        return f"Erreur de contrôle du bureau : {e}"
 
 
 # ── Tool declaration (auto-discovered by core/action_loader.py) ──────────────
 TOOL = {
     "name": "desktop_control",
     "description": (
-        "Controls the DESKTOP itself: the wallpaper, and tidying the files on "
-        "it. Actions: wallpaper (needs 'path') | wallpaper_url (needs 'url') | "
-        "wallpaper_search (needs 'query': what the picture should show, when the "
-        "user describes one in words - 'a picture of mountains' - it finds one "
-        "and sets it) | current_wallpaper | organize (needs 'mode': by_type or "
+        "Contrôle le BUREAU lui-même : le fond d'écran, et le rangement des fichiers qui s'y trouvent. "
+        "Actions : wallpaper (nécessite 'path') | wallpaper_url (nécessite 'url') | "
+        "wallpaper_search (nécessite 'query' : ce que l'image doit montrer, quand "
+        "l'utilisateur en décrit une en mots — « une image de montagnes » — il en trouve une "
+        "et la définit) | current_wallpaper | organize (nécessite 'mode' : by_type ou "
         "by_date) | clean | list | stats. "
-        "For 'wallpaper', 'path' must be the real path of an existing image: "
-        "copy it exactly from the tool that produced it (generate_image says "
-        "where it saved), and if you do not have it, find the file with "
-        "file_controller action='find' first. The change is reversible, so "
-        "set it without asking first. "
-        "It does ONLY those. For typing, clicking, hotkeys, screenshots or "
-        "closing an application use computer_control; for opening one use "
-        "open_app; for reading, moving or deleting files use file_controller. "
-        "Read the status it returns: 'done' was confirmed, 'unverified' means "
-        "it was requested and could not be checked - say that rather than "
-        "claiming success - and 'ask' means nothing happened and the question "
-        "goes to the user first."
+        "Pour 'wallpaper', 'path' doit être le vrai chemin d'une image existante : "
+        "copie-le exactement depuis l'outil qui l'a produite (generate_image dit "
+        "où il l'a enregistrée), et si tu ne l'as pas, trouve le fichier avec "
+        "file_controller action='find' d'abord. Le changement est réversible, "
+        "définis-le donc sans demander d'abord. "
+        "Il ne fait QUE cela. Pour taper, cliquer, les raccourcis, les captures d'écran ou "
+        "fermer une application, utilise computer_control ; pour en ouvrir une, utilise "
+        "open_app ; pour lire, déplacer ou supprimer des fichiers, utilise file_controller. "
+        "Lis le statut qu'il renvoie : 'done' a été confirmé, 'unverified' signifie qu'il "
+        "a été demandé et n'a pas pu être vérifié — dis cela au lieu d'"
+        "affirmer un succès — et 'ask' signifie que rien ne s'est passé et que la question "
+        "va d'abord à l'utilisateur."
     ),
     # Used in place of `description` only when a small model is on a tool
     # budget - Gemini still gets the full text. See providers/schema.py.
     "brief": (
-        "Desktop wallpaper and desktop-file tidying. Actions: wallpaper "
+        "Fond d'écran du bureau et rangement des fichiers du bureau. Actions : wallpaper "
         "(path) | wallpaper_url (url) | wallpaper_search (query) | current_wallpaper | organize (mode) | "
-        "clean | list | stats. Nothing else - typing and clicking are "
+        "clean | list | stats. Rien d'autre — taper et cliquer relèvent de "
         "computer_control."
     ),
     "parameters": {
@@ -798,22 +798,22 @@ TOOL = {
             },
             "query": {
                 "type": "STRING",
-                "description": "For action='wallpaper_search': what the picture should show, in the user's words"
+                "description": "Pour action='wallpaper_search' : ce que l'image doit montrer, dans les mots de l'utilisateur"
             },
             "path": {
                 "type": "STRING",
                 "description": (
-                    "For action='wallpaper': full path of the image file. "
-                    "'~' works, e.g. '~/Pictures/x.jpg'."
+                    "Pour action='wallpaper' : chemin complet du fichier image. "
+                    "'~' fonctionne, ex. '~/Pictures/x.jpg'."
                 )
             },
             "url": {
                 "type": "STRING",
-                "description": "Image URL, for action='wallpaper_url'"
+                "description": "URL de l'image, pour action='wallpaper_url'"
             },
             "mode": {
                 "type": "STRING",
-                "description": "by_type or by_date, for action='organize'"
+                "description": "by_type ou by_date, pour action='organize'"
             }
         },
         "required": [

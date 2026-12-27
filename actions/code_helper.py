@@ -33,7 +33,7 @@ def _get_gemini(tier: str = gemini.SMART):
         def generate_content(self, contents):
             resp = gemini.call(contents, tier=tier, timeout_ms=60000)
             if resp is None:
-                raise RuntimeError("every Gemini model on the ladder failed")
+                raise RuntimeError("tous les modèles Gemini de l'échelle ont échoué")
             return resp
 
     return _W()
@@ -65,35 +65,37 @@ def _resolve_save_path(output_path: str, language: str) -> Path:
 
 def _read_file(file_path: str) -> tuple[str, str]:
     if not file_path:
-        return "", "No file path provided."
+        return "", "Aucun chemin de fichier fourni."
     p = Path(file_path)
     if not p.exists():
-        return "", f"File not found: {file_path}"
+        return "", f"Fichier introuvable : {file_path}"
     try:
         return p.read_text(encoding="utf-8"), ""
     except Exception as e:
-        return "", f"Could not read file: {e}"
+        return "", f"Impossible de lire le fichier : {e}"
 
 
 def _save_file(path: Path, content: str) -> str:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
-        return f"Saved to: {path}"
+        return f"Enregistré dans : {path}"
     except Exception as e:
-        return f"Could not save: {e}"
+        return f"Impossible d'enregistrer : {e}"
 
 
 def _preview(code: str, lines: int = 10) -> str:
     all_lines = code.splitlines()
     preview   = "\n".join(all_lines[:lines])
-    suffix    = f"\n... ({len(all_lines) - lines} more lines)" if len(all_lines) > lines else ""
+    suffix    = f"\n... ({len(all_lines) - lines} lignes de plus)" if len(all_lines) > lines else ""
     return preview + suffix
 
 
 def _has_error(output: str) -> bool:
     error_signals = ["error", "exception", "traceback", "syntaxerror",
-                     "nameerror", "typeerror", "stderr", "failed", "crash"]
+                     "nameerror", "typeerror", "stderr", "failed", "crash",
+                     "erreur", "échec", "introuvable", "délai dépassé",
+                     "aucun interpréteur"]
     return any(s in output.lower() for s in error_signals)
 
 
@@ -132,23 +134,23 @@ def _detect_intent(description: str, file_path: str, code: str) -> str:
         try:
             ctx = []
             if file_path:
-                ctx.append(f"a file path is provided (exists on disk: {file_exists})")
+                ctx.append(f"un chemin de fichier est fourni (existe sur le disque : {file_exists})")
             if code:
-                ctx.append("an inline code snippet is provided")
+                ctx.append("un extrait de code en ligne est fourni")
             prompt = (
-                "Classify a coding assistant request into exactly ONE intent word.\n"
-                "The request may be written in ANY language.\n\n"
-                f"Request: {desc}\n"
-                + (f"Context: {'; '.join(ctx)}\n" if ctx else "")
-                + "\nIntents:\n"
-                "  write        = create new code from scratch\n"
-                "  edit         = modify an existing file\n"
-                "  explain      = describe what given code/file does\n"
-                "  run          = execute an existing file\n"
-                "  build        = write code, run it, and iterate until it works\n"
-                "  screen_debug = analyze an error currently visible on the user's screen\n"
-                "  optimize     = refactor / clean up / speed up existing code\n\n"
-                "Reply with ONLY the intent word, nothing else."
+                "Classe une demande d'assistant de code en exactement UN mot d'intention.\n"
+                "La demande peut être écrite dans N'IMPORTE QUELLE langue.\n\n"
+                f"Demande : {desc}\n"
+                + (f"Contexte : {'; '.join(ctx)}\n" if ctx else "")
+                + "\nIntentions :\n"
+                "  write        = créer du nouveau code de zéro\n"
+                "  edit         = modifier un fichier existant\n"
+                "  explain      = décrire ce que fait le code/fichier donné\n"
+                "  run          = exécuter un fichier existant\n"
+                "  build        = écrire du code, l'exécuter et itérer jusqu'à ce qu'il marche\n"
+                "  screen_debug = analyser une erreur actuellement visible sur l'écran de l'utilisateur\n"
+                "  optimize     = refactorer / nettoyer / accélérer du code existant\n\n"
+                "Réponds UNIQUEMENT avec le mot d'intention, rien d'autre."
             )
             ans = _get_gemini().generate_content(prompt).text.strip().lower()
             ans = ans.strip("`'\". \n")
@@ -168,16 +170,16 @@ def _write(description: str, language: str, output_path: str, player=None) -> tu
     lang  = language or "python"
     model = _get_gemini()
 
-    prompt = f"""You are an expert {lang} developer.
-Write clean, working, well-commented {lang} code for the description below.
+    prompt = f"""Tu es un développeur {lang} expert.
+Écris du code {lang} propre, fonctionnel et bien commenté (commentaires en français) pour la description ci-dessous.
 
 Rules:
-- Output ONLY the code. No explanation, no markdown, no backticks.
-- Add helpful inline comments.
-- Handle errors and edge cases properly.
-- Use modern best practices.
+- Renvoie UNIQUEMENT le code. Pas d'explication, pas de markdown, pas de backticks.
+- Ajoute des commentaires utiles dans le code, en français.
+- Gère correctement les erreurs et les cas limites.
+- Utilise les bonnes pratiques modernes.
 
-Description: {description}
+Description : {description}
 
 Code:"""
 
@@ -190,19 +192,19 @@ Code:"""
 
 def _fix_code(code: str, error_output: str, description: str) -> str:
     model  = _get_gemini()
-    prompt = f"""You are an expert debugger.
-The code below failed with the following error. Fix it.
-Return ONLY the corrected code — no explanation, no markdown, no backticks.
+    prompt = f"""Tu es un débogueur expert.
+Le code ci-dessous a échoué avec l'erreur suivante. Corrige-le.
+Renvoie UNIQUEMENT le code corrigé — pas d'explication, pas de markdown, pas de backticks.
 
-Original goal: {description}
+Objectif d'origine : {description}
 
 Error:
 {error_output[:2000]}
 
-Broken code:
+Code cassé :
 {code}
 
-Fixed code:"""
+Code corrigé :"""
 
     response = model.generate_content(prompt)
     return _clean_code(response.text)
@@ -220,7 +222,7 @@ def _run_file(path: Path, args: list, timeout: int) -> str:
     }
     interp = interpreters.get(path.suffix.lower())
     if not interp:
-        return f"No interpreter for {path.suffix}."
+        return f"Aucun interpréteur pour {path.suffix}."
 
     try:
         result = subprocess.run(
@@ -232,24 +234,24 @@ def _run_file(path: Path, args: list, timeout: int) -> str:
         output = result.stdout.strip()
         error  = result.stderr.strip()
         parts  = []
-        if output: parts.append(f"Output:\n{output}")
-        if error:  parts.append(f"Stderr:\n{error}")
-        return "\n\n".join(parts) if parts else "Executed with no output."
+        if output: parts.append(f"Sortie :\n{output}")
+        if error:  parts.append(f"Erreur standard :\n{error}")
+        return "\n\n".join(parts) if parts else "Exécuté sans aucune sortie."
 
     except subprocess.TimeoutExpired:
-        return f"Timed out after {timeout}s."
+        return f"Délai dépassé après {timeout} s."
     except FileNotFoundError:
-        return f"Interpreter not found: {interp[0]}."
+        return f"Interpréteur introuvable : {interp[0]}."
     except Exception as e:
-        return f"Execution error: {e}"
+        return f"Erreur d'exécution : {e}"
 
 
 def _build(description, language, output_path, args, timeout, speak=None, player=None) -> str:
     if not description:
-        return "Please describe what you want me to build, sir."
+        return "Décris-moi ce que tu veux que je construise, monsieur."
 
     if player:
-        player.write_log("[Code] Build started...")
+        player.write_log("[Code] Construction démarrée...")
 
     lang = language or "python"
 
@@ -257,7 +259,7 @@ def _build(description, language, output_path, args, timeout, speak=None, player
         code, path = _write(description, lang, output_path, player)
         print(f"[Code] ✅ Written: {path}")
     except Exception as e:
-        msg = f"Could not write initial code: {e}"
+        msg = f"Impossible d'écrire le code initial : {e}"
         if speak: speak(msg)
         return msg
 
@@ -265,85 +267,85 @@ def _build(description, language, output_path, args, timeout, speak=None, player
     for attempt in range(1, MAX_BUILD_ATTEMPTS + 1):
         print(f"[Code] 🔄 Attempt {attempt}/{MAX_BUILD_ATTEMPTS}")
         if player:
-            player.write_log(f"[Code] Attempt {attempt}...")
+            player.write_log(f"[Code] Tentative {attempt}...")
 
         last_output = _run_file(path, args, timeout)
 
         if not _has_error(last_output):
             msg = (
-                f"Build complete, sir. "
-                f"The code is working after {attempt} attempt{'s' if attempt > 1 else ''}. "
-                f"Saved to {path}."
+                f"Construction terminée, monsieur. "
+                f"Le code fonctionne après {attempt} tentative{'s' if attempt > 1 else ''}. "
+                f"Enregistré dans {path}."
             )
             if speak: speak(msg)
-            return f"{msg}\n\nOutput:\n{last_output}"
+            return f"{msg}\n\nSortie :\n{last_output}"
 
         print(f"[Code] ⚠️ Error on attempt {attempt}, fixing...")
         if player:
-            player.write_log(f"[Code] Fixing (attempt {attempt})...")
+            player.write_log(f"[Code] Correction (tentative {attempt})...")
 
         try:
             code = _fix_code(code, last_output, description)
             _save_file(path, code)
         except Exception as e:
-            msg = f"Could not fix code on attempt {attempt}: {e}"
+            msg = f"Impossible de corriger le code à la tentative {attempt} : {e}"
             if speak: speak(msg)
             return msg
 
     msg = (
-        f"I was unable to build a working version after {MAX_BUILD_ATTEMPTS} attempts, sir. "
-        f"The last error was: {last_output[:200]}"
+        f"Je n'ai pas pu construire une version fonctionnelle après {MAX_BUILD_ATTEMPTS} tentatives, monsieur. "
+        f"La dernière erreur était : {last_output[:200]}"
     )
     if speak: speak(msg)
-    return f"{msg}\n\nLast code saved to: {path}"
+    return f"{msg}\n\nDernier code enregistré dans : {path}"
 
 def _write_action(description, language, output_path, player) -> str:
     if not description:
-        return "Please describe what you want me to write, sir."
+        return "Décris-moi ce que tu veux que j'écrive, monsieur."
     if player:
-        player.write_log("[Code] Writing code...")
+        player.write_log("[Code] Écriture du code...")
     try:
         code, path = _write(description, language, output_path, player)
         print(f"[Code] ✅ Written: {path}")
-        return f"Code written. Saved to: {path}\n\nPreview:\n{_preview(code)}"
+        return f"Code écrit. Enregistré dans : {path}\n\nAperçu :\n{_preview(code)}"
     except Exception as e:
-        return f"Could not generate code: {e}"
+        return f"Impossible de générer le code : {e}"
 
 
 def _edit_action(file_path, instruction, player) -> str:
     if not file_path:
-        return "Please provide a file path to edit, sir."
+        return "Fournis un chemin de fichier à modifier, monsieur."
     if not instruction:
-        return "Please describe what change to make, sir."
+        return "Décris-moi le changement à faire, monsieur."
 
     content, err = _read_file(file_path)
     if err:
         return err
 
     if player:
-        player.write_log("[Code] Editing file...")
+        player.write_log("[Code] Modification du fichier...")
 
     model  = _get_gemini()
-    prompt = f"""You are an expert code editor.
-Apply the following change to the code below.
-Return ONLY the complete updated code — no explanation, no markdown, no backticks.
+    prompt = f"""Tu es un éditeur de code expert.
+Applique le changement suivant au code ci-dessous.
+Renvoie UNIQUEMENT le code complet mis à jour — pas d'explication, pas de markdown, pas de backticks.
 
-Change: {instruction}
+Changement : {instruction}
 
-Original code:
+Code d'origine :
 {content}
 
-Updated code:"""
+Code mis à jour :"""
 
     try:
         response = model.generate_content(prompt)
         edited   = _clean_code(response.text)
     except Exception as e:
-        return f"Could not edit code: {e}"
+        return f"Impossible de modifier le code : {e}"
 
     status = _save_file(Path(file_path), edited)
     print(f"[Code] ✅ Edited: {file_path}")
-    return f"File edited. {status}\n\nPreview:\n{_preview(edited)}"
+    return f"Fichier modifié. {status}\n\nAperçu :\n{_preview(edited)}"
 
 
 def _explain_action(file_path, code, player) -> str:
@@ -352,36 +354,36 @@ def _explain_action(file_path, code, player) -> str:
         if err:
             return err
     if not code:
-        return "Please provide code or a file path to explain, sir."
+        return "Fournis du code ou un chemin de fichier à expliquer, monsieur."
 
     if player:
-        player.write_log("[Code] Analyzing code...")
+        player.write_log("[Code] Analyse du code...")
 
     model  = _get_gemini()
-    prompt = f"""Explain what this code does in simple, clear language.
-Focus on: what it does, how it works, and any important details.
-Be concise — 3 to 6 sentences maximum.
+    prompt = f"""Explique ce que fait ce code dans un langage simple et clair, en français.
+Concentre-toi sur : ce qu'il fait, comment il marche, et tout détail important.
+Sois concis — 3 à 6 phrases maximum.
 
 Code:
 {code[:4000]}
 
-Explanation:"""
+Explication :"""
 
     try:
         response = model.generate_content(prompt)
         return response.text.strip()
     except Exception as e:
-        return f"Could not explain code: {e}"
+        return f"Impossible d'expliquer le code : {e}"
 
 
 def _run_action(file_path, args, timeout, player) -> str:
     if not file_path:
-        return "Please provide a file path to run, sir."
+        return "Fournis un chemin de fichier à exécuter, monsieur."
     p = Path(file_path)
     if not p.exists():
-        return f"File not found: {file_path}"
+        return f"Fichier introuvable : {file_path}"
     if player:
-        player.write_log(f"[Code] Running {p.name}...")
+        player.write_log(f"[Code] Exécution de {p.name}...")
     return _run_file(p, args, timeout)
 
 
@@ -392,33 +394,33 @@ def _optimize_action(file_path, code, language, output_path, player) -> str:
         if err:
             return err
     if not code:
-        return "Please provide code or a file path to optimize, sir."
+        return "Fournis du code ou un chemin de fichier à optimiser, monsieur."
 
     if player:
-        player.write_log("[Code] Optimizing code...")
+        player.write_log("[Code] Optimisation du code...")
 
     lang  = language or "python"
     model = _get_gemini()
 
-    prompt = f"""You are an expert {lang} developer and code reviewer.
-Optimize the following code for:
-1. Performance — eliminate unnecessary operations, use efficient data structures
-2. Readability — clear variable names, proper formatting, logical structure
-3. Best practices — modern {lang} patterns, error handling, type hints if applicable
-4. Remove dead code, redundant comments, and unnecessary complexity
+    prompt = f"""Tu es un développeur {lang} expert et relecteur de code.
+Optimise le code suivant pour :
+1. Performance — éliminer les opérations inutiles, utiliser des structures de données efficaces
+2. Lisibilité — noms de variables clairs, formatage correct, structure logique
+3. Bonnes pratiques — patterns {lang} modernes, gestion d'erreurs, annotations de type si applicable
+4. Retirer le code mort, les commentaires redondants et la complexité inutile
 
-Return ONLY the optimized code — no explanation, no markdown, no backticks.
+Renvoie UNIQUEMENT le code optimisé — pas d'explication, pas de markdown, pas de backticks.
 
-Original code:
+Code d'origine :
 {code[:6000]}
 
-Optimized code:"""
+Code optimisé :"""
 
     try:
         response  = model.generate_content(prompt)
         optimized = _clean_code(response.text)
     except Exception as e:
-        return f"Could not optimize code: {e}"
+        return f"Impossible d'optimiser le code : {e}"
 
     # Kaydet
     if file_path:
@@ -434,24 +436,24 @@ Optimized code:"""
     diff = original_lines - optimized_lines
 
     return (
-        f"Code optimized. {status}\n"
-        f"Lines: {original_lines} → {optimized_lines} "
-        f"({'−' if diff > 0 else '+'}{abs(diff)} lines)\n\n"
-        f"Preview:\n{_preview(optimized)}"
+        f"Code optimisé. {status}\n"
+        f"Lignes : {original_lines} → {optimized_lines} "
+        f"({'−' if diff > 0 else '+'}{abs(diff)} lignes)\n\n"
+        f"Aperçu :\n{_preview(optimized)}"
     )
 
 
 def _screen_debug_action(description, file_path, player, speak=None) -> str:
 
     if player:
-        player.write_log("[Code] Taking screenshot for analysis...")
+        player.write_log("[Code] Capture d'écran pour analyse...")
 
     print("[Code] 📸 Capturing screen for debug...")
 
 
     screenshot_path = _take_screenshot()
     if not screenshot_path:
-        return "Could not take screenshot, sir. Please make sure PyAutoGUI is installed."
+        return "Impossible de prendre une capture d'écran, monsieur. Vérifie que PyAutoGUI est installé."
 
 
     file_content = ""
@@ -466,23 +468,23 @@ def _screen_debug_action(description, file_path, player, speak=None) -> str:
         image_bytes  = screenshot_path.read_bytes()
         image_base64 = _image_to_base64(screenshot_path)
 
-        user_question = description or "What error or problem do you see on the screen? How can it be fixed?"
+        user_question = description or "Quelle erreur ou quel problème vois-tu à l'écran ? Comment le corriger ?"
 
         context = ""
         if file_content:
-            context = f"\n\nAdditionally, here is the related file content:\n```\n{file_content[:4000]}\n```"
+            context = f"\n\nVoici en plus le contenu du fichier concerné :\n```\n{file_content[:4000]}\n```"
 
-        analysis_prompt = f"""You are an expert programmer and debugger analyzing a screenshot.
+        analysis_prompt = f"""Tu es un programmeur et débogueur expert qui analyse une capture d'écran. Réponds en français.
 
-User's question: {user_question}{context}
+Question de l'utilisateur : {user_question}{context}
 
-Please:
-1. Identify any errors, exceptions, or problems visible on the screen
-2. Explain what is causing the problem in simple terms
-3. Provide a concrete fix or solution
-4. If there's code visible, show the corrected version
+S'il te plaît :
+1. Identifie les erreurs, exceptions ou problèmes visibles à l'écran
+2. Explique ce qui cause le problème en termes simples
+3. Fournis une correction ou solution concrète
+4. S'il y a du code visible, montre la version corrigée
 
-Be specific and actionable. If you see an error message, quote it exactly."""
+Sois précis et actionnable. Si tu vois un message d'erreur, cite-le exactement."""
 
         contents = [
             types.Part.from_bytes(data=image_bytes, mime_type="image/png"),
@@ -491,7 +493,7 @@ Be specific and actionable. If you see an error message, quote it exactly."""
 
         response = gemini.call(contents, tier=gemini.SMART, timeout_ms=45_000)
         if response is None:
-            return "Sir, I couldn't reach Gemini to analyse that screenshot."
+            return "Monsieur, je n'ai pas pu joindre Gemini pour analyser cette capture d'écran."
 
         analysis = (response.text or "").strip()
         print(f"[Code] ✅ Screen analysis complete")
@@ -508,7 +510,7 @@ Be specific and actionable. If you see an error message, quote it exactly."""
                 fixed_code = code_match.group(1).strip()
                 save_path  = Path(file_path)
                 _save_file(save_path, fixed_code)
-                analysis += f"\n\n✅ Fixed code has been saved to: {file_path}"
+                analysis += f"\n\n✅ Le code corrigé a été enregistré dans : {file_path}"
                 print(f"[Code] ✅ Fixed code saved: {file_path}")
 
         return analysis
@@ -519,7 +521,7 @@ Be specific and actionable. If you see an error message, quote it exactly."""
             screenshot_path.unlink()
         except Exception:
             pass
-        return f"Screen analysis failed: {e}"
+        return f"L'analyse de l'écran a échoué : {e}"
 
 
 def code_helper(
@@ -535,12 +537,12 @@ def code_helper(
     parameters:
         action      : write | edit | explain | run | build | screen_debug | optimize | auto
         description : What the code should do / what change to make / what problem to analyze
-        language    : Programming language (default: python)
+        language    : Langage de programmation (défaut : python)
         output_path : Where to save — user specifies full path or filename
         file_path   : Path to existing file (edit / explain / run / build / optimize)
         code        : Raw code string (explain/optimize without a file)
         args        : CLI argument list for run/build
-        timeout     : Execution timeout in seconds (default: 30)
+        timeout     : Délai d'exécution en secondes (défaut : 30)
     """
     p           = parameters or {}
     action      = p.get("action", "auto").lower().strip()
@@ -582,47 +584,47 @@ def code_helper(
         return _screen_debug_action(description, file_path, player, speak)
 
     else:
-        return f"Unknown action: '{action}'. Use write, edit, explain, run, build, optimize, or screen_debug."
+        return f"Action inconnue : '{action}'. Utilise write, edit, explain, run, build, optimize ou screen_debug."
 
 
 # ── Tool declaration (auto-discovered by core/action_loader.py) ──────────────
 TOOL = {
     "name": "code_helper",
-    "description": "Writes, edits, explains, runs, or builds code files.",
+    "description": "Écrit, modifie, explique, exécute ou construit des fichiers de code.",
     "parameters": {
         "type": "OBJECT",
         "properties": {
             "action": {
                 "type": "STRING",
-                "description": "write | edit | explain | run | build | auto (default: auto)"
+                "description": "write | edit | explain | run | build | auto (défaut : auto)"
             },
             "description": {
                 "type": "STRING",
-                "description": "What the code should do or what change to make"
+                "description": "Ce que le code doit faire ou quel changement apporter"
             },
             "language": {
                 "type": "STRING",
-                "description": "Programming language (default: python)"
+                "description": "Langage de programmation (défaut : python)"
             },
             "output_path": {
                 "type": "STRING",
-                "description": "Where to save the file"
+                "description": "Où enregistrer le fichier"
             },
             "file_path": {
                 "type": "STRING",
-                "description": "Path to existing file for edit/explain/run/build"
+                "description": "Chemin du fichier existant pour edit/explain/run/build"
             },
             "code": {
                 "type": "STRING",
-                "description": "Raw code string for explain"
+                "description": "Code brut pour explain"
             },
             "args": {
                 "type": "STRING",
-                "description": "CLI arguments for run/build"
+                "description": "Arguments CLI pour run/build"
             },
             "timeout": {
                 "type": "INTEGER",
-                "description": "Execution timeout in seconds (default: 30)"
+                "description": "Délai d'exécution en secondes (défaut : 30)"
             }
         },
         "required": [

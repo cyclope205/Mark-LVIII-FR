@@ -145,10 +145,10 @@ def build(provider_id: str, cfg: dict):
 
     decl = get_declaration(provider_id)
     if decl is None:
-        raise LookupError(f"no provider called {provider_id!r}")
+        raise LookupError(f"aucun fournisseur nommé {provider_id!r}")
     if not decl.get("_available", True):
         missing = ", ".join(decl.get("requires", ()))
-        raise RuntimeError(f"{decl['label']} needs {missing}, which is not installed")
+        raise RuntimeError(f"{decl['label']} a besoin de {missing}, qui n'est pas installé")
 
     inst = decl["factory"](cfg)
     if not hasattr(inst, "caps"):
@@ -191,5 +191,5 @@ def missing_fields(provider_id: str, cfg: dict) -> list[str]:
     # spending a round trip on a 401 each time.
     if (catalog_entry(provider_id).get("local") is False
             and not str(cfg.get("api_key", "")).strip()):
-        out.append("API key")
+        out.append("Clé API")
     return out

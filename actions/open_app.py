@@ -307,25 +307,25 @@ def _launch_and_verify(player, spoken: str, launcher_name: str,
             spoken, before, timeout=_LAUNCH_TIMEOUT
         )
         if appeared is not None:
-            _log(player, f"{get_assistant_name()}: {appeared.label} is open.")
+            _log(player, f"{get_assistant_name()}: {appeared.label} est ouvert.")
             return
 
         if not requested:
-            trouble = (f"{spoken} could not be started - nothing on this system "
-                       f"answers to that name, so it may not be installed")
+            trouble = (f"{spoken} n'a pas pu être démarré — rien sur ce système "
+                       f"ne répond à ce nom, il n'est donc peut-être pas installé")
         else:
-            trouble = (f"{spoken} was asked to start but no new application "
-                       f"appeared within {int(_LAUNCH_TIMEOUT)} seconds, so it "
-                       f"is NOT confirmed open - it may be slow to load, or not "
-                       f"installed under that name")
+            trouble = (f"Le démarrage de {spoken} a été demandé, mais aucune nouvelle application "
+                       f"n'est apparue en {int(_LAUNCH_TIMEOUT)} secondes, son ouverture "
+                       f"n'est donc PAS confirmée — il est peut-être lent à charger, ou pas "
+                       f"installé sous ce nom")
 
         _log(player, f"{get_assistant_name()}: {trouble}")
-        _say(player, "Tell the user, in one short sentence in their own "
-                     f"language: {trouble}")
+        _say(player, "Dis à l'utilisateur, en une phrase courte dans sa propre "
+                     f"langue : {trouble}")
     except Exception as exc:
         print(f"[open_app] {type(exc).__name__}: {exc}")
-        _say(player, "Tell the user, in one short sentence in their own "
-                     f"language: opening {spoken} failed - {exc}")
+        _say(player, "Dis à l'utilisateur, en une phrase courte dans sa propre "
+                     f"langue : l'ouverture de {spoken} a échoué — {exc}")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -335,11 +335,11 @@ def open_app(parameters=None, response=None, player=None,
              session_memory=None) -> str:
     spoken = ((parameters or {}).get("app_name") or "").strip()
     if not spoken:
-        return outcome.failed("open_app", "no application name was given")
+        return outcome.failed("open_app", "aucun nom d'application n'a été donné")
 
     if _SYSTEM not in _LAUNCHERS:
         return outcome.failed(
-            "open_app", f"this operating system ({_SYSTEM}) is not supported",
+            "open_app", f"ce système d'exploitation ({_SYSTEM}) n'est pas pris en charge",
             app=spoken,
         )
 
@@ -375,7 +375,7 @@ def open_app(parameters=None, response=None, player=None,
         except Exception:
             raised = None
         if raised is not None and raised.ok:
-            _log(player, f"{get_assistant_name()}: {listed.name} brought to the front.")
+            _log(player, f"{get_assistant_name()}: {listed.name} ramené au premier plan.")
             return _then_screen_agent(outcome.done(
                 "open_app", app=spoken, matched=listed.name,
                 already_running=True, focused=True, verified=True))
@@ -418,7 +418,7 @@ def open_app(parameters=None, response=None, player=None,
         # running Store app, and that is the path that ends up serving them.
         for candidate in existing[:8]:
             if appidentity.focus(candidate):
-                _log(player, f"{get_assistant_name()}: {candidate.label} brought to the front.")
+                _log(player, f"{get_assistant_name()}: {candidate.label} ramené au premier plan.")
                 return _then_screen_agent(outcome.done(
                     "open_app", app=spoken, matched=candidate.label,
                     already_running=True, focused=True, verified=True,
@@ -434,17 +434,17 @@ def open_app(parameters=None, response=None, player=None,
         # or another way at once.
         near = installed_apps.closest(spoken)
         return outcome.failed(
-            "open_app", f"no program called {spoken!r} is installed here"
-            + (f"; the closest names the system lists: {', '.join(near)}" if near else "")
+            "open_app", f"aucun programme appelé {spoken!r} n'est installé ici"
+            + (f" ; les noms les plus proches que le système liste : {', '.join(near)}" if near else "")
             # Measured: asked for "Not Defteri" (Notepad's Turkish name) on an
             # English Windows, the model opened OneNote from this list and
             # said it had opened Notepad (2026-10-14).
-            + ". Never open a different program instead. If the user named it in "
-              "their own language, try once more with the name the program has "
-              "on this system (usually its English name); otherwise tell the user",
+            + ". N'ouvre jamais un autre programme à la place. Si l'utilisateur l'a nommé dans "
+              "sa propre langue, réessaie une fois avec le nom que le programme porte "
+              "sur ce système (généralement son nom anglais) ; sinon, dis-le à l'utilisateur",
             app=spoken)
     before = appidentity.snapshot()
-    _log(player, f"{get_assistant_name()}: Opening {spoken}…")
+    _log(player, f"{get_assistant_name()}: Ouverture de {spoken}…")
 
     threading.Thread(
         target=_launch_and_verify,
@@ -487,10 +487,10 @@ def _then_screen_agent(result: str) -> str:
             return result
     except Exception:
         return result
-    return (f"{result} -- If the user asked only to open it, say it is opening. If they "
-            f"asked for ANYTHING more in it (add, make, change, find, show how...), call "
-            f"screen_agent NOW, in this same turn, with the whole task: it waits for the "
-            f"program, looks at the screen and keeps going until the task is done.")
+    return (f"{result} -- Si l'utilisateur a seulement demandé de l'ouvrir, dis qu'il est en train de s'ouvrir. S'il a "
+            f"demandé QUOI QUE CE SOIT d'autre dedans (ajouter, créer, modifier, trouver, montrer comment...), appelle "
+            f"screen_agent MAINTENANT, dans ce même tour, avec la tâche entière : il attend le "
+            f"programme, regarde l'écran et continue jusqu'à ce que la tâche soit terminée.")
 
 
 # ── Tool declaration (auto-discovered by core/action_loader.py) ──────────────
@@ -500,33 +500,33 @@ TOOL = {
     # that rule now lives once in prompt.txt [EXECUTION], so this keeps only
     # what decides BETWEEN tools — which is the browser trap, measured to
     # produce a second Chrome profile and a "Who's using Chrome?" picker.
-    "brief": ("Opens an application on this computer — the app itself, nothing "
-              "inside it. A web page or anything in the browser is browser_control "
-              "alone; opening the browser here first launches it twice. To CLOSE "
-              "an app use computer_control with action='close_app'."),
+    "brief": ("Ouvre une application sur cet ordinateur — l'application elle-même, rien "
+              "à l'intérieur. Une page web ou quoi que ce soit dans le navigateur relève de browser_control "
+              "seul ; ouvrir d'abord le navigateur ici le lance deux fois. Pour FERMER "
+              "une application, utilise computer_control avec action='close_app'."),
     "description": (
-        "Opens an application on this computer — and only that. Use it when "
-        "the user wants a program opened and nothing more. When they also want "
-        "something DONE in it after it opens (add a cube in Blender, make a "
-        "playlist, change a setting, show them how to do something there), that "
-        "is NOT this tool: call screen_agent once with the whole request — it "
-        "opens the program itself and then does the rest by looking at the "
-        "screen. Put the application's name in 'app_name' exactly as the user "
-        "said it. "
-        "This tool answers immediately and confirms the launch in the "
-        "background: on status=started say only that it is opening, never that "
-        "it is open. If it does not appear, you will be told separately - "
-        "relay that plainly rather than claiming success. Never say you opened "
-        "something without calling this tool. "
-        "To CLOSE an application use computer_control with action='close_app', "
-        "not this tool. "
-        "DO NOT use this tool to reach a WEB PAGE. 'open Chrome and go to "
-        "YouTube', 'open YouTube', 'search the web' are all browser_control "
-        "alone - it opens the browser itself. Calling open_app for the browser "
-        "first and browser_control after it launches the browser TWICE, the "
-        "second copy on a different profile, which is what puts a 'Who's using "
-        "Chrome?' picker on the screen. Use this tool only when the user wants "
-        "the application and nothing in it."
+        "Ouvre une application sur cet ordinateur — et uniquement cela. Utilise-le quand "
+        "l'utilisateur veut qu'un programme soit ouvert, sans rien de plus. Quand il veut aussi "
+        "que quelque chose soit FAIT dedans après l'ouverture (ajouter un cube dans Blender, créer une "
+        "playlist, changer un réglage, lui montrer comment faire quelque chose là-dedans), ce "
+        "n'est PAS cet outil : appelle screen_agent une fois avec la demande entière — il "
+        "ouvre le programme lui-même puis fait le reste en regardant "
+        "l'écran. Mets le nom de l'application dans 'app_name' exactement comme l'utilisateur "
+        "l'a dit. "
+        "Cet outil répond immédiatement et confirme le lancement en "
+        "arrière-plan : avec status=started, dis seulement qu'elle est en train de s'ouvrir, jamais qu'elle "
+        "est ouverte. Si elle n'apparaît pas, on te le dira séparément — "
+        "transmets-le simplement au lieu d'affirmer un succès. Ne dis jamais que tu as ouvert "
+        "quelque chose sans appeler cet outil. "
+        "Pour FERMER une application, utilise computer_control avec action='close_app', "
+        "pas cet outil. "
+        "N'utilise PAS cet outil pour atteindre une PAGE WEB. « ouvre Chrome et va sur "
+        "YouTube », « ouvre YouTube », « cherche sur le web » relèvent tous de browser_control "
+        "seul — il ouvre le navigateur lui-même. Appeler d'abord open_app pour le navigateur "
+        "puis browser_control lance le navigateur DEUX FOIS, la "
+        "seconde copie sur un autre profil, ce qui affiche un sélecteur « Qui utilise "
+        "Chrome ? » à l'écran. Utilise cet outil uniquement quand l'utilisateur veut "
+        "l'application et rien dedans."
     ),
     "parameters": {
         "type": "OBJECT",
@@ -534,15 +534,15 @@ TOOL = {
             "app_name": {
                 "type": "STRING",
                 "description": (
-                    "The application's REAL name, not the user's shorthand. "
-                    "Expand abbreviations and nicknames before passing them: "
-                    "'wp' or 'whats' is 'WhatsApp', 'ig' is 'Instagram', 'vs "
-                    "code' is 'Visual Studio Code'. A two-letter fragment "
-                    "matches the wrong program - 'wp' finds WPS Office. A name "
-                    "said in the user's language is the program's own name on "
-                    "this system - usually its English name - not a translation "
-                    "of it. Any application on the machine works; there is no "
-                    "fixed list."
+                    "Le VRAI nom de l'application, pas l'abréviation de l'utilisateur. "
+                    "Développe les abréviations et surnoms avant de les passer : "
+                    "« wp » ou « whats » donne 'WhatsApp', « ig » donne 'Instagram', « vs "
+                    "code » donne 'Visual Studio Code'. Un fragment de deux lettres "
+                    "correspond au mauvais programme — « wp » trouve WPS Office. Un nom "
+                    "dit dans la langue de l'utilisateur correspond au nom propre du programme sur "
+                    "ce système — généralement son nom anglais — pas à une traduction "
+                    "de celui-ci. N'importe quelle application de la machine convient ; il n'y a pas de "
+                    "liste fixe."
                 ),
             }
         },

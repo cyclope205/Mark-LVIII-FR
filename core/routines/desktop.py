@@ -24,12 +24,12 @@ _engine = None
 # What the check-in may be about, in rotation. Data now rather than code: the
 # three focuses the proactive engine always had, and the user can change them.
 DEFAULT_FOCUSES = [
-    "The user's active projects or goals, if any are stored: ask how something is going, "
-    "or offer a relevant tip.",
-    "The time of day and the user's wellbeing: a warm check-in, a reminder to take a break, "
-    "or something timely.",
-    "Something genuinely interesting or useful — a fact, a suggestion, or a question based on "
-    "what you know about this person.",
+    "Les projets ou objectifs actifs de l’utilisateur, s’il y en a d’enregistrés : demande comment quelque chose avance, "
+    "ou propose un conseil pertinent.",
+    "Le moment de la journée et le bien-être de l’utilisateur : un point chaleureux, un rappel de faire une pause, "
+    "ou quelque chose d’opportun.",
+    "Quelque chose de vraiment intéressant ou utile — un fait, une suggestion ou une question fondée sur "
+    "ce que tu sais de cette personne.",
 ]
 
 
@@ -42,15 +42,15 @@ def seed_defaults(engine, brief_enabled: bool) -> None:
     if engine.seeded:
         return
     if engine.find_builtin("briefing") is None:
-        engine.add(name="Opening briefing", kind="builtin", builtin="briefing",
+        engine.add(name="Briefing d’ouverture", kind="builtin", builtin="briefing",
                    trigger={"type": "startup"}, system=True, enabled=bool(brief_enabled),
                    options={"news": True, "news_topic": "top world news today", "extra": ""})
     if engine.find_builtin("checkin") is None:
-        engine.add(name="Check-in", kind="builtin", builtin="checkin",
+        engine.add(name="Point de suivi", kind="builtin", builtin="checkin",
                    trigger={"type": "idle", "minutes": 15, "cooldown": 20}, system=True, quiet=True,
                    options={"focuses": list(DEFAULT_FOCUSES)})
     if engine.find_builtin("news_watch") is None:
-        engine.add(name="News watch", kind="builtin", builtin="news_watch",
+        engine.add(name="Veille actualités", kind="builtin", builtin="news_watch",
                    trigger={"type": "time", "rule": {"type": "interval", "minutes": 30,
                                                      "start": "00:00", "end": "23:59"}},
                    system=True, quiet=True)

@@ -50,7 +50,7 @@ try:
 except Exception as _e:            # noqa: BLE001 - reported, never fatal
     QAudioOutput = QMediaPlayer = QGraphicsVideoItem = None
     HAVE_VIDEO = False
-    print(f"[Video] playback unavailable ({_e}) — the HUD will not show video.")
+    print(f"[Vidéo] lecture indisponible ({_e}) — le HUD n'affichera pas de vidéo.")
 
 from PyQt6.QtWidgets import (
     QApplication, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,

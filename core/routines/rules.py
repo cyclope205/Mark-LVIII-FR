@@ -30,9 +30,9 @@ def parse_hhmm(value) -> tuple[int, int]:
     try:
         hour, minute = int(hour), int(minute or 0)
     except ValueError:
-        raise ValueError(f"'{value}' is not a time of day (HH:MM)") from None
+        raise ValueError(f"« {value} » n’est pas une heure de la journée (HH:MM)") from None
     if not (0 <= hour <= 23 and 0 <= minute <= 59):
-        raise ValueError(f"'{value}' is not a time of day (HH:MM)")
+        raise ValueError(f"« {value} » n’est pas une heure de la journée (HH:MM)")
     return hour, minute
 
 
@@ -46,7 +46,7 @@ def parse_days(value) -> list[int]:
     items = value if isinstance(value, (list, tuple)) else re.split(r"[^\d]+", str(value))
     days = sorted({int(x) for x in items if str(x).strip().isdigit() and 1 <= int(x) <= 7})
     if not days:
-        raise ValueError("days are numbers 1-7, where 1 is Monday")
+        raise ValueError("les jours sont des nombres de 1 à 7, où 1 est lundi")
     return days
 
 
@@ -97,15 +97,15 @@ def describe_rule(rule: dict, tz=None) -> str:
     """`tz` is the clock a one-off is shown in; None = this machine's."""
     kind = rule.get("type")
     days = list(rule.get("days") or ALL_DAYS)
-    on = "" if days == ALL_DAYS else " on days " + ",".join(map(str, days)) + " (1=Mon)"
+    on = "" if days == ALL_DAYS else " les jours " + ",".join(map(str, days)) + " (1=lun.)"
     if kind == "once":
-        return "once at " + datetime.fromtimestamp(float(rule["at_ts"]), tz).strftime("%Y-%m-%d %H:%M")
+        return "une fois le " + datetime.fromtimestamp(float(rule["at_ts"]), tz).strftime("%Y-%m-%d %H:%M")
     if kind == "weekly":
-        return f"at {rule['time']}" + (on or " every day")
+        return f"à {rule['time']}" + (on or " tous les jours")
     if kind == "monthly":
-        return f"on day {rule['day']} of every month at {rule['time']}"
+        return f"le {rule['day']} de chaque mois à {rule['time']}"
     if kind == "interval":
-        return f"every {rule['minutes']} min, {rule.get('start', '00:00')}-{rule.get('end', '23:59')}{on}"
+        return f"toutes les {rule['minutes']} min, {rule.get('start', '00:00')}-{rule.get('end', '23:59')}{on}"
     return str(kind)
 
 
@@ -117,7 +117,7 @@ def rule_from_args(a: dict, tz) -> dict:
     if a.get("every_minutes"):
         minutes = int(a["every_minutes"])
         if minutes < 5:
-            raise ValueError("every_minutes must be at least 5")
+            raise ValueError("every_minutes doit valoir au moins 5")
         start, end = "00:00", "23:59"
         if a.get("between"):
             first, _, last = str(a["between"]).replace(" ", "").partition("-")
@@ -126,9 +126,9 @@ def rule_from_args(a: dict, tz) -> dict:
     if a.get("monthly_day"):
         day = int(a["monthly_day"])
         if not 1 <= day <= 31:
-            raise ValueError("monthly_day is 1-31")
+            raise ValueError("monthly_day va de 1 à 31")
         if not time_of_day:
-            raise ValueError("a monthly routine needs a time (HH:MM)")
+            raise ValueError("une routine mensuelle a besoin d’une heure (HH:MM)")
         return {"type": "monthly", "day": day, "time": hhmm(time_of_day)}
     if time_of_day:
         return {"type": "weekly", "time": hhmm(time_of_day), "days": days}
@@ -137,7 +137,7 @@ def rule_from_args(a: dict, tz) -> dict:
         try:
             when = datetime.strptime(text, "%Y-%m-%d %H:%M").replace(tzinfo=tz)
         except ValueError:
-            raise ValueError("'at' must be 'YYYY-MM-DD HH:MM'") from None
+            raise ValueError("'at' doit être au format 'YYYY-MM-DD HH:MM'") from None
         return {"type": "once", "at_ts": when.timestamp()}
-    raise ValueError("say when: 'at' for once, 'time' (+ 'days') to repeat, 'monthly_day' + 'time', "
-                     "'every_minutes' (+ 'between'), or on = startup | idle")
+    raise ValueError("dis quand : 'at' pour une fois, 'time' (+ 'days') pour répéter, 'monthly_day' + 'time', "
+                     "'every_minutes' (+ 'between'), ou on = startup | idle")

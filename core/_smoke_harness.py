@@ -152,11 +152,11 @@ def main() -> None:
             spec.loader.exec_module(module)
             rec = _validate(module, os.path.basename(rel))
             if not rec.valid:
-                res["error"] = f"The plugin loader rejects it: {rec.error}"
+                res["error"] = f"Le chargeur de plugins le rejette : {rec.error}"
                 continue
             params = _sample(rec.parameters)
         except BaseException:
-            res["error"] = "Importing it failed:\n" + traceback.format_exc(limit=6)[-1500:]
+            res["error"] = "Échec de l’import :\n" + traceback.format_exc(limit=6)[-1500:]
             continue
 
         player = Player()
@@ -188,10 +188,10 @@ def main() -> None:
         res["warnings"] = qt_messages[before:][:10]
         res["params"] = params
         if worker.is_alive():
-            res["error"] = ("run() did not return within 25 seconds. Tools must return "
-                            "at once and do slow work on a background thread.")
+            res["error"] = ("run() n’a pas rendu la main en 25 secondes. Les outils doivent revenir "
+                            "tout de suite et faire le travail lent dans un thread d’arrière-plan.")
         elif "error" in box:
-            res["error"] = "run() raised:\n" + box["error"]
+            res["error"] = "run() a levé une exception :\n" + box["error"]
         else:
             res["returned"] = box.get("value")
 
