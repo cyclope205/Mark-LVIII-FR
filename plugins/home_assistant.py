@@ -34,7 +34,7 @@ PLUGIN = {
         "properties": {
             "action": {
                 "type": "STRING",
-                "description": "on, off, toggle ou temperature",
+                "description": "on, off, toggle, temperature ou liste",
             },
             "name": {
                 "type": "STRING",
@@ -101,6 +101,13 @@ def run(parameters, player=None, session_memory=None):
         action = (parameters.get("action") or "").lower()
         name = parameters.get("name") or ""
         states = _api("/api/states")
+
+        if action == "liste":
+            names = []
+            for state in states:
+                if state["entity_id"].split(".")[0] in ("light", "switch", "scene", "script", "fan"):
+                    names.append(state.get("attributes", {}).get("friendly_name", state["entity_id"]))
+            return "Appareils pilotables : " + ", ".join(sorted(set(names))[:40]) + "."
 
         if action == "temperature":
             temps = []
