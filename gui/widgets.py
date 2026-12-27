@@ -1279,6 +1279,9 @@ class StateChip(QWidget):
 
     _COLOURS = {"LISTENING": "GREEN", "SPEAKING": "ACC", "THINKING": "ACC2",
                 "PROCESSING": "ACC2", "MUTED": "MUTED_C"}
+    _LABELS = {"LISTENING": "ÉCOUTE", "SPEAKING": "PARLE",
+               "THINKING": "RÉFLEXION", "PROCESSING": "TRAITEMENT",
+               "MUTED": "MICRO COUPÉ", "INITIALISING": "INITIALISATION"}
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -1323,7 +1326,7 @@ class StateChip(QWidget):
         p.setFont(px_font(12, QFont.Weight.DemiBold, spacing=2.6))
         p.setPen(QPen(col))
         p.drawText(QRectF(38, 0, W - 44, H), Qt.AlignmentFlag.AlignVCenter,
-                   p.fontMetrics().elidedText(self._state, Qt.TextElideMode.ElideRight, int(W - 44)))
+                   p.fontMetrics().elidedText(self._LABELS.get(self._state, self._state), Qt.TextElideMode.ElideRight, int(W - 44)))
         p.end()
 
 
