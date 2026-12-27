@@ -24,6 +24,21 @@ Si un de mes projets t'est utile, un petit coup de pouce fait toujours plaisir :
 
 > ⚠️ Téléchargez bien ce ZIP de la release : c'est celui qui est comptabilisé dans le compteur de téléchargements. Le « Download ZIP » du bouton Code n'est pas compté par GitHub.
 
+> ⚠️ **Mise en garde — données et cloud**
+>
+> Jarvis utilise Gemini Live de Google : votre voix est envoyée en continu
+> aux serveurs Google pour être comprise, et la réponse revient en audio.
+> Quand vous lui montrez votre écran ou votre webcam, ces images partent
+> aussi chez Google. Rien n'est calculé en local.
+>
+> En revanche, le pilotage Home Assistant reste chez vous : Jarvis parle
+> directement à votre Home Assistant sur votre réseau local, votre jeton
+> ne quitte pas votre PC. Seule la phrase que vous prononcez passe par
+> Google, comme avec Alexa ou Google Home.
+>
+> Si vous êtes à l'aise avec un assistant vocal cloud, foncez. Si vous
+> voulez du 100 % local, ce n'est pas le bon outil.
+
 ## 🚀 Installation en un clic (Windows)
 
 1. **Créez votre clé Gemini gratuite** : https://aistudio.google.com/apikey
@@ -49,20 +64,6 @@ Pour désinstaller : double-cliquez **`DESINSTALLE-JARVIS.bat`** dans le dossier
 > sur votre ordinateur. Ne partagez jamais ce fichier.
 
 #
-> ⚠️ **Mise en garde — données et cloud**
->
-> Jarvis utilise Gemini Live de Google : votre voix est envoyée en continu
-> aux serveurs Google pour être comprise, et la réponse revient en audio.
-> Quand vous lui montrez votre écran ou votre webcam, ces images partent
-> aussi chez Google. Rien n'est calculé en local.
->
-> En revanche, le pilotage Home Assistant reste chez vous : Jarvis parle
-> directement à votre Home Assistant sur votre réseau local, votre jeton
-> ne quitte pas votre PC. Seule la phrase que vous prononcez passe par
-> Google, comme avec Alexa ou Google Home.
->
-> Si vous êtes à l'aise avec un assistant vocal cloud, foncez. Si vous
-> voulez du 100 % local, ce n'est pas le bon outil.
 
 ## Installation manuelle (macOS, Linux, ou sans l'installateur)
 
