@@ -3,10 +3,10 @@
 # ⚙️ MARK LVIII (58)
 ### L'assistant personnel IA multiplateforme ultime — Par FatihMakes
 
-[![Téléchargements](https://img.shields.io/github/downloads/cyclope205/Mark-LVIII-FR/total)](https://github.com/cyclope205/Mark-LVIII-FR/releases)
-[![Téléchargements dernière version](https://img.shields.io/github/downloads/cyclope205/Mark-LVIII-FR/latest/total)](https://github.com/cyclope205/Mark-LVIII-FR/releases/latest)
-[![Stars](https://img.shields.io/github/stars/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/stargazers)
-[![Forks](https://img.shields.io/github/forks/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/network/members)
+[![Téléchargements](https://badgen.net/github/assets-dl/cyclope205/Mark-LVIII-FR?label=T%C3%A9l%C3%A9chargements)](https://github.com/cyclope205/Mark-LVIII-FR/releases)
+[![Dernière version](https://badgen.net/github/release/cyclope205/Mark-LVIII-FR?label=Version)](https://github.com/cyclope205/Mark-LVIII-FR/releases/latest)
+[![Stars](https://badgen.net/github/stars/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/stargazers)
+[![Forks](https://badgen.net/github/forks/cyclope205/Mark-LVIII-FR)](https://github.com/cyclope205/Mark-LVIII-FR/network/members)
 
 ## ⬇️ Télécharger la version française
 
