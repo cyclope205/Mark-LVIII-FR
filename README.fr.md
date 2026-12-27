@@ -3,6 +3,7 @@
 # ⚙️ MARK LVIII (58)
 ### L'assistant personnel IA multiplateforme ultime — Par FatihMakes
 
+[![Issues](https://badgen.net/github/issues/cyclope205/Mark-LVIII-FR?label=Issues)](https://github.com/cyclope205/Mark-LVIII-FR/issues)
 [![Licence CC BY-NC 4.0](https://badgen.net/badge/Licence/CC%20BY-NC%204.0/blue)](https://creativecommons.org/licenses/by-nc/4.0/deed.fr)
 [![Téléchargements](https://badgen.net/github/assets-dl/cyclope205/Mark-LVIII-FR?label=T%C3%A9l%C3%A9chargements)](https://github.com/cyclope205/Mark-LVIII-FR/releases)
 [![Téléchargements dernière version](https://badgen.net/github/assets-dl/cyclope205/Mark-LVIII-FR/latest?label=T%C3%A9l%C3%A9chargements%20derni%C3%A8re%20version)](https://github.com/cyclope205/Mark-LVIII-FR/releases/latest)
