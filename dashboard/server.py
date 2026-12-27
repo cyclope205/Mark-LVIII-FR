@@ -783,7 +783,7 @@ class DashboardServer:
             import json as _json
             with open(BASE_DIR / "config" / "api_keys.json", "r",
                       encoding="utf-8") as f:
-                if not _json.load(f).get("dashboard_https"):
+                if _json.load(f).get("dashboard_https") is False:
                     return False
         except Exception:
             return False
