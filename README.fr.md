@@ -49,9 +49,34 @@ python main.py
 ---
 
 
-> 📺 **[Regardez la vidéo d'installation complète sur YouTube](https://www.youtube.com/@FatihMakes)**
+## 🏠 Intégrer Home Assistant
 
-Une IA vocale en temps réel qui peut entendre, voir, parler et contrôler votre ordinateur — sur n'importe quel OS. Prend en charge Windows, macOS et Linux. Construite sur l'API Gemini Live pour le streaming audio natif, sans aucun abonnement et avec une autonomie numérique totale.
+Jarvis peut piloter votre maison connectée : lumières, interrupteurs,
+scènes, scripts et températures, à la voix.
+
+1. Dans Home Assistant, cliquez votre **avatar** en bas à gauche, puis
+   **Sécurité** → **Jetons d'accès longue durée** → **Créer un jeton**.
+   Nommez-le « Jarvis » et copiez le jeton affiché.
+2. Dans le dossier de Jarvis, créez le fichier `config/home_assistant.json` :
+
+   ```json
+   {
+     "url": "http://192.168.1.50:8123",
+     "token": "VOTRE_JETON"
+   }
+   ```
+
+   Remplacez l'adresse par celle de votre Home Assistant et collez votre jeton.
+3. Fermez puis relancez Jarvis.
+4. Essayez : « Allume la lumière du salon », « Éteins la cuisine »,
+   « Quelle température dans la chambre ? »
+
+Jarvis retrouve les appareils par leur nom dans Home Assistant, donc
+nommez vos lumières et pièces clairement dans Home Assistant.
+
+> ⚠️ Le jeton donne un accès complet à votre Home Assistant. Gardez le
+> fichier `config/home_assistant.json` pour vous, ne le partagez jamais.
+
 
 ---
 
