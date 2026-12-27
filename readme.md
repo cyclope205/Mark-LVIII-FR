@@ -20,7 +20,7 @@ Si un de mes projets t'est utile, un petit coup de pouce fait toujours plaisir :
 
 ## ⬇️ Télécharger la version française
 
-**[📦 Télécharger Mark-LVIII-FR-v58-fr.5.zip](https://github.com/cyclope205/Mark-LVIII-FR/releases/download/v58-fr.5/Mark-LVIII-FR-v58-fr.5.zip)**
+**[📦 Télécharger Mark-LVIII-FR-v58-fr.6.zip](https://github.com/cyclope205/Mark-LVIII-FR/releases/download/v58-fr.6/Mark-LVIII-FR-v58-fr.6.zip)**
 
 > ⚠️ Téléchargez bien ce ZIP de la release : c'est celui qui est comptabilisé dans le compteur de téléchargements. Le « Download ZIP » du bouton Code n'est pas compté par GitHub.
 
